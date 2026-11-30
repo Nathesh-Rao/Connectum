@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:connectum/core/theme/theme.dart';
 
-enum AppAmbientVariant { access, splash }
+enum AppAmbientVariant { access, authentication, splash }
 
 /// The soft blue disc, thin orbits (the outer one violet) and small spheres behind the splash,
 /// authentication and verification screens. Static, no blur.
@@ -78,7 +78,10 @@ class _AmbientPainter extends CustomPainter {
       AppColors.ambientOrbitInner,
       1,
     );
-    for (final sphere in AppAmbient.accessSpheres) {
+    final spheres = variant == AppAmbientVariant.authentication
+        ? AppAmbient.authSpheres
+        : AppAmbient.accessSpheres;
+    for (final sphere in spheres) {
       _sphere(canvas, box(sphere), sphere.opacity);
     }
   }

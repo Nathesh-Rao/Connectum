@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Writes name_blue.json next to each Lottie that holds warm colours or has
-violet rules below.
+"""Reads the originals in tool/lottie/originals/ (and any other non-_blue
+Lottie in assets/lottie/) and writes name_blue.json into assets/lottie/ for each
+one that holds warm colours or has violet rules below.
 
 1. Maps every orange, peach, brown, sand or olive colour to a role of the blue
    palette (listed below) and leaves other colours alone; the ivory page tone
@@ -10,7 +11,8 @@ violet rules below.
    a colour, in file order, matches when n % step == offset). The bright blue
    stays the main colour. Prints the mapping and the violet share.
 
-Originals are never touched. Run from the repo root: python3 tool/lottie/recolor_lottie.py
+Originals are never touched. Run from the repo root: python3 tool/lottie/recolor_lottie.py [out_dir]
+With out_dir the copies are written there instead of assets/lottie/ (a dry run).
 """
 import colorsys
 import glob
@@ -192,8 +194,13 @@ def accent(node, rules, counts, log, tally):
 
 
 def main():
-    root = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "lottie")
-    for path in sorted(glob.glob(os.path.join(root, "*.json"))):
+    here = os.path.dirname(__file__)
+    assets = os.path.join(here, "..", "..", "assets", "lottie")
+    out_dir = sys.argv[1] if len(sys.argv) > 1 else assets
+    os.makedirs(out_dir, exist_ok=True)
+    inputs = glob.glob(os.path.join(here, "originals", "*.json"))
+    inputs += glob.glob(os.path.join(assets, "*.json"))
+    for path in sorted(inputs, key=os.path.basename):
         if path.endswith("_blue.json"):
             continue
         with open(path) as f:
@@ -209,7 +216,7 @@ def main():
         if not log and not violet_log:
             print("unchanged (no warm colours, no violet rules):", os.path.basename(path))
             continue
-        out = path[:-5] + "_blue.json"
+        out = os.path.join(out_dir, os.path.basename(path)[:-5] + "_blue.json")
         with open(out, "w") as f:
             json.dump(data, f, separators=(",", ":"))
         print(os.path.basename(out))

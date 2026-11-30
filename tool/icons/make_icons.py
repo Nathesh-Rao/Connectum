@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Re-renders the launcher icons from assets/images/connectum_logo_blue.png (needs Pillow).
+"""Re-renders the launcher icons from branding/icon/connectum_logo_blue_source.png (needs Pillow).
 
 Usage: python3 tool/icons/make_icons.py
 Writes the Android mipmaps/adaptive layers, the iOS AppIcon set, the Play icon, the
@@ -9,7 +9,7 @@ import json, pathlib
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-SRC = ROOT / "assets/images/connectum_logo_blue.png"
+SRC = ROOT / "branding/icon/connectum_logo_blue_source.png"
 
 # TUNE: logo height as a fraction of the icon size (measured from the previous icons).
 ADAPTIVE_FG = 0.50      # adaptive foreground and monochrome layers (108dp canvas)

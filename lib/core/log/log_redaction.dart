@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:dio/dio.dart' show FormData;
 import 'package:flutter/foundation.dart';
 
 import '../../data/records/record_commands.dart';
@@ -223,14 +224,13 @@ class LogRedaction {
       ];
     }
     if (v is String) return _string(v, depth, isMasked);
-    final name = v.runtimeType.toString();
-    if (name == 'FormData') return _file(_lengthOf(v));
-    return '<$name>';
+    if (v is FormData) return _file(_lengthOf(v));
+    return '<${v.runtimeType}>';
   }
 
-  static int _lengthOf(Object form) {
+  static int _lengthOf(FormData form) {
     try {
-      return (form as dynamic).length as int;
+      return form.length;
     } catch (_) {
       return 0;
     }

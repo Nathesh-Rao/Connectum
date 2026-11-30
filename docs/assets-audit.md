@@ -176,3 +176,16 @@ Heavy but used: `pdfrx` (wasm 1.98 MB + libpdfium 3 ABIs 13 MB), `mobile_scanner
 4. Downscale `connectum_logo_blue.png` and the state PNGs: about 0.3-0.5 MB.
 5. Remove debug routes' vectors before release: about 0.13 MB.
 6. Native libs (about 69 MB): ABI filtering or an AAB is the real lever.
+
+## 13. Stage 2 result (2026-11-27)
+
+Moved to `../connectum_assets_backup/assets/` (same folder structure): `icons/home/ticket1-6.png`, `new_chat_thin.png`, `icons/chat/add_forms2-4.png`, `images/states/coming_soon.png`, `images/512_blue_logo.png`, `Connectum-C.png`, `connectum_logo.png`, `debug/avatars/demo_4.png`.
+Moved inside the repo: both `credits.md` to `docs/credits/` (empty tables, no licence text, so no in-app attribution is required by anything in them); the three orange Lottie originals to `tool/lottie/originals/`. `tool/lottie/recolor_lottie.py` now reads them from there (plus any other non-`_blue` file in `assets/lottie/`), writes into `assets/lottie/`, and takes an optional output dir; a run into a scratch dir gave byte-identical `loading_blue`, `qr_loading_blue` and `state_success_blue`. No pubspec entry changed (all are folder entries that still have files). `design-guide-mobile/04-icons-and-assets.md` updated.
+
+| | Before | After |
+|---|---|---|
+| `flutter_assets` in the release APK | 4,346,409 | 3,863,326 (-483,083) |
+| `app-release.apk` on disk | 78.3 MB | 77.8 MB |
+| Declared assets, raw | 3,510,058 | 2,891,433 (-618,625) |
+
+Checks: `flutter pub get` ok; `dart analyze lib test`: 0 errors or warnings (33 infos); `flutter build apk --debug` ok. Full suite: 4215 passed, 3 skipped, 4 failed (`decor_golden_test` authentication at 363x745 and 412x915, `onboarding_art/generator_test` generated file stale, `onboarding_art/coverage_test`). The same 4 fail with all moved files put back, so they are not caused by this change.

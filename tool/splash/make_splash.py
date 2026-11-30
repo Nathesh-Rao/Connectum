@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Re-renders the native splash logo from assets/images/connectum_logo_blue.png (needs Pillow).
+"""Re-renders the native splash logo from branding/icon/connectum_logo_blue_source.png (needs Pillow).
 
 Usage: python3 tool/splash/make_splash.py
 Writes android drawable-*/splash_logo.png (pre-Android 12 launch_background), the
@@ -14,7 +14,7 @@ import re
 from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-SRC = ROOT / "assets/images/connectum_logo_blue.png"
+SRC = ROOT / "branding/icon/connectum_logo_blue_source.png"
 RES = ROOT / "android/app/src/main/res"
 IOS = ROOT / "ios/Runner/Assets.xcassets/LaunchImage.imageset"
 STORYBOARD = ROOT / "ios/Runner/Base.lproj/LaunchScreen.storyboard"

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:connectum/core/log/log_redaction.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Map<String, dynamic> _decode(String s) => jsonDecode(s) as Map<String, dynamic>;
@@ -167,6 +168,18 @@ void main() {
         LogRedaction.body('x', Uint8List(500)),
         '<file upload 500 bytes, name masked>',
       );
+    });
+
+    test('a FormData upload is redacted to its size, with no file name', () {
+      final form = FormData.fromMap({
+        'file': MultipartFile.fromBytes(
+          List.filled(100, 7),
+          filename: 'secret-name.jpg',
+        ),
+      });
+      final out = LogRedaction.body('x', form);
+      expect(out, '<file upload ${form.length} bytes, name masked>');
+      expect(out, isNot(contains('secret-name')));
     });
 
     test('lists over 20 items show 3', () {

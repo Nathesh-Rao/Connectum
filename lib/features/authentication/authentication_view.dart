@@ -20,7 +20,7 @@ class AuthenticationView extends GetView<AuthenticationController> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      ambient: AppAmbientVariant.access,
+      ambient: AppAmbientVariant.authentication,
       isScrollable: false,
       body: Obx(() {
         if (controller.isOffline) {

@@ -27,6 +27,14 @@ class AppAmbient {
     AppAmbientShape(317 / _w, 219 / _h, 6 / _w, opacity: 0.5),
   ];
 
+  // Authentication: the same shapes, with the small left sphere moved to the
+  // clear top-left corner (beside the logo, above every line of text).
+  static const authSpheres = [
+    AppAmbientShape(343 / _w, 100 / _h, 18 / _w),
+    AppAmbientShape(36 / _w, 60 / _h, 10 / _w, opacity: 0.6),
+    AppAmbientShape(317 / _w, 219 / _h, 6 / _w, opacity: 0.5),
+  ];
+
   // Splash.
   static const splashDisc = AppAmbientShape(
     220 / _w,
