@@ -4,6 +4,7 @@ import 'package:connectum/core/theme/theme.dart';
 import 'package:connectum/core/widgets/widgets.dart';
 import 'package:connectum/features/inbox/inbox.dart';
 import '../../../data/profile/presence.dart';
+import '../profile_texts.dart';
 import 'presence_pill.dart';
 
 /// The hero of the Profile: a large avatar in the soft ring of its picture's
@@ -23,6 +24,7 @@ class ProfileIdentityCard extends StatelessWidget {
     this.status,
     this.picture,
     this.progress,
+    this.isPreparingPhoto = false,
     this.onPhotoTap,
     this.onStatusTap,
     this.statusKey,
@@ -49,7 +51,10 @@ class ProfileIdentityCard extends StatelessWidget {
   /// 0 to 1 while a picture uploads; null when idle. A ring over the avatar.
   final double? progress;
 
-  /// Taps the avatar (the photo sheet). Null while a picture is being sent.
+  /// A chosen photo is being loaded for the crop screen.
+  final bool isPreparingPhoto;
+
+  /// Taps the avatar (the photo sheet). Null while a picture is busy.
   final VoidCallback? onPhotoTap;
 
   /// Taps the presence pill or the status line (the status editor).
@@ -84,6 +89,18 @@ class ProfileIdentityCard extends StatelessWidget {
                     progress: progress,
                     onTap: onPhotoTap,
                   ),
+                  if (isPreparingPhoto) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        ProfileTexts.preparingPhoto,
+                        style: AppText.readable.copyWith(
+                          color: AppColors.muted,
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: AppSpacing.sm),
                   Text(
                     name,

@@ -94,16 +94,26 @@ void main() {
 
   group('picker', () {
     test('camera and photo permission refusals', () {
-      final camera = ImageProfilePhotoPicker.fromPlatform(
-        PlatformException(code: 'camera_access_denied'),
-        PhotoSource.camera,
-      );
-      expect(camera.error, PhotoPickError.cameraDenied);
-      final library = ImageProfilePhotoPicker.fromPlatform(
-        PlatformException(code: 'photo_access_denied'),
+      for (final suffix in ['denied', 'restricted']) {
+        final camera = ImageProfilePhotoPicker.fromPlatform(
+          PlatformException(code: 'camera_access_$suffix'),
+          PhotoSource.camera,
+        );
+        expect(camera.error, PhotoPickError.cameraDenied);
+        final library = ImageProfilePhotoPicker.fromPlatform(
+          PlatformException(code: 'photo_access_$suffix'),
+          PhotoSource.gallery,
+        );
+        expect(library.error, PhotoPickError.libraryDenied);
+      }
+    });
+
+    test('a photo that could not be loaded asks for another one', () {
+      final e = ImageProfilePhotoPicker.fromPlatform(
+        PlatformException(code: 'invalid_image'),
         PhotoSource.gallery,
       );
-      expect(library.error, PhotoPickError.libraryDenied);
+      expect(e.message, PhotoPickException.unusable.message);
     });
 
     test('any other platform error is "not available"', () {
@@ -113,49 +123,6 @@ void main() {
       );
       expect(e.error, PhotoPickError.unavailable);
       expect(e.message, contains('camera'));
-    });
-
-    test('bytes: formats the server takes are accepted', () {
-      final png = Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 0, 0]);
-      final jpg = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0]);
-      final gif = Uint8List.fromList([0x47, 0x49, 0x46, 0x38, 0x39]);
-      final webp = Uint8List.fromList([
-        0x52,
-        0x49,
-        0x46,
-        0x46,
-        0,
-        0,
-        0,
-        0,
-        0x57,
-        0x45,
-        0x42,
-        0x50,
-      ]);
-      for (final b in [png, jpg, gif, webp]) {
-        expect(ImageProfilePhotoPicker.checkBytes(b), b);
-      }
-    });
-
-    test('bytes: other formats, empty and oversize are refused', () {
-      PhotoPickError of(Uint8List b) {
-        try {
-          ImageProfilePhotoPicker.checkBytes(b);
-        } on PhotoPickException catch (e) {
-          return e.error;
-        }
-        fail('accepted');
-      }
-
-      expect(
-        of(Uint8List.fromList([0x42, 0x4D, 0, 0])),
-        PhotoPickError.unsupported,
-      );
-      expect(of(Uint8List(0)), PhotoPickError.unreadable);
-      final big = Uint8List(ImageProfilePhotoPicker.maxBytes + 1)
-        ..setAll(0, [0xFF, 0xD8, 0xFF]);
-      expect(of(big), PhotoPickError.tooLarge);
     });
   });
 }

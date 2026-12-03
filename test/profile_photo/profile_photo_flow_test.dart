@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -16,6 +17,7 @@ import 'package:connectum/data/session_store.dart';
 import 'package:connectum/data/socket/connectivity_service.dart';
 import 'package:connectum/features/chats/enterprise_switcher_controller.dart';
 import 'package:connectum/features/profile/profile_controller.dart';
+import 'package:connectum/features/profile/profile_texts.dart';
 import 'package:connectum/features/profile/profile_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -73,6 +75,7 @@ class _Picker implements ProfilePhotoPicker {
     sources.add(source);
     final r = result;
     if (r is Exception || r is Error) throw r!;
+    if (r is Completer<Uint8List?>) return r.future;
     return r as Uint8List?;
   }
 }
@@ -125,7 +128,10 @@ Future<_Rig> _pumpApp(
         ),
     _Avatars(),
   );
-  final crop = AppPages.pages.firstWhere((p) => p.name == AppRoutes.photoCrop);
+  // The release list: a route missing there opens nothing on a store build.
+  final crop = AppPages.build(
+    isRelease: true,
+  ).firstWhere((p) => p.name == AppRoutes.photoCrop);
   await tester.pumpWidget(
     GetMaterialApp(
       theme: AppTheme.light,
@@ -163,11 +169,16 @@ class _NoSession extends Fake implements SessionRepository {}
 
 class _NoQr extends Fake implements QrRepository {}
 
+/// Lets the engine's decodes finish: the photo is decoded before the crop
+/// screen is pushed, and again by that screen.
 Future<void> _settle(WidgetTester tester, [int ms = 400]) async {
-  await tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 150)),
-  );
-  await tester.pump(Duration(milliseconds: ms));
+  for (var i = 0; i < 2; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 150)),
+    );
+    await tester.pump();
+    await tester.pump(Duration(milliseconds: ms));
+  }
 }
 
 Future<void> _choose(WidgetTester tester, String label) async {
@@ -238,14 +249,72 @@ void main() {
     expect(rig.controller.isPhotoBusy.value, isFalse);
   });
 
+  Future<void> dismissNotice(WidgetTester tester) async {
+    await tester.pump(const Duration(seconds: 9));
+    await tester.pump(const Duration(milliseconds: 400));
+  }
+
+  testWidgets('cancelling the picker does nothing and says nothing', (
+    tester,
+  ) async {
+    final rig = await _pumpApp(tester, pick: null);
+    await _choose(tester, 'Choose from gallery');
+    await _settle(tester);
+    expect(find.text('Adjust your photo'), findsNothing);
+    expect(find.textContaining("Couldn't"), findsNothing);
+    expect(find.text(ProfileTexts.preparingPhoto), findsNothing);
+    expect(rig.controller.isPhotoBusy.value, isFalse);
+  });
+
   testWidgets('a picker that throws shows the notice', (tester) async {
     final rig = await _pumpApp(tester, pick: StateError('camera exploded'));
     await _choose(tester, 'Take photo');
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text("Couldn't open the photo editor. Try again."), findsOne);
+    expect(find.text(PhotoPickException.unusable.message), findsOne);
     expect(rig.controller.isPhotoBusy.value, isFalse);
-    await tester.pump(const Duration(seconds: 9));
+    await dismissNotice(tester);
+  });
+
+  testWidgets('a photo the decoder cannot read shows the notice', (
+    tester,
+  ) async {
+    final rig = await _pumpApp(tester, pick: Uint8List.fromList([1, 2, 3, 4]));
+    await _choose(tester, 'Choose from gallery');
+    await _settle(tester);
+    expect(find.text(PhotoPickException.unusable.message), findsOne);
+    expect(find.text('Adjust your photo'), findsNothing);
+    expect(rig.controller.isPhotoBusy.value, isFalse);
+    await dismissNotice(tester);
+  });
+
+  testWidgets('refused access offers Open Settings', (tester) async {
+    await _pumpApp(
+      tester,
+      pick: const PhotoPickException(
+        PhotoPickError.cameraDenied,
+        'Camera access is off for Connectum.',
+      ),
+    );
+    await _choose(tester, 'Take photo');
     await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Open Settings'), findsOne);
+    await dismissNotice(tester);
+  });
+
+  testWidgets('progress shows while the photo is prepared', (tester) async {
+    final bytes = (await tester.runAsync(_png))!;
+    final waiting = Completer<Uint8List?>();
+    final rig = await _pumpApp(tester, pick: waiting);
+    await _choose(tester, 'Choose from gallery');
+    expect(find.text(ProfileTexts.preparingPhoto), findsOne);
+    expect(find.byType(CircularProgressIndicator), findsOne);
+    expect(rig.controller.isPhotoBusy.value, isTrue);
+
+    waiting.complete(bytes);
+    await _settle(tester);
+    expect(find.text('Adjust your photo'), findsOne);
+    expect(rig.controller.isPreparingPhoto.value, isFalse);
+    expect(rig.controller.isPhotoBusy.value, isFalse);
   });
 
   testWidgets('an unexpected upload error restores state and shows a notice', (

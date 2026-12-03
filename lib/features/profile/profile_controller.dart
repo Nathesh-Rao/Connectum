@@ -22,6 +22,7 @@ import 'package:connectum/features/password/password.dart';
 import 'package:connectum/features/qr/qr.dart';
 import 'package:connectum/features/settings/settings.dart';
 import '../../data/profile_photo/profile_photo_picker.dart';
+import '../../data/profile_photo/profile_photo_preparer.dart';
 import '../../data/session_store.dart';
 import 'profile_tour.dart';
 import '../../data/profile/personal_details.dart';
@@ -75,8 +76,11 @@ class ProfileController extends GetxController {
   /// The Logs section's controller; null when logging could not be set up.
   final LogsController? logs;
 
-  /// True while a new picture is being sent or the old one removed.
+  /// True while a picture is being chosen, prepared, sent or removed.
   final isPhotoBusy = false.obs;
+
+  /// True from the choice of a source until the crop screen can open.
+  final isPreparingPhoto = false.obs;
 
   /// 0 to 1 while a picture is uploading, null otherwise.
   final photoProgress = Rxn<double>();
@@ -165,18 +169,18 @@ class ProfileController extends GetxController {
 
   bool get hasPhoto => picture != null;
 
-  /// Picks a picture, lets the person crop it, then uploads it. The new
-  /// picture shows at once; a failure puts the old one back.
+  /// Picks and prepares a picture, lets the person crop it, then uploads it.
+  /// The new picture shows at once; a failure puts the old one back.
   Future<void> changePhoto(PhotoSource source) async {
     if (isPhotoBusy.value) return;
     try {
-      final picked = await picker.pick(source);
-      if (picked == null || isClosed) return;
+      final photo = await _preparedPhoto(source);
+      if (photo == null || isClosed) return;
       // Untyped: GetX builds a GetPageRoute<dynamic>, which a typed
       // pushNamed<Uint8List> cannot accept.
       final result = await Get.toNamed(
         AppRoutes.photoCrop,
-        arguments: {'bytes': picked},
+        arguments: {'bytes': photo},
       );
       if (isClosed || result is! Uint8List) return;
       await _replace(
@@ -189,14 +193,27 @@ class ProfileController extends GetxController {
       );
     } on PhotoPickException catch (e) {
       if (!isClosed) _pickFailed(e);
-    } catch (e, st) {
-      AppLog.e('profile_controller', e, st);
-      debugPrint('changePhoto failed: ${e.runtimeType}');
+    } catch (e) {
+      // The kind only: the error's text may hold a file path.
+      AppLog.w('profile_controller', 'change photo failed: ${e.runtimeType}');
+      if (!isClosed) _pickFailed(PhotoPickException.unusable);
+    }
+  }
+
+  /// The chosen photo, ready for the crop screen, or null when the person
+  /// backed out. The picker may still be downloading it from iCloud after it
+  /// has closed, so the avatar is busy for the whole wait.
+  Future<Uint8List?> _preparedPhoto(PhotoSource source) async {
+    isPhotoBusy.value = true;
+    isPreparingPhoto.value = true;
+    try {
+      final picked = await picker.pick(source);
+      if (picked == null || isClosed) return null;
+      return await ProfilePhotoPreparer.prepare(picked);
+    } finally {
       if (!isClosed) {
-        AppNotices.show(
-          "Couldn't open the photo editor. Try again.",
-          variant: AppNoticeVariant.error,
-        );
+        isPhotoBusy.value = false;
+        isPreparingPhoto.value = false;
       }
     }
   }

@@ -237,6 +237,18 @@ class AppPages {
       AppTransitionKind.push,
     ),
     _page(
+      AppRoutes.photoCrop,
+      () => const ProfilePhotoCropView(),
+      ProfilePhotoCropBinding(),
+      AppTransitionKind.push,
+    ),
+    _page(
+      AppRoutes.photoEdit,
+      () => const PhotoEditView(),
+      PhotoEditBinding(),
+      AppTransitionKind.push,
+    ),
+    _page(
       AppRoutes.profileStatus,
       () => const ProfileStatusView(),
       ProfileStatusBinding(),
@@ -339,18 +351,6 @@ class AppPages {
       AppRoutes.debugScreenshotsScene,
       () => const StudioView(),
       StudioBinding(),
-      AppTransitionKind.push,
-    ),
-    _page(
-      AppRoutes.photoEdit,
-      () => const PhotoEditView(),
-      PhotoEditBinding(),
-      AppTransitionKind.push,
-    ),
-    _page(
-      AppRoutes.photoCrop,
-      () => const ProfilePhotoCropView(),
-      ProfilePhotoCropBinding(),
       AppTransitionKind.push,
     ),
     _page(

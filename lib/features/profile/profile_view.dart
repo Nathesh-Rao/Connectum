@@ -112,6 +112,7 @@ class ProfileView extends GetView<ProfileController> {
                         progress: c.isPhotoBusy.value
                             ? (c.photoProgress.value ?? 0)
                             : null,
+                        isPreparingPhoto: c.isPreparingPhoto.value,
                         onPhotoTap: c.isPhotoBusy.value
                             ? null
                             : () => _openPhotoSheet(context),

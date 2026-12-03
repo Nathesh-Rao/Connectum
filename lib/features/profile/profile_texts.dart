@@ -2,6 +2,7 @@
 class ProfileTexts {
   ProfileTexts._();
 
+  static const preparingPhoto = 'Preparing photo…';
   static const addStatus = 'Add a status';
   static const statusHint = "What's on your mind?";
   static const noStatus = 'No status message';

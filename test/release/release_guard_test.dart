@@ -47,6 +47,16 @@ void main() {
     expect(names.where((n) => n.startsWith('/debug')).length, greaterThan(20));
   });
 
+  test('release drops only /gallery and /debug routes', () {
+    final dropped = _names(false).difference(_names(true));
+    expect(
+      dropped.where(
+        (n) => !n.startsWith('/gallery') && !n.startsWith('/debug'),
+      ),
+      isEmpty,
+    );
+  });
+
   test('START_ROUTE is ignored in release and honoured outside it', () {
     expect(
       AppPages.initialFor(isRelease: true, startRoute: '/gallery'),
