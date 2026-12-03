@@ -276,7 +276,10 @@ void main() {
     await boot(
       tester,
       31,
-      sub: _sub(31, by: 'ana'),
+      sub: {
+        ..._sub(31, by: 'ana'),
+        'canEdit': true,
+      },
       card: _card(31, hasStatus: false, by: 'ana'),
       actions: _actions(hasMenu: false, status: ''),
     );

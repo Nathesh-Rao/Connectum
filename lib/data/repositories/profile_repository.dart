@@ -3,6 +3,7 @@ import 'dart:async';
 import '../profile/personal_details.dart';
 import '../profile/presence.dart';
 import '../profile/status_text.dart';
+import 'package:connectum/core/network/ws_actions.dart';
 import 'package:connectum/data/socket/socket.dart';
 
 /// A status or presence command the server refused, or could not be sent.
@@ -39,13 +40,13 @@ class ProfileRepository {
     final clean = StatusText.toSend(text);
     return _command(
       'setstatus',
-      clean.isEmpty ? '/setstatus' : '/setstatus $clean',
+      clean.isEmpty ? WsCommands.setStatus : '${WsCommands.setStatus} $clean',
     );
   }
 
   /// `/setpresence <word>`. Returns when the server has acked.
   Future<void> setPresence(Presence presence) =>
-      _command('setpresence', '/setpresence ${presence.wire}');
+      _command('setpresence', '${WsCommands.setPresence} ${presence.wire}');
 
   Future<void> _command(String cmd, String line) async {
     if (!_socket.isOnline) throw const ProfileCommandException('offline');
@@ -76,11 +77,14 @@ class ProfileRepository {
   }
 
   /// `profile.get`: the private details, roles and designation.
-  Future<ProfileRecord> loadRecord() async =>
-      ProfileRecord.fromJson(await _socket.sdCall('profile.get', const {}));
+  Future<ProfileRecord> loadRecord() async => ProfileRecord.fromJson(
+    await _socket.sdCall(WsActions.profileGet, const {}),
+  );
 
   /// `profile.update` with [changes] (null values clear). Returns the record
   /// the server answers with.
   Future<ProfileRecord> updateDetails(Map<String, dynamic> changes) async =>
-      ProfileRecord.fromJson(await _socket.sdCall('profile.update', changes));
+      ProfileRecord.fromJson(
+        await _socket.sdCall(WsActions.profileUpdate, changes),
+      );
 }

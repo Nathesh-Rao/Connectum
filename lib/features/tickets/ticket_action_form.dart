@@ -36,6 +36,11 @@ class TicketActionForm {
   /// not chosen a percentage: the control shows 99 and says so.
   final isReopening = false.obs;
 
+  /// 100 percent picked a closing status: that status, until the person moves
+  /// the completion back or picks another status by hand.
+  final closedByPercent = RxnString();
+  String _statusBefore = '';
+
   /// The server's refusal about the completion, shown under the slider.
   final percentError = RxnString();
 
@@ -72,19 +77,33 @@ class TicketActionForm {
     return floor > now ? floor : now;
   }
 
-  /// The highest completion: 99 on a status that does not close (only a
-  /// closing status ends a record), else 100.
+  /// The closing status that 100 percent picks, of those this person may
+  /// set, in the server's order: the first that completes the record (100
+  /// never picks "Dropped" while there is another).
+  String? get _closingStatus {
+    final open = state.finalStatuses.where(state.statuses.contains).toList();
+    return open
+            .where((s) => RecordCompletionRule.isDone(status: s, isFinal: true))
+            .firstOrNull ??
+        open.firstOrNull;
+  }
+
+  /// The highest completion: 100, which closes the record. 99 only when the
+  /// person may set no closing status (the server refuses 100 there).
   int get maxPercent {
-    if (!hasFinalRules || isFinalPicked) return 100;
+    if (!hasFinalRules || isFinalPicked || _closingStatus != null) return 100;
     return minPercent > 99 ? minPercent : 99;
   }
+
+  int get _highestOpen => hasFinalRules ? 99 : 100;
 
   /// The completion before the person's change, shown as "Was 40%"; null when
   /// nothing is locked.
   int? get lockedBelow => minPercent > 0 ? minPercent : null;
 
-  /// A final status is picked: completion is 100 and cannot move.
-  bool get isPercentLocked => hasFinalRules && isFinalPicked;
+  /// A final status picked by hand: completion is 100 and cannot move.
+  bool get isPercentLocked =>
+      hasFinalRules && isFinalPicked && closedByPercent.value == null;
 
   /// An older record that holds 100 on a status that does not close: the
   /// control stays at the current value and no percentage is sent.
@@ -95,13 +114,14 @@ class TicketActionForm {
     final now = state.completion;
     if (now == null || !hasFinalRules || isFinalPicked) return now;
     if (isPercentFixed) return now;
-    return now > maxPercent ? maxPercent : now;
+    return now > _highestOpen ? _highestOpen : now;
   }
 
   /// Picks [name] by hand and applies the rules.
   void pickStatus(String name) {
     final wasFinal = isFinalPicked;
     statusPick.value = name;
+    closedByPercent.value = null;
     isReopening.value = false;
     percentError.value = null;
     if (!isStatus || !hasFinalRules) return;
@@ -124,7 +144,8 @@ class TicketActionForm {
   }
 
   /// The slider moved to [raw]: held between the lowest and the highest
-  /// allowed. Reaching the end of a non-closing status stops at 99.
+  /// allowed. 100 on a status that does not close picks the closing status;
+  /// moving back below 100 returns to the status picked before.
   void setPercent(int raw) {
     if (isPercentLocked || isPercentFixed) return;
     final v = raw.clamp(minPercent, maxPercent);
@@ -135,6 +156,17 @@ class TicketActionForm {
     isReopening.value = false;
     percentError.value = null;
     percent.value = v;
+    if (!isStatus || !hasFinalRules) return;
+    if (v < 100 && closedByPercent.value != null) {
+      closedByPercent.value = null;
+      statusPick.value = _statusBefore;
+    } else if (v == 100 && !isFinalPicked) {
+      final closing = _closingStatus;
+      if (closing == null) return;
+      _statusBefore = statusPick.value;
+      statusPick.value = closing;
+      closedByPercent.value = closing;
+    }
   }
 
   void _jump(int v) {

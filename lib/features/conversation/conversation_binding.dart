@@ -1,5 +1,7 @@
 import 'package:get/get.dart';
 
+import '../../data/device_save/device_save_service.dart';
+
 import 'package:connectum/core/tour/tour.dart';
 import 'package:connectum/data/repositories/repositories.dart';
 import 'package:connectum/data/socket/socket.dart';
@@ -54,6 +56,9 @@ class ConversationBinding extends Bindings {
         commands: Get.find<CommandRepository>(),
         attachments: Get.find<AttachmentRepository>(),
         attachmentCache: Get.find<AttachmentCache>(),
+        saver: Get.isRegistered<DeviceSaveService>()
+            ? Get.find<DeviceSaveService>()
+            : null,
         tickets: Get.find<TicketRepository>(),
         aiRepository: Get.find<AiRepository>(),
         aiSetup: Get.find<AiSetupCache>(),

@@ -50,6 +50,7 @@ void main() {
       AppTones.violet,
       AppTones.purple,
       AppTones.teal,
+      AppTones.sky,
       AppTones.indigo,
       AppTones.primary,
       AppTones.slate,

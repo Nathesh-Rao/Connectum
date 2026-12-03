@@ -1,3 +1,4 @@
+import 'form_definition.dart';
 import 'ids.dart';
 import 'record_state.dart';
 
@@ -107,13 +108,10 @@ class TicketForm {
       hasThread: raw['recordThread'] == true,
       table: TicketTable.tryParse(raw['status']),
       creatorCanEdit: raw['creatorCanEdit'] != false,
-      hiddenFields: switch (raw['hiddenFields']) {
-        final List l => {
-          for (final n in l)
-            if (idText(n).isNotEmpty) idText(n),
-        },
-        _ => const {},
-      },
+      // The Send fields a form hides still show on a record, as on the web.
+      hiddenFields: FormDefinition.nameSet(
+        raw['hiddenFields'],
+      ).difference(FormDefinition.keptNames('')),
     );
   }
 
@@ -178,6 +176,7 @@ class Ticket {
     required this.ts,
     required this.tstruct,
     this.values = const {},
+    this.labels = const {},
     this.branch = '',
     this.host,
     this.scope = '',
@@ -198,6 +197,10 @@ class Ticket {
   final int ts;
   final String tstruct;
   final Map<String, dynamic> values;
+
+  /// What the person saw for sourced choices, by field (when the reply
+  /// carried it).
+  final Map<String, dynamic> labels;
   final String branch;
   final String? host;
   final String scope;
@@ -293,6 +296,7 @@ class Ticket {
         ...values,
         if (t != null && r.status.isNotEmpty) t.field: r.status,
       },
+      labels: labels,
       branch: branch,
       host: host,
       scope: scope,
@@ -323,6 +327,7 @@ class Ticket {
     ts: ts,
     tstruct: tstruct,
     values: values ?? this.values,
+    labels: labels,
     branch: branch,
     host: host,
     scope: scope,
@@ -352,6 +357,10 @@ class Ticket {
       values: values is Map
           ? {for (final e in values.entries) idText(e.key): e.value}
           : const {},
+      labels: switch (raw['labels']) {
+        final Map m => {for (final e in m.entries) idText(e.key): e.value},
+        _ => const {},
+      },
       branch: idText(raw['branch']),
       host: raw['host'] == null ? null : idText(raw['host']),
       scope: idText(raw['scope']),

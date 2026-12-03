@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:connectum/core/network/ws_actions.dart';
 import 'package:connectum/data/socket/socket.dart';
 import 'hand_on.dart';
 
@@ -107,7 +108,7 @@ class HandOnJob {
   ];
 
   Future<Map<String, dynamic>> _page(Object? cursor) =>
-      _request('e2e.sync.page', {'cursor': ?cursor});
+      _request(WsActions.e2eSyncPage, {'cursor': ?cursor});
 
   /// Reads up to [HandOnLimits.countPages] pages from [cursor] to count the
   /// boxes to make. Returns the count and whether the end was reached.
@@ -166,7 +167,10 @@ class HandOnJob {
       final result = await _rewrap(_texts(page));
       _check();
       for (final batch in HandOnBatcher.split(result.items)) {
-        await _request('e2e.sync.put', {'device': targetId, 'items': batch});
+        await _request(WsActions.e2eSyncPut, {
+          'device': targetId,
+          'items': batch,
+        });
         sent += batch.length;
         _emit(_progress.copyWith(sent: sent));
       }
@@ -195,7 +199,7 @@ class HandOnJob {
         await _verifyTarget();
       }
     }
-    await _request('e2e.sync.done', {'device': targetId});
+    await _request(WsActions.e2eSyncDone, {'device': targetId});
     await _save(null);
   }
 }

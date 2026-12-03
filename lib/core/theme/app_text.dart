@@ -83,6 +83,74 @@ class AppText {
     color: AppColors.white,
   );
 
+  /// The forms sheet: title, line under it, section capitals, a card's and a
+  /// chip's name, the count and My Submissions.
+  static const formsTitle = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 28,
+    fontWeight: FontWeight.w700,
+    height: heightControl,
+    letterSpacing: -0.8,
+    color: AppColors.ink,
+  );
+
+  static const formsSubtitle = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 15,
+    fontWeight: FontWeight.w400,
+    height: heightControl,
+    color: AppColors.muted,
+  );
+
+  static const formsSection = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: sizeReadable,
+    fontWeight: FontWeight.w600,
+    height: heightControl,
+    letterSpacing: 1.2,
+    color: AppColors.muted,
+  );
+
+  static const formsRow = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 17,
+    fontWeight: FontWeight.w500,
+    height: heightControl,
+    color: AppColors.ink,
+  );
+
+  static const formsChip = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 15,
+    fontWeight: FontWeight.w500,
+    height: heightControl,
+    color: AppColors.ink,
+  );
+
+  static const formsCount = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 15,
+    fontWeight: FontWeight.w400,
+    height: heightControl,
+    color: AppColors.muted,
+  );
+
+  static const formsCountNumber = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 15,
+    fontWeight: FontWeight.w700,
+    height: heightControl,
+    color: AppColors.ink,
+  );
+
+  static const formsButton = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: sizeButton,
+    fontWeight: FontWeight.w600,
+    height: heightControl,
+    color: AppColors.ink,
+  );
+
   static const input = TextStyle(
     fontFamily: fontFamily,
     fontSize: sizeBody,

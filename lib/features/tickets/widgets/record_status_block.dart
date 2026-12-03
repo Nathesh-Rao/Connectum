@@ -46,6 +46,11 @@ class RecordStatusBlock extends StatelessWidget {
     }
     if (!live.isShown) return const SizedBox.shrink();
     final pct = live.completion;
+    final isDone = RecordCompletionRule.isDone(
+      status: live.status,
+      completion: pct,
+      isFinal: live.isFinal,
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.sm,
@@ -64,7 +69,10 @@ class RecordStatusBlock extends StatelessWidget {
               if (live.status.isNotEmpty)
                 AppTag(
                   label: live.status,
-                  tone: live.isFinal ? AppTagTone.done : AppTagTone.accent,
+                  tone: live.isFinal || isDone
+                      ? AppTagTone.done
+                      : AppTagTone.accent,
+                  icon: isDone ? AppDoneMark.icon : null,
                 ),
               if (live.isSent && (live.holder.isNotEmpty || live.isShared))
                 Text(

@@ -81,11 +81,10 @@ class _TourGestureHintState extends State<TourGestureHint>
             builder: (context, _) => switch (widget.gesture) {
               TourGesture.tap => _press(_loop.value, isLong: false),
               TourGesture.longPress => _press(_loop.value, isLong: true),
-              TourGesture.swipe =>
+              TourGesture.swipeLeft =>
                 widget.isReduced
-                    ? Icon(Icons.swipe, size: 20, color: tone.strong)
-                    : _swipe((_loop.value * 2) % 1, isLeft: _loop.value < 0.5),
-              TourGesture.swipeLeft => _swipe(_loop.value, isLeft: true),
+                    ? Icon(Icons.swipe_left_alt, size: 20, color: tone.strong)
+                    : _swipe(_loop.value, isLeft: true),
               TourGesture.swipeRight => _swipe(_loop.value, isLeft: false),
               TourGesture.typeHash => _hash(_loop.value),
             },

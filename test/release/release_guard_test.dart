@@ -41,6 +41,7 @@ void main() {
         AppRoutes.debugSocket,
         AppRoutes.debugSmartView,
         AppRoutes.debugCrashTest,
+        AppRoutes.debugFormJson,
         AppRoutes.debugOnboarding,
       ]),
     );

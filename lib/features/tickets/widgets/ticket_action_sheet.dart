@@ -76,7 +76,14 @@ class TicketActionSheet extends StatelessWidget {
           if (f.isStatus)
             Obx(
               () => f.isFinalPicked && f.hasFinalRules
-                  ? const _Gap(_ClosingWarning())
+                  ? _Gap(
+                      _ClosingWarning(
+                        isDone: RecordCompletionRule.isDone(
+                          status: f.statusPick.value,
+                          isFinal: true,
+                        ),
+                      ),
+                    )
                   : const SizedBox.shrink(),
             ),
           AppButton.primary(
@@ -162,13 +169,22 @@ class TicketActionSheet extends StatelessWidget {
                   : name,
               minHeight: AppSpacing.settingRowHeight,
               isSelected: isPicked,
-              trailing: isPicked
-                  ? const Icon(
+              trailing: !isPicked
+                  ? null
+                  : RecordCompletionRule.isDone(
+                      status: name,
+                      isFinal: s.finalStatuses.contains(name),
+                    )
+                  ? Icon(
+                      AppDoneMark.icon,
+                      size: 18,
+                      color: AppDoneMark.tone.strong,
+                    )
+                  : const Icon(
                       Icons.check,
                       size: 18,
                       color: AppColors.primaryBright,
-                    )
-                  : null,
+                    ),
               onTap: () => f.pickStatus(name),
             );
           }),
@@ -178,9 +194,11 @@ class TicketActionSheet extends StatelessWidget {
 
   Widget _percent(RecordState s) {
     final f = form;
-    const tone = AppTones.blue;
     return Obx(() {
       final value = f.percent.value;
+      final isDone = value == 100;
+      final tone = isDone ? AppDoneMark.tone : AppTones.blue;
+      final closedBy = f.closedByPercent.value;
       final floor = f.minPercent;
       final locked = f.lockedBelow;
       final isLocked = f.isPercentLocked || f.isPercentFixed;
@@ -212,11 +230,20 @@ class TicketActionSheet extends StatelessWidget {
                   color: tone.tint,
                   borderRadius: AppRadius.pillAll,
                 ),
-                child: Text(
-                  value == null
-                      ? TicketsTexts.percentNotSet
-                      : TicketsTexts.percentValue(value),
-                  style: AppText.label.copyWith(color: tone.strong),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isDone) ...[
+                      Icon(AppDoneMark.icon, size: 13, color: tone.strong),
+                      const SizedBox(width: AppSpacing.xxs),
+                    ],
+                    Text(
+                      value == null
+                          ? TicketsTexts.percentNotSet
+                          : TicketsTexts.percentValue(value),
+                      style: AppText.label.copyWith(color: tone.strong),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -245,6 +272,14 @@ class TicketActionSheet extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: AppSpacing.xxs),
               child: Text(refusal, style: AppText.error),
+            )
+          else if (closedBy != null)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.xxs),
+              child: Text(
+                TicketsTexts.closedByPercentHint(closedBy),
+                style: AppText.caption.copyWith(color: AppColors.muted),
+              ),
             )
           else if (reopening)
             Padding(
@@ -414,13 +449,16 @@ class _LockedTrackShape extends RoundedRectSliderTrackShape {
   }
 }
 
-/// The notice above the button when a final status is picked.
+/// The notice above the button when a final status is picked: green with the
+/// done mark when it completes the record, else a warning.
 class _ClosingWarning extends StatelessWidget {
-  const _ClosingWarning();
+  const _ClosingWarning({required this.isDone});
+
+  final bool isDone;
 
   @override
   Widget build(BuildContext context) {
-    const tone = AppTones.violet;
+    final tone = isDone ? AppDoneMark.tone : AppTones.violet;
     return Semantics(
       container: true,
       liveRegion: true,
@@ -435,7 +473,11 @@ class _ClosingWarning extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.warning_amber_rounded, size: 18, color: tone.strong),
+            Icon(
+              isDone ? AppDoneMark.icon : Icons.warning_amber_rounded,
+              size: 18,
+              color: tone.strong,
+            ),
             const SizedBox(width: AppSpacing.xs),
             const Expanded(
               child: Text(TicketsTexts.closingWarning, style: AppText.readable),

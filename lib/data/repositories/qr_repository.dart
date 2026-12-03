@@ -1,12 +1,13 @@
 import '../../features/qr/models/qr_models.dart';
+import 'package:connectum/core/network/ws_actions.dart';
 import 'package:connectum/data/socket/socket.dart';
 
 /// The signed-in person's QR codes from `connect.my`. Fetched fresh on every
 /// call: the code can be rotated from the web and no event says so.
 class QrRepository {
   QrRepository(SocketService socket)
-    : _fetch = (() => socket.sdCall('connect.my', const {})),
-      _rotate = (() => socket.sdCall('connect.rotate', const {}));
+    : _fetch = (() => socket.sdCall(WsActions.connectMy, const {})),
+      _rotate = (() => socket.sdCall(WsActions.connectRotate, const {}));
 
   /// A repository on any source of a `connect.my` answer (the debug samples
   /// and tests).

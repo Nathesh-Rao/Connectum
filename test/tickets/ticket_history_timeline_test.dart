@@ -157,7 +157,9 @@ void main() {
       expect(find.text('In progress'), findsNWidgets(2));
       expect(find.text('Done'), findsOneWidget);
       expect(find.byIcon(Icons.arrow_forward), findsNWidgets(2));
-      expect(find.byIcon(Icons.check), findsOneWidget);
+      // The done mark: on the closing status pill and on its event's dot.
+      expect(find.byIcon(Icons.check_circle_rounded), findsNWidgets(2));
+      expect(find.byIcon(Icons.warning_amber_rounded), findsNothing);
     });
 
     testWidgets('several recipients collapse to a name and +N, a tap opens', (

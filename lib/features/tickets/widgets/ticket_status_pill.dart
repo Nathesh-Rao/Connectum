@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:connectum/core/theme/theme.dart';
+import 'package:connectum/core/widgets/widgets.dart';
 import 'package:connectum/data/models/models.dart';
 import '../tickets_texts.dart';
 
@@ -91,7 +92,9 @@ class TicketStatusPill extends StatelessWidget {
   }) {
     if (t.isAwaitingApproval) return AppTones.slate;
     final shown = status ?? t.status;
-    final done = isFinal ?? t.isFinal;
+    final done =
+        (isFinal ?? t.isFinal) ||
+        RecordCompletionRule.isDone(status: shown, completion: t.completion);
     final start = first ?? t.table?.firstStatus;
     if (start == null && t.table == null && status == null) {
       return AppTones.slate;
@@ -117,6 +120,14 @@ class TicketStatusPill extends StatelessWidget {
     return shown == start ? AppTones.blue : AppTones.violet;
   }
 
+  bool get _isDone =>
+      !ticket.isAwaitingApproval &&
+      RecordCompletionRule.isDone(
+        status: status ?? ticket.status,
+        completion: ticket.completion,
+        isFinal: isFinal ?? ticket.isFinal,
+      );
+
   static bool _isLost(String name) =>
       name.contains('drop') ||
       name.contains('cancel') ||
@@ -128,8 +139,8 @@ class TicketStatusPill extends StatelessWidget {
     label: ticket.isAwaitingApproval
         ? TicketsTexts.waitingForApproval
         : status ?? ticket.status,
-    icon: Icons.circle,
+    icon: _isDone ? AppDoneMark.icon : Icons.circle,
     tone: toneOf(ticket, status: status, isFinal: isFinal, first: first),
-    hasDot: true,
+    hasDot: !_isDone,
   );
 }

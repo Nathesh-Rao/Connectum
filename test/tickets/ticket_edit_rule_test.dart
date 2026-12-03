@@ -82,13 +82,26 @@ void main() {
   }
 
   test(
-    'my own record, form on, no canEdit sent (a records.mine row): Edit',
+    'my own record, form on, no canEdit sent (a records.mine row): no Edit',
     () async {
       await open(list: _mine(_row('ana')), get: _row('ana'));
-      expect(c.canEdit, isTrue);
+      expect(c.canEdit, isFalse);
       expect(c.canFix, isFalse);
     },
   );
+
+  test('my own record with canEdit true: Edit', () async {
+    await open(list: _mine(_row('ana')), get: _row('ana', canEdit: true));
+    expect(c.canEdit, isTrue);
+  });
+
+  test('an approved record: no Edit, whatever canEdit says', () async {
+    await open(
+      list: _mine(_row('ana', status: 'approved')),
+      get: _row('ana', canEdit: true, status: 'approved'),
+    );
+    expect(c.canEdit, isFalse);
+  });
 
   test('my own record of a form that stopped it: no Edit', () async {
     await open(list: _mine(_row('ana'), canEdit: false), get: _row('ana'));

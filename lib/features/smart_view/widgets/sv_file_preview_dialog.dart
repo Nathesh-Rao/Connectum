@@ -246,6 +246,16 @@ class _Header extends StatelessWidget {
               );
             }),
           ),
+          if (c.repo.deviceSave case final saver?)
+            Obx(() {
+              c.index.value;
+              final source = c.saveSource;
+              return AppSaveButton(
+                key: ValueKey('sv-file-save-${source.key}'),
+                service: saver,
+                source: source,
+              );
+            }),
           Obx(
             () => AppButton.icon(
               key: const ValueKey('sv-file-full'),

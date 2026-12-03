@@ -20,6 +20,7 @@ class AppButton extends StatefulWidget {
     this.isLoading = false,
     this.isCentered = false,
     this.isCompact = false,
+    this.loadingLabel,
   }) : _kind = _AppButtonKind.primary,
        isDanger = false,
        tone = AppTextButtonTone.muted,
@@ -41,6 +42,7 @@ class AppButton extends StatefulWidget {
        toneColor = null,
        isCentered = true,
        isCompact = false,
+       loadingLabel = null,
        semanticLabel = null;
 
   const AppButton.text({
@@ -57,6 +59,7 @@ class AppButton extends StatefulWidget {
        toneColor = null,
        isCentered = true,
        isCompact = false,
+       loadingLabel = null,
        semanticLabel = null;
 
   const AppButton.icon({
@@ -73,7 +76,8 @@ class AppButton extends StatefulWidget {
        leadingIcon = null,
        isCentered = true,
        isCompact = false,
-       isLoading = false;
+       isLoading = false,
+       loadingLabel = null;
 
   /// A main action in the colour of [toneColor] (white label): the approval
   /// answers. Disabled is a faded [toneColor]; loading keeps it, with a white
@@ -92,6 +96,7 @@ class AppButton extends StatefulWidget {
        leadingIcon = null,
        isCentered = true,
        isCompact = false,
+       loadingLabel = null,
        semanticLabel = null;
 
   /// A quiet outlined button for the "other" choice next to a main action
@@ -110,7 +115,8 @@ class AppButton extends StatefulWidget {
        leadingIcon = null,
        isCentered = true,
        isCompact = false,
-       isLoading = false;
+       isLoading = false,
+       loadingLabel = null;
 
   final _AppButtonKind _kind;
   final String? label;
@@ -134,6 +140,9 @@ class AppButton extends StatefulWidget {
   final bool isCompact;
   final VoidCallback? onPressed;
   final bool isLoading;
+
+  /// Primary only: shown next to the spinner while loading.
+  final String? loadingLabel;
 
   @override
   State<AppButton> createState() => _AppButtonState();
@@ -419,7 +428,26 @@ class _AppButtonState extends State<AppButton> with TickerProviderStateMixin {
             : AppSpacing.buttonPaddingX,
       ),
       child: Center(
-        child: widget.isLoading
+        child: widget.isLoading && widget.loadingLabel != null
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const AppSpinner(
+                    size: AppSpinnerSize.sm,
+                    color: AppColors.white,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Flexible(
+                    child: Text(
+                      widget.loadingLabel!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.button.copyWith(color: foreground),
+                    ),
+                  ),
+                ],
+              )
+            : widget.isLoading
             ? AppSpinner(
                 size: AppSpinnerSize.sm,
                 color: isPrimary ? AppColors.white : AppColors.primary,

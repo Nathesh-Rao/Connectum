@@ -50,6 +50,18 @@ class LogRedaction {
     // The remembered-device token: as sensitive as a password for 15 days.
     'trust',
     'trusttoken',
+    // Where somebody is.
+    'lat',
+    'lng',
+    'latitude',
+    'longitude',
+    'coordinates',
+    'address',
+    'latlng',
+    'formattedaddress',
+    // Google's web services.
+    'xgoogapikey',
+    'sessiontoken',
   };
 
   /// Key prefixes (same normal form) that are secret: `wrappedKey`, ...
@@ -102,6 +114,9 @@ class LogRedaction {
     'connect.rotate',
     'profile.get',
     'profile.update',
+    // Form values, typed search text and what a list offers.
+    'form.options',
+    'isource.values',
   };
 
   /// Socket action prefixes (E2E keys, recovery, device keys) and REST path

@@ -15,6 +15,9 @@ class AppSearchField extends StatelessWidget {
     this.focusNode,
     this.autofocus = false,
     this.onClear,
+    this.height = AppSpacing.searchHeight,
+    this.borderRadius = const BorderRadius.all(Radius.circular(AppRadius.xs)),
+    this.borderColor = Colors.transparent,
   });
 
   final String hint;
@@ -22,6 +25,9 @@ class AppSearchField extends StatelessWidget {
   final ValueChanged<String> onChanged;
   final FocusNode? focusNode;
   final bool autofocus;
+  final double height;
+  final BorderRadius borderRadius;
+  final Color borderColor;
 
   /// Replaces the default clear (empty the field and report '').
   final VoidCallback? onClear;
@@ -41,10 +47,10 @@ class AppSearchField extends StatelessWidget {
     focusNode: focusNode,
     autofocus: autofocus,
     hint: hint,
-    minHeight: AppSpacing.searchHeight,
+    minHeight: height,
     fillColor: AppColors.searchFill,
-    borderColor: Colors.transparent,
-    borderRadius: const BorderRadius.all(Radius.circular(AppRadius.xs)),
+    borderColor: borderColor,
+    borderRadius: borderRadius,
     leading: const Icon(Icons.search, size: 18, color: AppColors.muted),
     suffix: ValueListenableBuilder<TextEditingValue>(
       valueListenable: controller,

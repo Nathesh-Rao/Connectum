@@ -66,6 +66,7 @@ class StructRecordsRepository {
       'tstruct': view.name,
       'recordsOnly': true,
       'limit': pageSize,
+      'withDetails': true,
       if (offset > 0) 'offset': offset,
     });
     final rows = _rows(data);
@@ -74,6 +75,7 @@ class StructRecordsRepository {
         final all = await call(RecordCmd.list, {
           'tstruct': view.name,
           'limit': _mineWindow,
+          'withDetails': true,
         });
         final have = {for (final r in rows) r.id};
         for (final r in _rows(all)) {
@@ -108,15 +110,19 @@ class StructRecordsRepository {
       ?SvRow.tryParse(raw, isReceived: false),
   ];
 
-  /// The web's rule for Edit (`RecordPages.jsx` `canEdit`): the person's own
-  /// record that is not waiting for approval, while the form has not stopped
-  /// the author's Edit (`creatorCanEdit: false`, the owner held too). The
-  /// server decides again when the action runs.
+  /// Edit only when the server's `canEdit` says so, never while the record
+  /// waits for approval, is approved or was declined, and never for the
+  /// author of a form that stopped it (`creatorCanEdit: false`, the owner
+  /// held too). The server decides again when the action runs.
   bool canEdit(StructRecordsSchema view, SvRow row) =>
       !view.isReadOnly &&
-      isMine(row.by) &&
-      row.recordStatus.toLowerCase() != 'pending' &&
-      view.source.creatorCanEdit;
+      row.canEdit &&
+      !const {
+        'pending',
+        'approved',
+        'rejected',
+      }.contains(row.recordStatus.toLowerCase()) &&
+      (!isMine(row.by) || view.source.creatorCanEdit);
 
   /// Delete: a record not waiting for approval that is mine, while the form
   /// has not switched off the author's Delete (`creatorCanDelete: false`), or

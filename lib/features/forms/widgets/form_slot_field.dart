@@ -6,8 +6,9 @@ import 'package:connectum/core/theme/theme.dart';
 import 'package:connectum/core/widgets/widgets.dart';
 import 'package:connectum/data/models/models.dart';
 import '../form_controller.dart';
+import '../form_field_icons.dart';
 import '../models/field_input.dart';
-import 'form_box.dart';
+import 'form_field_shell.dart';
 
 /// A booking time: the days and times the person named by another field can
 /// be booked, minus what is already taken. The value is `yyyy-mm-dd HH:MM`.
@@ -60,10 +61,13 @@ class FormSlotField extends StatelessWidget {
       final hint = hasPerson
           ? 'Choose a time'
           : 'Choose ${controller.slotOfCaption(f)} first';
-      return FormBox(
+      return FormFieldShell(
+        tile: FormIconTile(FormFieldIcons.of(f)),
         error: input.error,
+        semanticLabel: f.caption,
+        isDisabled: !hasPerson,
         onTap: hasPerson ? () => _open(context) : null,
-        trailing: const Icon(Icons.schedule, size: 18, color: AppColors.muted),
+        trailing: const [FormTrailingIcon(Icons.schedule)],
         child: Text(
           text.isEmpty ? hint : text,
           style: AppText.input.copyWith(
@@ -196,7 +200,11 @@ class _Note extends StatelessWidget {
       children: [
         Text(text, textAlign: TextAlign.center, style: AppText.readable),
         if (actionLabel != null)
-          TextButton(onPressed: onAction, child: Text(actionLabel!)),
+          AppCircleIconButton(
+            icon: Icons.refresh,
+            label: actionLabel!,
+            onPressed: onAction,
+          ),
       ],
     ),
   );

@@ -1,5 +1,7 @@
 // Port of the web's `recordTone.js`: what a record's colour says. Pure Dart.
 
+import '../../../data/models/record_completion.dart';
+
 /// Where a record stands for the person looking at it.
 enum InboxState { completed, rejected, returned, waiting, pending, assigned }
 
@@ -91,6 +93,7 @@ InboxState recordStateOf({
   bool isDeclined = false,
   bool isReturned = false,
   String statusText = '',
+  int? completion,
   String holder = '',
   List<String> via = const [],
   String me = '',
@@ -104,6 +107,9 @@ InboxState recordStateOf({
     return InboxState.rejected;
   }
   if (isWaiting) return InboxState.waiting;
+  if (RecordCompletionRule.isDone(status: statusText, completion: completion)) {
+    return InboxState.completed;
+  }
   if (view == 'pending') return InboxState.pending;
   if (view == 'assigned') return InboxState.assigned;
   if (me.isNotEmpty && _names(holder).contains(me.toLowerCase())) {

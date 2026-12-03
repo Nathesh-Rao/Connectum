@@ -8,6 +8,7 @@ import 'package:get/get.dart';
 
 import '../../core/errors/run_guarded.dart';
 import 'package:connectum/core/log/log.dart';
+import 'package:connectum/core/network/ws_actions.dart';
 import 'package:connectum/core/utils/utils.dart';
 import 'package:connectum/data/db/db.dart';
 import 'package:connectum/data/models/models.dart';
@@ -440,9 +441,9 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
     final kind = ConversationRepository.kindOf(m.convId);
     final target = ConversationRepository.targetOf(m.convId);
     final command = switch (kind) {
-      'dm' => '/delete dm $target ${m.msgId}',
-      'group' => '/delete group $target ${m.msgId}',
-      'global' => '/delete global ${m.msgId}',
+      'dm' => '${WsCommands.delete} dm $target ${m.msgId}',
+      'group' => '${WsCommands.delete} group $target ${m.msgId}',
+      'global' => '${WsCommands.delete} global ${m.msgId}',
       _ => null,
     };
     if (command == null) return DeleteResult.notSupported;
@@ -471,9 +472,9 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
   Future<ReactResult> react(Message m, String emoji) async {
     final target = ConversationRepository.targetOf(m.convId);
     final command = switch (ConversationRepository.kindOf(m.convId)) {
-      'dm' => '/react dm $target ${m.msgId} $emoji',
-      'group' => '/react group $target ${m.msgId} $emoji',
-      'global' => '/react global ${m.msgId} $emoji',
+      'dm' => '${WsCommands.react} dm $target ${m.msgId} $emoji',
+      'group' => '${WsCommands.react} group $target ${m.msgId} $emoji',
+      'global' => '${WsCommands.react} global ${m.msgId} $emoji',
       _ => null,
     };
     if (command == null || numericId(m.msgId) == null) {
@@ -1388,7 +1389,7 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
   static String? wireCommand(OutboxEntry e, {String? text}) {
     final command = _commandFor(e, text: text);
     if (command == null) return null;
-    return e.usesCid ? '/c ${e.cid} $command' : command;
+    return e.usesCid ? '${WsCommands.cid} ${e.cid} $command' : command;
   }
 
   /// The same line for a debug send, without an outbox entry.
@@ -1402,12 +1403,12 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
     }
     final target = ConversationRepository.targetOf(convId);
     final command = switch (kind) {
-      'self' => '/self $text',
-      'dm' => '/msg $target $text',
-      'group' => '/groupmsg $target $text',
-      _ => '/hostmsg $target $text',
+      'self' => '${WsCommands.self} $text',
+      'dm' => '${WsCommands.msg} $target $text',
+      'group' => '${WsCommands.groupMsg} $target $text',
+      _ => '${WsCommands.hostMsg} $target $text',
     };
-    return '/c $cid $command';
+    return '${WsCommands.cid} $cid $command';
   }
 
   static String? _commandFor(OutboxEntry e, {String? text}) {
@@ -1420,10 +1421,12 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
       final target = numericId(e.refId) == null ? null : e.refId;
       final quoted = reply != null && numericId(reply) != null ? reply : null;
       return switch (e.kind) {
-        'message' => '/self $text',
-        'reply' => quoted == null ? null : '/replyself $quoted $text',
-        'edit' => target == null ? null : '/edit self $target $text',
-        'delete' => target == null ? null : '/delete self $target',
+        'message' => '${WsCommands.self} $text',
+        'reply' =>
+          quoted == null ? null : '${WsCommands.replySelf} $quoted $text',
+        'edit' =>
+          target == null ? null : '${WsCommands.edit} self $target $text',
+        'delete' => target == null ? null : '${WsCommands.delete} self $target',
         _ => null,
       };
     }
@@ -1432,23 +1435,23 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
     switch (e.kind) {
       case 'message':
         return switch (kind) {
-          'dm' => '/msg $target $text',
-          'group' => '/groupmsg $target $text',
-          'host' => '/hostmsg $target $text',
+          'dm' => '${WsCommands.msg} $target $text',
+          'group' => '${WsCommands.groupMsg} $target $text',
+          'host' => '${WsCommands.hostMsg} $target $text',
           _ => text.startsWith('#') ? '#$text' : text,
         };
       case 'reply':
         return switch (kind) {
-          'dm' => '/replydm $target $reply $text',
-          'group' => '/replygroup $target $reply $text',
-          'global' => '/reply $reply $text',
+          'dm' => '${WsCommands.replyDm} $target $reply $text',
+          'group' => '${WsCommands.replyGroup} $target $reply $text',
+          'global' => '${WsCommands.reply} $reply $text',
           _ => null,
         };
       case 'edit':
         return switch (kind) {
-          'dm' => '/edit dm $target ${e.refId} $text',
-          'group' => '/edit group $target ${e.refId} $text',
-          'global' => '/edit global ${e.refId} $text',
+          'dm' => '${WsCommands.edit} dm $target ${e.refId} $text',
+          'group' => '${WsCommands.edit} group $target ${e.refId} $text',
+          'global' => '${WsCommands.edit} global ${e.refId} $text',
           _ => null,
         };
     }
@@ -1752,10 +1755,10 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
       final scope = kind == 'global' || kind == 'self' ? kind : '$kind $target';
       final sent = await _socket.sendCommand(
         delta != null
-            ? '/history $scope delta ${delta.after} ${delta.since}'
+            ? '${WsCommands.history} $scope delta ${delta.after} ${delta.since}'
             : before == null
-            ? '/history $scope'
-            : '/history $scope before $before',
+            ? '${WsCommands.history} $scope'
+            : '${WsCommands.history} $scope before $before',
       );
       if (!sent) return null;
       return await waiter.future.timeout(const Duration(seconds: 10));

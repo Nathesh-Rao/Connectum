@@ -14,6 +14,7 @@ class StudioScope<T extends GetxController> extends StatefulWidget {
     required this.create,
     required this.builder,
     this.afterPut,
+    this.tag,
   });
 
   final T Function() create;
@@ -21,6 +22,9 @@ class StudioScope<T extends GetxController> extends StatefulWidget {
 
   /// Called once the controller is registered and its `onInit` has run.
   final void Function(T controller)? afterPut;
+
+  /// For a screen that finds its controller by tag.
+  final String? tag;
 
   @override
   State<StudioScope<T>> createState() => _StudioScopeState<T>();
@@ -36,16 +40,20 @@ class _StudioScopeState<T extends GetxController>
     super.initState();
     _before = RelativeTime.clock;
     RelativeTime.clock = () => StudioClock.now;
-    if (Get.isRegistered<T>()) Get.delete<T>(force: true);
-    _controller = Get.put<T>(widget.create());
+    if (Get.isRegistered<T>(tag: widget.tag)) {
+      Get.delete<T>(tag: widget.tag, force: true);
+    }
+    _controller = Get.put<T>(widget.create(), tag: widget.tag);
     widget.afterPut?.call(_controller);
   }
 
   @override
   void dispose() {
     RelativeTime.clock = _before;
-    if (Get.isRegistered<T>() && identical(Get.find<T>(), _controller)) {
-      Get.delete<T>(force: true);
+    final tag = widget.tag;
+    if (Get.isRegistered<T>(tag: tag) &&
+        identical(Get.find<T>(tag: tag), _controller)) {
+      Get.delete<T>(tag: tag, force: true);
     }
     super.dispose();
   }

@@ -13,6 +13,9 @@ class FormFormats {
   /// Longest text the server takes (a smaller field `length` wins).
   static const maxText = 50000;
 
+  /// Longest text of one `selection` choice.
+  static const maxChoice = 500;
+
   /// Longest barcode value the server takes.
   static const maxBarcode = 5000;
 
@@ -33,10 +36,6 @@ class FormFormats {
       decimal: true,
       signed: _isSigned(f),
     ),
-    'location' => const TextInputType.numberWithOptions(
-      decimal: true,
-      signed: true,
-    ),
     _ => TextInputType.text,
   };
 
@@ -49,9 +48,6 @@ class FormFormats {
         'mobile' => [const MobileFormatter()],
         'wholenumber' => [WholeFormatter(isSigned: _isSigned(f))],
         'number' => [DecimalFormatter(isSigned: _isSigned(f))],
-        'location' => [
-          FilteringTextInputFormatter.allow(RegExp(r'[0-9.,\-\s]')),
-        ],
         _ => const [],
       };
 

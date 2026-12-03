@@ -602,76 +602,28 @@ class SeedMessages {
     return cid;
   }
 
-  /// A form of mine: a pending card that turns into a sent one (or a failed
-  /// one) on a timer.
+  /// The card of a form of mine the sample data accepted.
   static void sendForm(
     String convId,
-    String tempId,
-    String finalId,
-    String pendingJson,
-    String sentJson,
-    String caption, {
-    required bool fails,
-  }) {
-    final list = of(convId);
-    list.add(
+    String submissionId,
+    String formJson,
+    String caption,
+  ) {
+    of(convId).add(
       Message(
-        msgId: tempId,
+        msgId: '${_next++}',
         convId: convId,
         sender: me,
         isMine: true,
         kind: 'form',
         text: '$caption submitted',
         ts: DateTime.now().millisecondsSinceEpoch,
-        status: MessageStatus.pending,
-        formJson: pendingJson,
-        localSeq: _next,
+        status: MessageStatus.sent,
+        formJson: formJson,
+        localSeq: 0,
         cid: newCid(),
       ),
     );
-    Timer(const Duration(milliseconds: 700), () {
-      _set(convId, tempId, (m) => m.copyWith(status: MessageStatus.sending));
-    });
-    Timer(const Duration(milliseconds: 1500), () {
-      if (fails) {
-        _set(
-          convId,
-          tempId,
-          (m) => m.copyWith(
-            status: MessageStatus.failed,
-            failReason: 'Some answers need fixing.',
-          ),
-        );
-        return;
-      }
-      final i = list.indexWhere((m) => m.msgId == tempId);
-      if (i < 0) return;
-      final m = list[i];
-      final serverId = '${_next++}';
-      list[i] = Message(
-        msgId: serverId,
-        convId: convId,
-        sender: me,
-        isMine: true,
-        kind: 'form',
-        text: m.text,
-        ts: m.ts,
-        status: MessageStatus.sent,
-        formJson: sentJson,
-        localSeq: 0,
-      );
-      if (!convId.startsWith('dm:')) return;
-      Timer(const Duration(milliseconds: 1500), () {
-        _set(
-          convId,
-          serverId,
-          (x) => x.copyWith(status: MessageStatus.delivered),
-        );
-      });
-      Timer(const Duration(milliseconds: 3500), () {
-        _set(convId, serverId, (x) => x.copyWith(status: MessageStatus.read));
-      });
-    });
   }
 
   /// A form message rewritten after an edit (`form_message_updated`).

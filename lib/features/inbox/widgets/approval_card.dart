@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import 'package:connectum/core/theme/theme.dart';
+import 'package:connectum/core/utils/utils.dart';
 import 'package:connectum/core/widgets/widgets.dart';
 import 'package:connectum/data/models/models.dart';
 import '../inbox_approvals_controller.dart';
@@ -277,8 +278,13 @@ class _Face extends StatelessWidget {
     return AppAvatar(name: name, size: AppSpacing.inboxFaceSize, picture: p);
   }
 
+  /// A form request wears its form's icon and colour; the status circle
+  /// still says where it stands.
   Widget _icon() {
-    final tone = approvalStatusOf(request).tone;
+    final form = request.type == 'submission' && request.formId.isNotEmpty
+        ? FormIcons.of(id: request.formId, caption: request.caption)
+        : null;
+    final tone = form?.tone ?? approvalStatusOf(request).tone;
     return Container(
       width: AppSpacing.inboxFaceSize,
       height: AppSpacing.inboxFaceSize,
@@ -288,7 +294,7 @@ class _Face extends StatelessWidget {
         border: Border.all(color: tone.tintStrong),
       ),
       child: Icon(
-        approvalIconOf(request),
+        form?.icon ?? approvalIconOf(request),
         size: AppSpacing.inboxFaceSize / 2,
         color: tone.strong,
       ),

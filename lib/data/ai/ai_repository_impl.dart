@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:connectum/core/log/log.dart';
+import 'package:connectum/core/network/ws_actions.dart';
 import 'package:connectum/data/models/models.dart';
 import 'package:connectum/data/repositories/repositories.dart';
 import 'package:connectum/data/socket/socket.dart';
@@ -74,7 +75,7 @@ class AiRepositoryImpl implements AiRepository {
   Future<AiSetup> getSetupState() async {
     final Map<String, dynamic> data;
     try {
-      data = await _socket.sdCall('ai.agents', const {});
+      data = await _socket.sdCall(WsActions.aiAgents, const {});
     } on SocketCallError catch (e) {
       throw AiRelay.fromSocket(e);
     }
@@ -206,7 +207,7 @@ class AiRepositoryImpl implements AiRepository {
     }
     final Map<String, dynamic> data;
     try {
-      data = await _socket.sdCall('assistant.relay', {
+      data = await _socket.sdCall(WsActions.assistantRelay, {
         'agent': agent.id,
         'payload': AiRelay.payload(agent, system: system, question: question),
         'timeoutMs': AiRelay.timeoutMs,
@@ -255,7 +256,7 @@ class AiRepositoryImpl implements AiRepository {
     bool isPatient,
   ) async {
     try {
-      return await _socket.sdCall('care.summary', {'person': person});
+      return await _socket.sdCall(WsActions.careSummary, {'person': person});
     } on SocketCallError catch (e) {
       throw _careError(e, isPatient);
     }
@@ -280,7 +281,7 @@ class AiRepositoryImpl implements AiRepository {
     final isPatient = AiPrompt.isPatient(me, person);
     final Map<String, dynamic> ref;
     try {
-      ref = await _socket.sdCall('care.thread', {'person': person});
+      ref = await _socket.sdCall(WsActions.careThread, {'person': person});
     } on SocketCallError catch (e) {
       throw _careError(e, isPatient);
     }
@@ -339,7 +340,7 @@ class AiRepositoryImpl implements AiRepository {
 
   Future<Map<String, dynamic>> _careCard(String person) async {
     try {
-      return await _socket.sdCall('care.summary', {'person': person});
+      return await _socket.sdCall(WsActions.careSummary, {'person': person});
     } on SocketCallError {
       return const {};
     }

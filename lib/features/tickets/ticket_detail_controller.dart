@@ -145,13 +145,16 @@ class TicketDetailController extends GetxController {
   bool get canEdit {
     final t = ticket.value;
     if (t == null || t.isAwaitingApproval) return false;
-    // A decline is final: no Edit, no resend (`submission_locked`,
-    // `not_resubmittable`).
-    if (t.isDeclined && !canFix) return false;
-    // Someone else's record: only when the server said so (the data-access
-    // rules let this person change it).
-    if (!t.isRaisedBy(me)) return t.canEdit == true;
-    return canFix || _mayEditOwn(t);
+    if (canFix) return true;
+    // A decline is final (`submission_locked`, `not_resubmittable`), and an
+    // approved record is locked.
+    final status = t.recordStatus.toLowerCase();
+    if (t.isDeclined || status == 'approved') return false;
+    // Only the server's own yes (the stored `submissions.list` row, or
+    // `submission.get` where it says), never a `records.mine` row.
+    final said = t.canEdit ?? submissions?.submissionById('$ticketId')?.canEdit;
+    if (said != true) return false;
+    return !t.isRaisedBy(me) || _mayEditOwn(t);
   }
 
   /// A returned record: its author fixes it and sends it again
@@ -168,7 +171,6 @@ class TicketDetailController extends GetxController {
   }
 
   bool _mayEditOwn(Ticket t) =>
-      t.canEdit != false &&
       (t.form?.creatorCanEdit ?? true) &&
       (submissions?.definitions[t.tstruct]?.mayEditOwn ?? true);
 
@@ -246,6 +248,7 @@ class TicketDetailController extends GetxController {
         isDeclined: t.isDeclined,
         isReturned: t.isReturned,
         statusText: statusText,
+        completion: state.value?.completion ?? t.completion,
         holder: holders.join(', '),
         me: me,
       ),
@@ -280,14 +283,61 @@ class TicketDetailController extends GetxController {
   List<InboxCardRow> get rows {
     final c = card.value;
     if (c != null) {
-      return inboxCardRows(c, typeOf: fieldTypeOf, maxChars: 1 << 30);
+      return inboxCardRows(
+        c,
+        typeOf: fieldTypeOf,
+        maxChars: 1 << 30,
+        alsoHidden: _formHides,
+      );
     }
     final t = ticket.value;
     if (t == null) return const [];
     return [
-      for (final r in ticketValueRows(t, status: state.value?.status ?? ''))
+      for (final r in ticketValueRows(
+        t,
+        status: state.value?.status ?? '',
+        alsoHidden: _formHides,
+      ))
         _plainRow(r),
     ];
+  }
+
+  /// What the record's stored form hides. The server removes nothing from a
+  /// record's values, and `submission.get` carries no structure of its own.
+  Set<String> get _formHides =>
+      submissions
+          ?.definitions[ticket.value?.tstruct ?? card.value?.formId ?? '']
+          ?.recordHidden ??
+      const {};
+
+  /// The header's subject: [Ticket.title], never taken from a hidden field.
+  String get subject {
+    final t = ticket.value;
+    if (t == null) return '';
+    final hides = _formHides;
+    if (hides.isEmpty) return t.title;
+    return t
+        .copyWith(
+          values: {
+            for (final e in t.values.entries)
+              if (!hides.contains(e.key)) e.key: e.value,
+          },
+        )
+        .title;
+  }
+
+  /// The form of a record that is shown, fetched once, so its hidden fields
+  /// are known.
+  void _needDefinition(Ticket t) {
+    final repo = submissions;
+    if (repo == null) return;
+    fireAndLog('ticket_detail_controller', () async {
+      if (repo.hasFullDefinition(t.tstruct)) return;
+      await repo.definition(
+        t.tstruct,
+        scope: t.scope == 'user' ? 'user' : (t.scope.isEmpty ? '' : 'admin'),
+      );
+    });
   }
 
   static InboxCardRow _plainRow(TicketDetailRow r) => InboxCardRow(
@@ -307,6 +357,26 @@ class TicketDetailController extends GetxController {
 
   SvFilePreviewController newFilePreview(List<SvFile> list, int index) =>
       SvFilePreviewController(files: list, repo: svFiles!, index: index);
+
+  /// Names of the record's files by id, from every read of this screen: a
+  /// file replaced while it is open keeps the name it had.
+  final _fileNames = <String, String>{};
+
+  Map<String, String> get fileNames {
+    for (final f in ticket.value?.files.values ?? const <SavedFile>[]) {
+      _fileNames[f.id] = f.name;
+    }
+    for (final list in card.value?.files.values ?? const <Object?>[]) {
+      if (list is! List) continue;
+      for (final f in list) {
+        if (f is! Map) continue;
+        final id = idText(f['id']);
+        final name = idText(f['name']);
+        if (id.isNotEmpty && name.isNotEmpty) _fileNames[id] = name;
+      }
+    }
+    return Map.of(_fileNames);
+  }
 
   /// People to look up: who raised it, who holds it, and the people in the
   /// answers.
@@ -392,6 +462,7 @@ class TicketDetailController extends GetxController {
       isUnopenable.value = detail.isUnopenable;
       isGone.value = false;
       viewState.value = AppViewState.content;
+      _needDefinition(detail.ticket);
     } on SocketCallError catch (e) {
       if (seq != _seq) return;
       if (e.code == 'not_found') {
@@ -661,8 +732,8 @@ class TicketDetailController extends GetxController {
 
   // ---- edit ------------------------------------------------------------------
 
-  /// The form screen again, filled in with the record's values. The save goes
-  /// through the outbox (`submissions.update`, one cid per save; it replaces
+  /// The form screen again, filled in with the record's values. The form
+  /// waits for the server (`submissions.update`, one cid per save; it replaces
   /// every value); the record is read again when the screen closes and when
   /// the server's change event arrives.
   Future<void> edit() async {
@@ -678,6 +749,7 @@ class TicketDetailController extends GetxController {
         submissionId: '${t.id}',
         savedValues: t.values,
         savedFiles: t.files,
+        savedLabels: t.labels,
       ),
     );
     fireAndLog('ticket_detail_controller', () => reload());

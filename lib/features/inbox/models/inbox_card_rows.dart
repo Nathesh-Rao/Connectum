@@ -79,10 +79,15 @@ List<InboxCardRow> inboxCardRows(
   InboxRow row, {
   String? Function(String field)? typeOf,
   int maxChars = LongText.card,
+  Set<String> alsoHidden = const {},
 }) {
   final rows = <InboxCardRow>[];
   for (final e in row.values.entries) {
-    if (e.key == row.statusField || row.hiddenFields.contains(e.key)) continue;
+    if (e.key == row.statusField ||
+        row.hiddenFields.contains(e.key) ||
+        alsoHidden.contains(e.key)) {
+      continue;
+    }
     final caption = row.fields[e.key];
     final name = caption == null || caption.isEmpty ? e.key : caption;
     final type = typeOf?.call(e.key);

@@ -58,7 +58,7 @@ class TourTexts {
 
   static const chatRowTitle = 'Swipe a chat for quick actions';
   static const chatRowBody =
-      'Swipe left or right on any conversation to pin, mute and more.';
+      'Swipe a chat to the left for quick actions like pin and mute.';
 
   // First chat. Every sentence is true for the chat it is shown in: the
   // pieces depend on what that chat allows.

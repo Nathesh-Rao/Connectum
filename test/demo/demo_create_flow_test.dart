@@ -3,6 +3,7 @@ import 'package:connectum/core/debug/seed_ui.dart';
 import 'package:connectum/data/db/app_database.dart';
 import 'package:connectum/data/models/form_definition.dart';
 import 'package:connectum/data/records/record_commands.dart';
+import 'package:connectum/data/repositories/form_submitter.dart';
 import 'package:connectum/data/repositories/form_options_repository.dart';
 import 'package:connectum/data/repositories/message_repository.dart';
 import 'package:connectum/data/repositories/submission_repository.dart';
@@ -92,11 +93,14 @@ void main() {
       'a saved ticket is held by someone, and says so through the record calls',
       () async {
         final saved = repo.saved.first;
-        await repo.submitForm(
-          'help_ticket',
-          {'title': 'Projector bulb'},
-          cid: 'm-demo-1',
-          caption: 'Ticket',
+        await repo.send(
+          const FormSave(
+            kind: FormSaveKind.create,
+            name: 'help_ticket',
+            values: {'title': 'Projector bulb'},
+            cid: 'm-demo-1',
+            caption: 'Ticket',
+          ),
         );
         final record = await saved.timeout(const Duration(seconds: 5));
         expect(record.tstruct, 'help_ticket');

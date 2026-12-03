@@ -12,7 +12,7 @@ import 'package:connectum/features/chats/widgets/conversation_tile.dart';
 import 'package:connectum/features/chats/widgets/record_rename_sheet.dart';
 import 'package:connectum/features/home_shell/home_tab.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -29,18 +29,21 @@ class _Rows {
   final ran = <String>[];
   var taps = 0;
 
-  AppSwipeAction action(String label, {bool isDestructive = false}) =>
-      AppSwipeAction(
-        icon: Icons.star,
-        label: label,
-        isDestructive: isDestructive,
-        onTap: () => ran.add(label),
-      );
+  AppSwipeAction action(
+    String label, {
+    bool isDestructive = false,
+    VoidCallback? onTap,
+  }) => AppSwipeAction(
+    icon: Icons.star,
+    label: label,
+    isDestructive: isDestructive,
+    onTap: onTap ?? () => ran.add(label),
+  );
 
   Widget host({
-    List<String> start = const ['Pin'],
-    List<String> end = const ['Mute'],
+    List<String> actions = const ['Pin', 'Mute'],
     String? destructive,
+    VoidCallback? onDestructive,
     TextDirection direction = TextDirection.ltr,
     bool isReduced = false,
     EdgeInsets gestureInsets = EdgeInsets.zero,
@@ -61,9 +64,13 @@ class _Rows {
               id: id,
               controller: swipe,
               inset: AppSpacing.page,
-              startActions: [for (final l in start) action(l)],
-              endActions: [
-                for (final l in end) action(l, isDestructive: l == destructive),
+              actions: [
+                for (final l in actions)
+                  action(
+                    l,
+                    isDestructive: l == destructive,
+                    onTap: l == destructive ? onDestructive : null,
+                  ),
               ],
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -88,6 +95,18 @@ Future<void> _drag(WidgetTester t, String text, double dx) async {
   await t.drag(find.text(text), Offset(dx, 0));
   await t.pumpAndSettle();
 }
+
+/// The painted panel of the action [label].
+Finder _panel(String label) =>
+    find.ancestor(of: find.text(label), matching: find.byType(Material)).first;
+
+double _contrast(Color a, Color b) {
+  final x = a.computeLuminance() + 0.05;
+  final y = b.computeLuminance() + 0.05;
+  return x > y ? x / y : y / x;
+}
+
+const _two = 2 * AppSpacing.swipeAction + AppSpacing.divider;
 
 Future<StudioChatsRig> _list(
   WidgetTester t, {
@@ -130,28 +149,161 @@ void main() {
   tearDown(Get.reset);
 
   group('the tile', () {
-    testWidgets('a swipe opens each side', (t) async {
+    testWidgets('a swipe to the left opens the actions in order', (t) async {
       final r = _Rows();
       await t.pumpWidget(r.host());
       expect(find.text('Pin'), findsNothing);
-      await _drag(t, 'row a', 100);
-      expect(find.text('Pin'), findsOneWidget);
-      expect(find.text('Mute'), findsNothing);
-      expect(_left(t, 'row a'), AppSpacing.page + AppSpacing.swipeAction);
-      r.swipe.closeAll();
-      await t.pumpAndSettle();
-      await _drag(t, 'row a', -100);
-      expect(find.text('Mute'), findsOneWidget);
-      expect(find.text('Pin'), findsNothing);
-      expect(_left(t, 'row a'), AppSpacing.page - AppSpacing.swipeAction);
+      await _drag(t, 'row a', -300);
+      expect(r.swipe.openId, 'a');
+      expect(_left(t, 'row a'), AppSpacing.page - _two);
+      expect(
+        t.getCenter(find.text('Pin')).dx,
+        lessThan(t.getCenter(find.text('Mute')).dx),
+      );
       expect(r.ran, isEmpty);
+    });
+
+    testWidgets('a swipe to the right does nothing', (t) async {
+      final r = _Rows();
+      await t.pumpWidget(r.host());
+      final gesture = await t.startGesture(t.getCenter(find.text('row a')));
+      for (var i = 0; i < 10; i++) {
+        await gesture.moveBy(const Offset(30, 0));
+        await t.pump();
+        expect(_left(t, 'row a'), AppSpacing.page);
+        expect(find.text('Pin'), findsNothing);
+      }
+      await gesture.up();
+      await t.pumpAndSettle();
+      await t.fling(find.text('row a'), const Offset(200, 0), 1500);
+      await t.pumpAndSettle();
+      expect(_left(t, 'row a'), AppSpacing.page);
+      expect(r.swipe.openId, isNull);
+      expect(r.taps, 0);
+      expect(r.ran, isEmpty);
+    });
+
+    testWidgets('an open row follows a swipe back, never past its rest', (
+      t,
+    ) async {
+      final r = _Rows();
+      await t.pumpWidget(r.host());
+      await _drag(t, 'row a', -300);
+      await _drag(t, 'row a', 600);
+      expect(r.swipe.openId, isNull);
+      expect(_left(t, 'row a'), AppSpacing.page);
+    });
+
+    testWidgets('the panel is square and flush to the row and the screen', (
+      t,
+    ) async {
+      final r = _Rows();
+      await t.pumpWidget(r.host(actions: ['Pin', 'Mute', 'Rename']));
+      r.swipe.open('a');
+      await t.pump();
+      final tile = t.getRect(find.byKey(const ValueKey('a')));
+      final rects = [
+        for (final l in ['Pin', 'Mute', 'Rename']) t.getRect(_panel(l)),
+      ];
+      for (final (i, l) in ['Pin', 'Mute', 'Rename'].indexed) {
+        final material = t.widget<Material>(_panel(l));
+        expect(material.borderRadius, isNull);
+        expect(material.shape, isNull);
+        expect(material.elevation, 0);
+        expect(rects[i].top, tile.top);
+        expect(rects[i].bottom, tile.bottom);
+        expect(rects[i].width, closeTo(AppSpacing.swipeAction, 0.01));
+      }
+      expect(rects[1].left - rects[0].right, closeTo(AppSpacing.divider, 0.01));
+      expect(rects[2].left - rects[1].right, closeTo(AppSpacing.divider, 0.01));
+      expect(rects[2].right, closeTo(tile.right, 0.01));
+      expect(tile.right, 800);
+      // The slid row's right edge meets the panel.
+      expect(
+        _left(t, 'row a') - AppSpacing.page + tile.width,
+        closeTo(rects[0].left, 0.01),
+      );
+    });
+
+    testWidgets('soft tints with readable ink, destructive last and red', (
+      t,
+    ) async {
+      final r = _Rows();
+      await t.pumpWidget(
+        r.host(actions: ['Delete', 'Pin', 'Mute'], destructive: 'Delete'),
+      );
+      r.swipe.open('a');
+      await t.pump();
+      expect(
+        t.getCenter(find.text('Delete')).dx,
+        greaterThan(t.getCenter(find.text('Mute')).dx),
+      );
+      for (final (label, tone) in [
+        ('Pin', AppTones.slate),
+        ('Mute', AppTones.slate),
+        ('Delete', AppTones.red),
+      ]) {
+        expect(t.widget<Material>(_panel(label)).color, tone.tint);
+        final ink = t.widget<InkWell>(
+          find
+              .ancestor(of: find.text(label), matching: find.byType(InkWell))
+              .first,
+        );
+        expect(ink.highlightColor, tone.tintStrong);
+        final text = t.widget<Text>(find.text(label));
+        expect(text.style!.color, tone.strong);
+        expect(text.style!.fontSize, AppText.sizeReadable);
+        expect(text.maxLines, 1);
+        expect(text.overflow, TextOverflow.ellipsis);
+        final icon = t.widget<Icon>(
+          find.descendant(of: _panel(label), matching: find.byType(Icon)),
+        );
+        expect(icon.color, tone.strong);
+        expect(icon.size, AppSpacing.swipeActionIcon);
+        for (final background in [tone.tint, tone.tintStrong]) {
+          expect(_contrast(tone.strong, background), greaterThan(4.5));
+        }
+      }
+    });
+
+    testWidgets('a destructive action keeps its own confirmation', (t) async {
+      final r = _Rows();
+      late BuildContext page;
+      var deleted = 0;
+      await t.pumpWidget(
+        r.host(
+          actions: ['Delete'],
+          destructive: 'Delete',
+          onDestructive: () => showDialog<bool>(
+            context: page,
+            builder: (context) => AlertDialog(
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(true),
+                  child: const Text('Confirm'),
+                ),
+              ],
+            ),
+          ).then((isSure) => isSure == true ? deleted++ : null),
+        ),
+      );
+      page = t.element(find.byType(ListView));
+      await _drag(t, 'row a', -700);
+      expect(find.byType(AlertDialog), findsNothing);
+      await t.tap(find.text('Delete'));
+      await t.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(deleted, 0);
+      await t.tap(find.text('Confirm'));
+      await t.pumpAndSettle();
+      expect(deleted, 1);
     });
 
     testWidgets('a slow release snaps by half, a flick by direction', (
       t,
     ) async {
       final r = _Rows();
-      await t.pumpWidget(r.host(end: ['Mute', 'Rename']));
+      await t.pumpWidget(r.host());
       Future<void> slow(double dx) async {
         await t.timedDrag(
           find.text('row a'),
@@ -166,7 +318,7 @@ void main() {
       expect(_left(t, 'row a'), AppSpacing.page);
       await slow(-120);
       expect(r.swipe.openId, 'a');
-      expect(_left(t, 'row a'), AppSpacing.page - 2 * AppSpacing.swipeAction);
+      expect(_left(t, 'row a'), AppSpacing.page - _two);
       r.swipe.closeAll();
       await t.pumpAndSettle();
       await t.fling(find.text('row a'), const Offset(-60, 0), 1500);
@@ -180,16 +332,10 @@ void main() {
 
     testWidgets('a full swipe runs nothing, even a destructive one', (t) async {
       final r = _Rows();
-      await t.pumpWidget(r.host(end: ['Delete'], destructive: 'Delete'));
+      await t.pumpWidget(r.host(actions: ['Delete'], destructive: 'Delete'));
       await _drag(t, 'row a', -700);
       expect(r.ran, isEmpty);
       expect(r.swipe.openId, 'a');
-      final red = t.widget<Material>(
-        find
-            .ancestor(of: find.text('Delete'), matching: find.byType(Material))
-            .first,
-      );
-      expect(red.color, AppTones.red.solidOnWhite);
       await t.tap(find.text('Delete'));
       await t.pumpAndSettle();
       expect(r.ran, ['Delete']);
@@ -220,20 +366,16 @@ void main() {
       expect(r.taps, 1);
     });
 
-    testWidgets('a side without actions does not swipe', (t) async {
+    testWidgets('a row without actions does not swipe', (t) async {
       final r = _Rows();
-      await t.pumpWidget(r.host(start: const []));
-      await _drag(t, 'row a', 150);
-      expect(_left(t, 'row a'), AppSpacing.page);
-      expect(r.swipe.openId, isNull);
-      await t.pumpWidget(r.host(start: const [], end: const []));
+      await t.pumpWidget(r.host(actions: const []));
       await _drag(t, 'row a', -150);
       expect(_left(t, 'row a'), AppSpacing.page);
     });
 
     testWidgets('three actions need no More', (t) async {
       final r = _Rows();
-      await t.pumpWidget(r.host(end: ['One', 'Two', 'Three']));
+      await t.pumpWidget(r.host(actions: ['One', 'Two', 'Three']));
       await _drag(t, 'row a', -250);
       expect(find.text('Three'), findsOneWidget);
       expect(find.text(AppSwipeTile.moreLabel), findsNothing);
@@ -241,7 +383,7 @@ void main() {
 
     testWidgets('a fourth action goes under More, in a popup menu', (t) async {
       final r = _Rows();
-      await t.pumpWidget(r.host(end: ['One', 'Two', 'Three', 'Four']));
+      await t.pumpWidget(r.host(actions: ['One', 'Two', 'Three', 'Four']));
       await _drag(t, 'row a', -250);
       expect(find.text('Two'), findsOneWidget);
       expect(find.text('Three'), findsNothing);
@@ -259,15 +401,17 @@ void main() {
       final r = _Rows();
       await t.pumpWidget(r.host(direction: TextDirection.rtl));
       final rest = _left(t, 'row a');
-      await _drag(t, 'row a', -100);
-      expect(find.text('Pin'), findsOneWidget);
-      expect(_left(t, 'row a'), rest - AppSpacing.swipeAction);
-      expect(t.getCenter(find.text('Pin')).dx, greaterThan(700));
-      r.swipe.closeAll();
-      await t.pumpAndSettle();
-      await _drag(t, 'row a', 100);
-      expect(find.text('Mute'), findsOneWidget);
-      expect(t.getCenter(find.text('Mute')).dx, lessThan(100));
+      await _drag(t, 'row a', -300);
+      expect(_left(t, 'row a'), rest);
+      expect(r.swipe.openId, isNull);
+      await _drag(t, 'row a', 300);
+      expect(r.swipe.openId, 'a');
+      expect(_left(t, 'row a'), rest + _two);
+      expect(t.getRect(_panel('Mute')).left, closeTo(0, 0.01));
+      expect(
+        t.getCenter(find.text('Mute')).dx,
+        lessThan(t.getCenter(find.text('Pin')).dx),
+      );
     });
 
     testWidgets('a drag from a system gesture edge is left alone', (t) async {
@@ -275,10 +419,10 @@ void main() {
       await t.pumpWidget(
         r.host(gestureInsets: const EdgeInsets.symmetric(horizontal: 30)),
       );
-      await t.dragFrom(const Offset(10, 30), const Offset(200, 0));
+      await t.dragFrom(const Offset(790, 30), const Offset(-200, 0));
       await t.pumpAndSettle();
       expect(r.swipe.openId, isNull);
-      await t.dragFrom(const Offset(100, 30), const Offset(200, 0));
+      await t.dragFrom(const Offset(700, 30), const Offset(-200, 0));
       await t.pumpAndSettle();
       expect(r.swipe.openId, 'a');
     });
@@ -306,13 +450,13 @@ void main() {
     testWidgets('every action is a semantics action of the tile', (t) async {
       final handle = t.ensureSemantics();
       final r = _Rows();
-      await t.pumpWidget(r.host(end: ['One', 'Two', 'Three', 'Four']));
+      await t.pumpWidget(r.host(actions: ['One', 'Two', 'Three', 'Four']));
       final node = t.getSemantics(find.text('row a'));
       final ids = node.getSemanticsData().customSemanticsActionIds!;
       final byLabel = {
         for (final id in ids) CustomSemanticsAction.getAction(id)!.label!: id,
       };
-      expect(byLabel.keys, containsAll(['Pin', 'One', 'Two', 'Three', 'Four']));
+      expect(byLabel.keys, containsAll(['One', 'Two', 'Three', 'Four']));
       node.owner!.performAction(
         node.id,
         SemanticsAction.customAction,
@@ -322,24 +466,28 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('a nudge slides one button open and back, running nothing', (
-      t,
-    ) async {
-      final r = _Rows();
-      await t.pumpWidget(r.host());
-      r.swipe.nudge('a');
-      await t.pump();
-      await t.pump(const Duration(milliseconds: 400));
-      expect(
-        _left(t, 'row a'),
-        closeTo(AppSpacing.page - AppSpacing.swipeAction, 1),
-      );
-      await t.pump(AppDurations.swipeNudgeHold);
-      await t.pumpAndSettle();
-      expect(_left(t, 'row a'), AppSpacing.page);
-      expect(r.ran, isEmpty);
-      expect(r.swipe.openId, isNull);
-    });
+    testWidgets(
+      'a nudge slides one panel to the left and back, running nothing',
+      (t) async {
+        final r = _Rows();
+        await t.pumpWidget(r.host());
+        r.swipe.nudge('a');
+        for (var i = 0; i < 4; i++) {
+          await t.pump(const Duration(milliseconds: 20));
+          expect(_left(t, 'row a'), lessThanOrEqualTo(AppSpacing.page));
+        }
+        await t.pump(const Duration(milliseconds: 400));
+        expect(
+          _left(t, 'row a'),
+          closeTo(AppSpacing.page - AppSpacing.swipeAction, 1),
+        );
+        await t.pump(AppDurations.swipeNudgeHold);
+        await t.pumpAndSettle();
+        expect(_left(t, 'row a'), AppSpacing.page);
+        expect(r.ran, isEmpty);
+        expect(r.swipe.openId, isNull);
+      },
+    );
 
     testWidgets('with reduced motion a nudge moves nothing', (t) async {
       final r = _Rows();
@@ -353,20 +501,36 @@ void main() {
   });
 
   group('the chat list', () {
-    testWidgets('pin at the start; mute at the end, rename where allowed', (
-      t,
-    ) async {
+    testWidgets('pin, mute, and rename where allowed', (t) async {
       await _list(t);
-      await _drag(t, _hana, 120);
+      await _drag(t, _hana, -200);
       expect(find.text('Pin'), findsOneWidget);
-      await _drag(t, _hana, -120);
-      await _drag(t, _hana, -120);
       expect(find.text('Mute'), findsOneWidget);
       expect(find.text('Rename'), findsNothing);
-      await _drag(t, _record, -200);
-      expect(find.text('Mute'), findsOneWidget);
-      expect(find.text('Rename'), findsOneWidget);
+      await _drag(t, _record, -300);
+      final x = [
+        for (final l in ['Pin', 'Mute', 'Rename']) t.getCenter(find.text(l)).dx,
+      ];
+      expect(x, [...x]..sort());
+      expect(t.getRect(_panel('Rename')).right, 390);
       expect(find.text(AppSwipeTile.moreLabel), findsNothing);
+      await _end(t);
+    });
+
+    testWidgets('a swipe to the right opens nothing and the list scrolls', (
+      t,
+    ) async {
+      final rig = await _list(t, size: const Size(390, 420));
+      final rest = _left(t, _daniel);
+      await _drag(t, _daniel, 200);
+      expect(_left(t, _daniel), rest);
+      expect(rig.controller.swipe.openId, isNull);
+      expect(find.text('Unpin'), findsNothing);
+      expect(rig.repo.calls, isEmpty);
+      final top = t.getTopLeft(find.text(_daniel)).dy;
+      await t.drag(find.text(_daniel), const Offset(10, -60));
+      await t.pumpAndSettle();
+      expect(t.getTopLeft(find.text(_daniel)).dy, lessThan(top));
       await _end(t);
     });
 
@@ -392,12 +556,12 @@ void main() {
 
     testWidgets('pin and mute run the controller and close the row', (t) async {
       final rig = await _list(t);
-      await _drag(t, _daniel, 120);
+      await _drag(t, _daniel, -200);
       await t.tap(find.text('Unpin'));
       await t.pumpAndSettle();
       expect(rig.repo.calls, ['pin dm:daniel false']);
       expect(rig.controller.swipe.openId, isNull);
-      await _drag(t, _hana, -120);
+      await _drag(t, _hana, -200);
       await t.tap(find.text('Mute'));
       await t.pumpAndSettle();
       expect(rig.repo.calls.last, 'mute dm:hana true');
@@ -410,7 +574,7 @@ void main() {
       final rig = await _list(t);
       rig.controller.connectivity.state.value = AppConnectivity.offline;
       await t.pumpAndSettle(const Duration(seconds: 3));
-      await _drag(t, _hana, -120);
+      await _drag(t, _hana, -200);
       await t.tap(find.text('Mute'));
       await t.pump(const Duration(milliseconds: 500));
       expect(find.text(ChatsController.needsConnection), findsOneWidget);
@@ -420,7 +584,7 @@ void main() {
 
     testWidgets('Rename opens the rename sheet', (t) async {
       await _list(t);
-      await _drag(t, _record, -200);
+      await _drag(t, _record, -300);
       await t.tap(find.text('Rename'));
       await t.pumpAndSettle();
       expect(find.byType(RecordRenameSheet), findsOneWidget);
@@ -429,7 +593,7 @@ void main() {
 
     testWidgets('an open row closes on a scroll', (t) async {
       final rig = await _list(t);
-      await _drag(t, _hana, -120);
+      await _drag(t, _hana, -200);
       expect(rig.controller.swipe.openId, 'dm:hana');
       await t.drag(find.text(_daniel), const Offset(0, -100));
       await t.pumpAndSettle();
@@ -443,7 +607,7 @@ void main() {
       final rig = await _list(t);
       final c = rig.controller;
       Future<void> openHana() async {
-        await _drag(t, _hana, -120);
+        await _drag(t, _hana, -200);
         expect(c.swipe.openId, 'dm:hana');
       }
 
@@ -470,17 +634,23 @@ void main() {
     });
 
     for (final scale in [1.0, 1.3]) {
-      testWidgets('320 wide at $scale: open rows do not overflow', (t) async {
+      testWidgets('320 wide at $scale: an open row does not overflow', (
+        t,
+      ) async {
         final rig = await _list(t, size: const Size(320, 700), scale: scale);
-        for (final isStart in [true, false]) {
-          rig.controller.swipe.open(
-            'group:rec-purchase-1042',
-            isStart: isStart,
-          );
-          await t.pumpAndSettle();
-          expect(t.takeException(), isNull);
+        rig.controller.swipe.open('group:rec-purchase-1042');
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull);
+        for (final label in ['Pin', 'Mute', 'Rename']) {
+          final panel = t.getRect(_panel(label));
+          final text = t.getRect(find.text(label));
+          expect(panel.left, greaterThanOrEqualTo(0));
+          expect(panel.right, lessThanOrEqualTo(320));
+          expect(text.top, greaterThanOrEqualTo(panel.top));
+          expect(text.bottom, lessThanOrEqualTo(panel.bottom));
+          final paragraph = t.renderObject<RenderParagraph>(find.text(label));
+          expect(paragraph.didExceedMaxLines, isFalse, reason: label);
         }
-        expect(find.text('Rename'), findsOneWidget);
         await _end(t);
       });
     }
@@ -527,7 +697,7 @@ void main() {
       await _end(t);
     }
 
-    testWidgets('the row step nudges the first row once', (t) async {
+    testWidgets('the row step nudges the first row left once', (t) async {
       final rig = await start(t, isReduced: false);
       final rest = _left(t, _daniel);
       for (var i = 0; i < 3; i++) {
@@ -537,11 +707,15 @@ void main() {
       expect(_left(t, _daniel), rest);
       await t.tap(find.text(TourTexts.next));
       var furthest = 0.0;
+      var rightmost = rest;
       for (var i = 0; i < 60; i++) {
         await t.pump(const Duration(milliseconds: 50));
         final moved = rest - _left(t, _daniel);
         if (moved > furthest) furthest = moved;
+        if (_left(t, _daniel) > rightmost) rightmost = _left(t, _daniel);
       }
+      expect(rightmost, rest);
+      expect(find.text(TourTexts.chatRowBody), findsOneWidget);
       expect(find.text(TourTexts.chatRowTitle), findsOneWidget);
       expect(furthest, closeTo(AppSpacing.swipeAction, 1));
       expect(_left(t, _daniel), rest);
@@ -557,7 +731,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(TourGestureHint),
-          matching: find.byIcon(Icons.swipe),
+          matching: find.byIcon(Icons.swipe_left_alt),
         ),
         findsOneWidget,
       );

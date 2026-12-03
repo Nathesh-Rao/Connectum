@@ -225,8 +225,7 @@ class _AppFormCardState extends State<AppFormCard> {
               _Title(
                 caption: d.caption,
                 style: t.title,
-                tile: p.tileTint,
-                icon: side,
+                picture: FormIcons.of(id: d.structure, caption: d.caption),
               ),
               if (fields.isNotEmpty)
                 Container(
@@ -581,16 +580,14 @@ class _Title extends StatelessWidget {
   const _Title({
     required this.caption,
     required this.style,
-    required this.tile,
-    required this.icon,
+    required this.picture,
   });
 
   final String caption;
   final TextStyle style;
 
-  /// The tile behind the icon (a soft tint) and the icon (the strong colour).
-  final Color tile;
-  final Color icon;
+  /// The form's icon and colour.
+  final FormPicture picture;
 
   @override
   Widget build(BuildContext context) {
@@ -602,10 +599,10 @@ class _Title extends StatelessWidget {
             width: 32,
             height: 32,
             decoration: BoxDecoration(
-              color: tile,
+              color: picture.tone.tint,
               borderRadius: const BorderRadius.all(Radius.circular(9)),
             ),
-            child: Icon(Icons.description_outlined, size: 16, color: icon),
+            child: Icon(picture.icon, size: 16, color: picture.tone.strong),
           ),
           const SizedBox(width: 10),
           Expanded(

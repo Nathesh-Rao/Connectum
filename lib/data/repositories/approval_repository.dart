@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 
 import '../../core/debug/seed_tasks.dart';
 import 'package:connectum/core/log/log.dart';
+import 'package:connectum/core/network/ws_actions.dart';
 import 'package:connectum/data/models/models.dart';
 import 'package:connectum/data/socket/socket.dart';
 import '../session_store.dart';
@@ -316,7 +317,7 @@ class ApprovalRepository extends GetxService with WidgetsBindingObserver {
       return SeedTasks.requestPage(status, offset, pageSize);
     }
     final data = await _gate.run(
-      () => _socket.sdCall('req.list', {
+      () => _socket.sdCall(WsActions.reqList, {
         'status': status,
         'limit': pageSize,
         if (offset > 0) 'offset': offset,
@@ -328,7 +329,7 @@ class ApprovalRepository extends GetxService with WidgetsBindingObserver {
   /// One page of `req.team`: the requests the person's direct reports raised.
   Future<ApprovalPage> listTeam({int offset = 0}) async {
     final data = await _gate.run(
-      () => _socket.sdCall('req.team', {
+      () => _socket.sdCall(WsActions.reqTeam, {
         'status': 'all',
         'limit': pageSize,
         if (offset > 0) 'offset': offset,
@@ -389,7 +390,7 @@ class ApprovalRepository extends GetxService with WidgetsBindingObserver {
       ];
     } else {
       final data = await _socket.sdCall(
-        'req.respond',
+        WsActions.reqRespond,
         payload(
           id,
           action,

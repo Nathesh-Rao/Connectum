@@ -4,6 +4,7 @@ import 'package:connectum/core/widgets/app_state_view.dart';
 import 'package:connectum/data/commands/command_reply.dart';
 import 'package:connectum/data/models/form_definition.dart';
 import 'package:connectum/data/models/form_submission.dart';
+import 'package:connectum/data/models/legacy_form.dart';
 import 'package:connectum/data/models/message.dart';
 import 'package:connectum/data/models/message_mark.dart';
 import 'package:connectum/data/records/record_commands.dart';
@@ -41,11 +42,7 @@ class _Submissions extends Fake implements SubmissionRepository {
   @override
   final isLoaded = true.obs;
   @override
-  final failures = <String, String>{}.obs;
-  @override
-  final drafts = <String, List<String>>{}.obs;
-  @override
-  final notice = RxnString();
+  final legacy = <LegacyForm>[].obs;
 
   bool ownOk = true;
   int syncs = 0;
@@ -199,16 +196,27 @@ void main() {
     expect(socket.count(RecordCmd.mine), 2);
   });
 
-  test('only the latest 100 own records are cards; one still waiting to be '
-      'sent always is', () async {
+  test('only the latest 100 own records are cards; a leftover of the old '
+      'queue always is', () async {
     submissions.submissions.assignAll([
       for (var i = 1; i <= 130; i++) _own(i, 1000 + i),
-      _own(999, 1, sync: 'pending'),
+    ]);
+    submissions.legacy.assignAll([
+      const LegacyForm(
+        rowId: 9,
+        refId: 'temp-9',
+        kind: 'form_submit',
+        name: 'f',
+        scope: 'user',
+        caption: 'F',
+        values: {'x': '1'},
+        createdTs: 1,
+      ),
     ]);
     await start();
     final own = keys().where((k) => k.startsWith('c-')).toList();
     expect(own, hasLength(WorkspaceController.ownCards + 1));
-    expect(own, contains('c-temp-999'));
+    expect(own, contains('c-temp-legacy-9'));
     expect(own, isNot(contains('c-1')));
     expect(own, contains('c-130'));
   });

@@ -25,6 +25,7 @@ class FormCardData {
     this.status,
     this.canResubmit = false,
     this.isReadOnly = false,
+    this.isServerEditable = false,
     this.record,
   });
 
@@ -48,6 +49,10 @@ class FormCardData {
 
   /// `form.readonly`: a record's history row, never a record itself.
   final bool isReadOnly;
+
+  /// The server's `canEdit` of the stored submission said yes. Never set for
+  /// a `records.mine` row.
+  final bool isServerEditable;
 
   /// `form.record`: where the record stands, added per person who may read it.
   /// Null when the card had none: the record is unknown.
@@ -74,12 +79,14 @@ class FormCardData {
       if (g.asEntry != null) g.asEntry!,
   ];
 
-  /// Cards that are mine, not forwarded and without a result can be edited,
-  /// unless they wait for approval (the server locks them) or were declined
-  /// (those are resubmitted instead). When the form (if known) stopped the
+  /// Edit is offered only when the server said so ([isServerEditable]), on a
+  /// card that is mine, not forwarded and without a result, and never while
+  /// it waits for approval, is approved or was declined (a returned one is
+  /// resubmitted instead). When the form (if known) stopped the
   /// author's Edit (`creatorCanEdit: false`) nobody is offered it on their own
   /// card, the form's owner included; the server decides again.
   bool canEdit(String me, {FormDefinition? form}) =>
+      isServerEditable &&
       (form?.mayEditOwn ?? true) &&
       by.toLowerCase() == me.toLowerCase() &&
       !isForwarded &&
@@ -118,6 +125,7 @@ class FormCardData {
     FormDefinition? definition,
     String? status,
     bool canResubmit = false,
+    bool isServerEditable = false,
   }) {
     final json = m.formJson;
     if (json == null) return null;
@@ -139,10 +147,12 @@ class FormCardData {
         : 'Form';
     final entries = <FormEntry>[];
     final fields = form['fields'];
+    final hidden = definition?.recordHidden ?? const <String>{};
     if (fields is List) {
       for (final f in fields) {
         if (f is! Map) continue;
         final name = idText(f['name']);
+        if (hidden.contains(name) || f['hidden'] == true) continue;
         final label = f['label'];
         final fieldCaption = idText(f['caption']).isNotEmpty
             ? idText(f['caption'])
@@ -157,7 +167,13 @@ class FormCardData {
       }
     }
     if (entries.isEmpty && submission != null) {
-      entries.addAll(_fromValues(submission.valuesJson, definition).$1);
+      entries.addAll(
+        _fromValues(
+          submission.valuesJson,
+          definition,
+          submission.labelsJson,
+        ).$1,
+      );
     }
     return FormCardData(
       id: id,
@@ -174,6 +190,7 @@ class FormCardData {
       status: status,
       canResubmit: canResubmit,
       isReadOnly: form['readonly'] == true,
+      isServerEditable: isServerEditable,
       record: RecordSummary.tryParse(form['record']),
     );
   }
@@ -193,7 +210,7 @@ class FormCardData {
       final entry = FormEntry.parse(
         key,
         t.form?.labelOf(key) ?? FormEntry.humanize(key),
-        t.values[key],
+        t.labels[key] ?? t.values[key],
       );
       if (entry != null) entries.add(entry);
     }
@@ -215,7 +232,11 @@ class FormCardData {
     FormSubmission s, {
     FormDefinition? definition,
   }) {
-    final (entries, grids) = _fromValues(s.valuesJson, definition);
+    final (entries, grids) = _fromValues(
+      s.valuesJson,
+      definition,
+      s.labelsJson,
+    );
     final caption = (definition?.caption.isNotEmpty ?? false)
         ? definition!.caption
         : FormEntry.humanize(s.tstruct);
@@ -230,22 +251,31 @@ class FormCardData {
       grids: grids,
       status: (s.status ?? '').isEmpty ? null : s.status,
       canResubmit: s.canResubmit,
+      isServerEditable: s.canEdit == true,
     );
+  }
+
+  static Map _decodedMap(String? json) {
+    if (json == null || json.isEmpty) return const {};
+    try {
+      final decoded = jsonDecode(json);
+      return decoded is Map ? decoded : const {};
+    } on FormatException {
+      return const {};
+    }
   }
 
   /// Fields in the order the form defines them, then any value the definition
   /// does not know, in the order they came. A list of row objects is a grid.
+  /// What a record never lists is left out; a choice reads by its label.
   static (List<FormEntry>, List<FormGrid>) _fromValues(
     String valuesJson,
     FormDefinition? definition,
+    String? labelsJson,
   ) {
-    Map values = const {};
-    try {
-      final decoded = jsonDecode(valuesJson);
-      if (decoded is Map) values = decoded;
-    } on FormatException {
-      // No values to show.
-    }
+    final values = _decodedMap(valuesJson);
+    final labels = _decodedMap(labelsJson);
+    final hidden = definition?.recordHidden ?? const <String>{};
     final keys = <String>[
       if (definition != null)
         for (final f in definition.fields)
@@ -260,6 +290,7 @@ class FormCardData {
     final entries = <FormEntry>[];
     final grids = <FormGrid>[];
     for (final key in keys) {
+      if (hidden.contains(key)) continue;
       final raw = values[key];
       if (_isGridValue(raw)) {
         final grid = _grid(key, raw as List, definition);
@@ -273,7 +304,7 @@ class FormCardData {
       final entry = FormEntry.parse(
         key,
         definition?.captionOf(key) ?? FormEntry.humanize(key),
-        raw,
+        labels[key] ?? raw,
         type: definition?.fieldOf(key)?.type ?? '',
       );
       if (entry != null) entries.add(entry);
@@ -286,13 +317,14 @@ class FormCardData {
 
   static FormGrid? _grid(String name, List rows, FormDefinition? definition) {
     final defined = definition?.columnsOf(name) ?? const [];
+    final hidden = definition?.recordHidden ?? const <String>{};
     final names = <String>[
       for (final c in defined) c.name,
       for (final row in rows)
         for (final k in (row as Map).keys)
           if (!defined.any((c) => c.name == idText(k))) idText(k),
     ];
-    final columns = names.toSet().toList();
+    final columns = names.toSet().difference(hidden).toList();
     if (columns.isEmpty) return null;
     final types = {for (final c in defined) c.name: c.type};
     return FormGrid(

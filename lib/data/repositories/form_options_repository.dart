@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import '../../core/debug/seed_sample_forms.dart';
 import '../../core/debug/seed_ui.dart';
 import 'package:connectum/core/log/log.dart';
+import 'package:connectum/core/network/ws_actions.dart';
 import 'package:connectum/data/db/db.dart';
 import 'package:connectum/data/models/models.dart';
 import 'package:connectum/data/socket/socket.dart';
@@ -28,7 +29,12 @@ class KeptChoices {
   final int fetchedTs;
   final String rev;
 
-  FieldRows get rows => FieldRows.fromReply(reply);
+  FieldRows rows({String valueColumn = '', String labelColumn = ''}) =>
+      FieldRows.fromReply(
+        reply,
+        valueColumn: valueColumn,
+        labelColumn: labelColumn,
+      );
 }
 
 /// What the forms button offers: `options.list` and `options.categories`,
@@ -53,11 +59,26 @@ class FormOptionsRepository extends GetxService {
   final hasError = false.obs;
 
   final _choices = <String, List<FormChoice>>{};
+  final _dropListeners = <void Function(String? form, String? field)>[];
+  final _onlineListeners = <void Function()>[];
   bool _isFetching = false;
   (String, String)? _lastScope;
 
   String? get _org => _session.orgId;
   String? get _me => _session.userId;
+
+  /// Told when kept lists are thrown away: of one field, one form or all.
+  void onDropped(void Function(String? form, String? field) listener) =>
+      _dropListeners.add(listener);
+
+  /// Told each time the server is reachable again.
+  void onBackOnline(void Function() listener) => _onlineListeners.add(listener);
+
+  void _tellDropped([String? form, String? field]) {
+    for (final listener in _dropListeners) {
+      listener(form, field);
+    }
+  }
 
   @override
   void onInit() {
@@ -89,7 +110,12 @@ class FormOptionsRepository extends GetxService {
         fireAndLog('form_options_repository', () => clearOrg());
       }
     }, onError: streamOnError('form_options_repository'));
-    _socket.listenOnline('form options', refresh);
+    _socket.listenOnline('form options', () {
+      for (final listener in _onlineListeners) {
+        listener();
+      }
+      return refresh();
+    });
     fireAndLog('form_options_repository', () => load());
   }
 
@@ -98,7 +124,7 @@ class FormOptionsRepository extends GetxService {
   /// ticket in it). A link that asks for details first isn't opened here.
   Future<LinkTarget> resolveLink(String optionId) async {
     try {
-      final run = await _socket.sdCall('option.run', {
+      final run = await _socket.sdCall(WsActions.optionRun, {
         'id': optionId,
       }, timeout: const Duration(seconds: 40));
       final link = run['link'];
@@ -121,7 +147,7 @@ class FormOptionsRepository extends GetxService {
           isRetryable: false,
         );
       }
-      final opened = await _socket.sdCall('link.open', {
+      final opened = await _socket.sdCall(WsActions.linkOpen, {
         'id': id,
       }, timeout: const Duration(seconds: 20));
       final url = idText(opened['url']);
@@ -194,8 +220,8 @@ class FormOptionsRepository extends GetxService {
     if (org == null || user == null) return;
     _isFetching = true;
     try {
-      final listed = await _socket.sdCall('options.list', {});
-      final cats = await _socket.sdCall('options.categories', {
+      final listed = await _socket.sdCall(WsActions.optionsList, {});
+      final cats = await _socket.sdCall(WsActions.optionsCategories, {
         'includeEmpty': true,
       });
       final list = [
@@ -297,15 +323,15 @@ class FormOptionsRepository extends GetxService {
 
   Future<List<FormChoice>?> _fetchChoices(String source) async {
     if (source.startsWith('isource:')) {
-      final data = await _socket.sdCall('isource.values', {
+      final data = await _socket.sdCall(WsActions.isourceValues, {
         'key': source.substring('isource:'.length),
       });
       return _toChoices(data['values'] ?? data['items'] ?? data['list']);
     }
     if (source == 'users' || source == 'people') {
-      final data = await _socket.sdCall('users.search', {'q': ''});
+      final data = await _socket.sdCall(WsActions.usersSearch, {'q': ''});
       final users = data['users'] ?? data['hits'] ?? data['list'];
-      if (users is! List) return const [];
+      if (users is! List) return null;
       return [
         for (final u in users)
           if (u is Map && idText(u['username']).isNotEmpty)
@@ -317,14 +343,14 @@ class FormOptionsRepository extends GetxService {
             ),
       ];
     }
-    final data = await _socket.sdCall('cfg.lookups', {});
+    final data = await _socket.sdCall(WsActions.cfgLookups, {});
     final raw = data[source];
     if (raw == null) return null;
     return _toChoices(raw);
   }
 
-  static List<FormChoice> _toChoices(Object? raw) {
-    if (raw is! List) return const [];
+  static List<FormChoice>? _toChoices(Object? raw) {
+    if (raw is! List) return null;
     final out = <FormChoice>[];
     for (final v in raw) {
       if (v is Map) {
@@ -362,46 +388,70 @@ class FormOptionsRepository extends GetxService {
   /// What a field that reads a source offers now (`form.options`), given the
   /// values of the fields its parameters come from. A kept list is used while
   /// it is fresh, checked again with its etag when it is not, and shown
-  /// marked as old when the server can't be reached. Null when it can't be
-  /// had (nothing usable kept and no connection, or the server refused).
-  Future<FieldRows?> fieldRows({
+  /// marked as old with no connection. Throws [SocketCallError] when it can't
+  /// be had: a failure is never an empty list. A searched or later page is
+  /// always asked and never kept.
+  Future<FieldRows> fieldRows({
     required String form,
     required String scope,
     required String field,
     required Map<String, dynamic> values,
     int limit = 500,
+    int offset = 0,
+    String search = '',
     String rev = '',
+    String valueColumn = '',
+    String labelColumn = '',
   }) async {
     if (SeedUi.isActive) {
       await Future<void>.delayed(const Duration(milliseconds: 400));
-      return SeedSampleForms.fieldRows(form, field, values);
+      return SeedSampleForms.fieldRows(form, field, values) ??
+          (throw const SocketCallError('not_connected'));
     }
     final org = _org;
     final user = _me;
     final key = cacheKey(values);
-    final kept = org == null || user == null
+    final isWhole = search.isEmpty && offset == 0;
+    final kept = !isWhole || org == null || user == null
         ? null
-        : await keptFor(org, user, form, field, key, rev);
+        : await _readKept(org, user, form, field, key, rev);
     final now = DateTime.now().millisecondsSinceEpoch;
+    FieldRows rowsOf(KeptChoices k) =>
+        k.rows(valueColumn: valueColumn, labelColumn: labelColumn);
     FieldRows? offline() => kept != null && isUsableOffline(kept.fetchedTs, now)
-        ? kept.rows.asStale()
+        ? rowsOf(kept).asStale()
         : null;
-    if (!_socket.isOnline) return offline();
-    if (kept != null && isFresh(kept.fetchedTs, kept.cacheSec, now)) {
-      return kept.rows;
+    if (!_socket.isOnline) {
+      return offline() ?? (throw const SocketCallError('not_connected'));
     }
+    if (kept != null && isFresh(kept.fetchedTs, kept.cacheSec, now)) {
+      return rowsOf(kept);
+    }
+    final Map<String, dynamic> data;
     try {
-      final data = await _socket.sdCall('form.options', {
+      data = await _socket.sdCall(WsActions.formOptions, {
         'tstruct': form,
         'scope': scope == 'user' ? 'user' : 'admin',
         'field': field,
         'values': values,
         'limit': limit,
+        if (offset > 0) 'offset': offset,
+        if (search.isNotEmpty) 'search': search,
         if (kept != null && kept.etag.isNotEmpty) 'ifNoneMatch': kept.etag,
       }, timeout: const Duration(seconds: 30));
-      if (data['notModified'] == true) {
-        if (kept == null || org == null || user == null) return null;
-        await _db.update(
+    } on SocketCallError catch (e) {
+      if (e.code == 'not_connected' || e.code == 'disconnected') {
+        final old = offline();
+        if (old != null) return old;
+      }
+      rethrow;
+    }
+    if (data['notModified'] == true) {
+      if (kept == null || org == null || user == null) {
+        throw const SocketCallError('bad_reply');
+      }
+      await _quietly(
+        () => _db.update(
           'UPDATE form_choice_cache SET fetched_ts = ?, cache_sec = ? '
           'WHERE org_id = ? AND user_id = ? AND form = ? AND field = ? AND cache_key = ?',
           [
@@ -413,12 +463,23 @@ class FormOptionsRepository extends GetxService {
             field,
             key,
           ],
-        );
-        return kept.rows;
-      }
-      final rows = FieldRows.fromReply(data);
-      if (!rows.isWaiting && org != null && user != null) {
-        await keepChoices(
+        ),
+      );
+      return rowsOf(kept);
+    }
+    if (data['waiting'] != true &&
+        data['options'] is! List &&
+        data['rows'] is! List) {
+      throw const SocketCallError('bad_reply');
+    }
+    final rows = FieldRows.fromReply(
+      data,
+      valueColumn: valueColumn,
+      labelColumn: labelColumn,
+    );
+    if (isWhole && !rows.isWaiting && org != null && user != null) {
+      await _quietly(
+        () => keepChoices(
           org,
           user,
           form,
@@ -433,12 +494,52 @@ class FormOptionsRepository extends GetxService {
           etag: idText(data['etag']),
           cacheSec: intOf(data['cacheSec']),
           rev: rev,
-        );
-      }
-      return rows;
-    } on SocketCallError catch (e) {
-      return e.isConnectionGap ? offline() : null;
+        ),
+      );
     }
+    return rows;
+  }
+
+  Future<KeptChoices?> _readKept(
+    String org,
+    String user,
+    String form,
+    String field,
+    String key,
+    String rev,
+  ) => _quietly(() => keptFor(org, user, form, field, key, rev));
+
+  /// A kept list is only a copy: a storage failure never fails the ask. Only
+  /// the error's type is logged, its words can carry the values.
+  Future<T?> _quietly<T>(Future<T?> Function() run) async {
+    try {
+      return await run();
+    } on Object catch (e, st) {
+      AppLog.e('form_options_repository', e.runtimeType, st, 'kept list');
+      return null;
+    }
+  }
+
+  /// The list kept on the device for these values, marked as old; null when
+  /// there is none young enough.
+  Future<FieldRows?> keptRows({
+    required String form,
+    required String field,
+    required Map<String, dynamic> values,
+    String rev = '',
+    String valueColumn = '',
+    String labelColumn = '',
+  }) async {
+    final org = _org;
+    final user = _me;
+    if (org == null || user == null) return null;
+    final kept = await _readKept(org, user, form, field, cacheKey(values), rev);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return kept != null && isUsableOffline(kept.fetchedTs, now)
+        ? kept
+              .rows(valueColumn: valueColumn, labelColumn: labelColumn)
+              .asStale()
+        : null;
   }
 
   Future<void> keepChoices(
@@ -517,6 +618,7 @@ class FormOptionsRepository extends GetxService {
     final o = org ?? _org;
     final u = user ?? _me;
     if (o == null || u == null) return;
+    _tellDropped(form, field);
     await _db.update(
       'DELETE FROM form_choice_cache WHERE org_id = ? AND user_id = ? AND form = ? AND field = ?',
       [o, u, form, field],
@@ -528,6 +630,7 @@ class FormOptionsRepository extends GetxService {
     final o = org ?? _org;
     final u = user ?? _me;
     if (o == null || u == null) return;
+    _tellDropped(form);
     await _db.update(
       'DELETE FROM form_choice_cache WHERE org_id = ? AND user_id = ? AND form = ?',
       [o, u, form],
@@ -541,6 +644,7 @@ class FormOptionsRepository extends GetxService {
     final o = _org;
     final u = _me;
     if (o == null || u == null) return;
+    _tellDropped();
     await clearScope(o, u);
   }
 
@@ -548,6 +652,7 @@ class FormOptionsRepository extends GetxService {
   Future<void> clearOrg({String? org}) async {
     final o = org ?? _org;
     _choices.clear();
+    _tellDropped();
     if (o == null) return;
     await _db.update('DELETE FROM form_choice_cache WHERE org_id = ?', [o]);
   }
@@ -556,6 +661,29 @@ class FormOptionsRepository extends GetxService {
     'DELETE FROM form_choice_cache WHERE org_id = ? AND user_id = ?',
     [org, user],
   );
+
+  /// What the fields that start from a chosen record are now
+  /// (`form.inherit`): `{values, locked}`, or null when it can't be had now.
+  Future<Map<String, dynamic>?> inherit(
+    String form,
+    String scope,
+    Map<String, dynamic> values,
+  ) async {
+    if (SeedUi.isActive || !_socket.isOnline) return null;
+    try {
+      return await _socket.sdCall(WsActions.formInherit, {
+        'tstruct': form,
+        'scope': scope == 'user' ? 'user' : 'admin',
+        'values': values,
+      }, timeout: const Duration(seconds: 30));
+    } on SocketCallError catch (e) {
+      AppLog.w('form_options_repository', 'socket ${e.code}');
+      return null;
+    } catch (e, st) {
+      AppLog.e('form_options_repository', e, st);
+      return null;
+    }
+  }
 
   /// The days and times a person can be booked (`avail.slots`), or null when
   /// they can't be had now.
@@ -566,7 +694,7 @@ class FormOptionsRepository extends GetxService {
     }
     if (!_socket.isOnline) return null;
     try {
-      final data = await _socket.sdCall('avail.slots', {
+      final data = await _socket.sdCall(WsActions.availSlots, {
         'user': user,
         'days': 14,
       }, timeout: const Duration(seconds: 30));

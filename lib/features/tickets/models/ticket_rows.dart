@@ -5,27 +5,40 @@ import 'ticket_text.dart';
 /// The record's own values as detail rows, in the form's order: what the
 /// header already says (status, assignee, progress, subject) and empty values
 /// are left out. The details screen and the chat info page read the same rows.
-List<TicketDetailRow> ticketValueRows(Ticket t, {String status = ''}) {
+List<TicketDetailRow> ticketValueRows(
+  Ticket t, {
+  String status = '',
+  Set<String> alsoHidden = const {},
+}) {
   final table = t.table;
   final hidden = table?.headerFields ?? const <String>{};
-  final formHides = t.form?.hiddenFields ?? const <String>{};
+  final formHides = {...?t.form?.hiddenFields, ...alsoHidden};
   bool isHidden(String key) {
     if (hidden.contains(key) || formHides.contains(key)) return true;
     final m = _hiddenSuffix.firstMatch(key);
     return m != null && t.values.containsKey(key.substring(0, m.start));
   }
 
+  // A grid section is a list of rows: a hidden column stays out of each.
+  Object? columns(Object? v) => v is List
+      ? [
+          for (final row in v)
+            row is Map
+                ? {
+                    for (final c in row.entries)
+                      if (!formHides.contains(c.key)) c.key: c.value,
+                  }
+                : row,
+        ]
+      : v;
+  String shown(MapEntry<String, dynamic> e) =>
+      TicketText.value(t.labels[e.key] ?? columns(e.value));
   return [
     for (final e in t.values.entries)
       if (!isHidden(e.key) &&
-          !(table == null &&
-              status.isNotEmpty &&
-              TicketText.value(e.value) == status) &&
-          TicketText.value(e.value).isNotEmpty)
-        TicketDetailRow.of(
-          t.form?.labelOf(e.key) ?? e.key,
-          TicketText.value(e.value),
-        ),
+          !(table == null && status.isNotEmpty && shown(e) == status) &&
+          shown(e).isNotEmpty)
+        TicketDetailRow.of(t.form?.labelOf(e.key) ?? e.key, shown(e)),
   ];
 }
 

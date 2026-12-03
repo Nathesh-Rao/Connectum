@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 
 import '../e2e/e2e_models.dart';
 import 'package:connectum/core/log/log.dart';
+import 'package:connectum/core/network/ws_actions.dart';
 import 'package:connectum/data/models/models.dart';
 import 'package:connectum/data/socket/socket.dart';
 import '../session_store.dart';
@@ -483,7 +484,7 @@ class EncryptionPolicy {
     if (!isOnlineRead || _isModeFresh || !_socket.isOnline) return;
     try {
       final data = await _socket.sdCall(
-        'e2e.status',
+        WsActions.e2eStatus,
         await _e2e.currentStatusArgs(),
       );
       final mode = idText(data['mode']);
@@ -505,7 +506,7 @@ class EncryptionPolicy {
     try {
       bool hasKeys;
       if (SelfConversation.isSelf(convId)) {
-        final data = await _socket.sdCall('e2e.devices', {
+        final data = await _socket.sdCall(WsActions.e2eDevices, {
           'users': [me],
         });
         final devices = (data['users'] as Map?) ?? {};
@@ -517,7 +518,7 @@ class EncryptionPolicy {
         );
       } else if (convId.startsWith('dm:')) {
         final peer = convId.substring(3);
-        final data = await _socket.sdCall('e2e.devices', {
+        final data = await _socket.sdCall(WsActions.e2eDevices, {
           'users': [peer],
         });
         final devices = (data['users'] as Map?) ?? {};
@@ -528,7 +529,7 @@ class EncryptionPolicy {
               (e.value as List).any((d) => d is Map && d['recovery'] != true),
         );
       } else {
-        final data = await _socket.sdCall('e2e.group_devices', {
+        final data = await _socket.sdCall(WsActions.e2eGroupDevices, {
           'group': convId.substring(6),
         });
         hasKeys = ((data['members'] as Map?) ?? {}).entries.any(

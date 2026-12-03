@@ -1,9 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'package:connectum/core/theme/theme.dart';
 import 'package:connectum/core/widgets/widgets.dart';
 import 'package:connectum/data/models/models.dart';
+import 'package:connectum/data/repositories/repositories.dart';
+import 'package:connectum/data/socket/socket.dart';
+import 'package:connectum/core/log/log.dart';
+import 'form_field_shell.dart';
 
 /// Wraps a field box and opens a list's choices as a compact menu anchored
 /// under it (or over it when there is no room below). One or several choices.
@@ -15,6 +21,9 @@ class FormChoiceMenu extends StatefulWidget {
     required this.isMulti,
     required this.onDone,
     required this.builder,
+    this.search,
+    this.onChosen,
+    this.dotOf,
   });
 
   static const searchFrom = 8;
@@ -23,7 +32,21 @@ class FormChoiceMenu extends StatefulWidget {
   final List<String> selected;
   final bool isMulti;
   final ValueChanged<List<String>> onDone;
-  final Widget Function(LayerLink link, Key boxKey, VoidCallback open) builder;
+  final Widget Function(
+    LayerLink link,
+    Key boxKey,
+    VoidCallback open,
+    bool isOpen,
+  )
+  builder;
+
+  /// Set for a list whose choices rank: the colour of each one's dot.
+  final AppTone Function(String label)? dotOf;
+
+  /// Set for a list the server cut short: typing asks the server, and more of
+  /// it can be paged in.
+  final Future<FieldRows> Function(String query, int offset)? search;
+  final ValueChanged<FormChoice>? onChosen;
 
   @override
   State<FormChoiceMenu> createState() => _FormChoiceMenuState();
@@ -40,7 +63,9 @@ class _FormChoiceMenuState extends State<FormChoiceMenu> {
   bool _isUp = false;
   bool _isDisposing = false;
 
-  bool get _hasSearch => widget.choices.length > FormChoiceMenu.searchFrom;
+  bool get _hasSearch =>
+      widget.search != null ||
+      widget.choices.length > FormChoiceMenu.searchFrom;
 
   double get _searchExtent =>
       _hasSearch ? AppSpacing.searchHeight + AppSpacing.xs * 2 : 0;
@@ -77,6 +102,7 @@ class _FormChoiceMenuState extends State<FormChoiceMenu> {
     _route = ModalRoute.of(context);
     _history = LocalHistoryEntry(onRemove: _remove);
     _route?.addLocalHistoryEntry(_history!);
+    setState(() {});
   }
 
   void _close() {
@@ -94,17 +120,25 @@ class _FormChoiceMenuState extends State<FormChoiceMenu> {
     _history = null;
     entry.remove();
     entry.dispose();
+    if (!_isDisposing && mounted) setState(() {});
     if (widget.isMulti &&
         !_isDisposing &&
         !setEquals(_picked.value, _initial)) {
-      widget.onDone([
+      final listed = [
         for (final c in widget.choices)
           if (_picked.value.contains(c.value)) c.value,
+      ];
+      // Picked ones the list on screen has not got stay picked.
+      widget.onDone([
+        ...listed,
+        for (final v in _picked.value)
+          if (!listed.contains(v)) v,
       ]);
     }
   }
 
   void _pick(FormChoice c) {
+    widget.onChosen?.call(c);
     if (widget.isMulti) {
       final next = {..._picked.value};
       next.contains(c.value) ? next.remove(c.value) : next.add(c.value);
@@ -165,6 +199,8 @@ class _FormChoiceMenuState extends State<FormChoiceMenu> {
                 isMulti: widget.isMulti,
                 hasSearch: _hasSearch,
                 maxHeight: maxHeight,
+                search: widget.search,
+                dotOf: widget.dotOf,
                 onPick: _pick,
                 onDone: _close,
               ),
@@ -185,7 +221,8 @@ class _FormChoiceMenuState extends State<FormChoiceMenu> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(_link, _boxKey, _open);
+  Widget build(BuildContext context) =>
+      widget.builder(_link, _boxKey, _open, _entry != null);
 }
 
 class _MenuPanel extends StatefulWidget {
@@ -195,10 +232,14 @@ class _MenuPanel extends StatefulWidget {
     required this.isMulti,
     required this.hasSearch,
     required this.maxHeight,
+    required this.search,
     required this.onPick,
     required this.onDone,
+    this.dotOf,
   });
 
+  final AppTone Function(String label)? dotOf;
+  final Future<FieldRows> Function(String query, int offset)? search;
   final List<FormChoice> choices;
   final ValueNotifier<Set<String>> picked;
   final bool isMulti;
@@ -216,11 +257,76 @@ class _MenuPanelState extends State<_MenuPanel> {
   final _scroll = ScrollController();
   var _query = '';
 
+  /// What the server answered for [_query] and the pages after it; null while
+  /// the list the field holds is shown.
+  List<FormChoice>? _found;
+  var _isMore = true;
+  var _isAsking = false;
+  String? _failure;
+  Timer? _timer;
+  var _run = 0;
+
   @override
   void dispose() {
+    _timer?.cancel();
     _search.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  void _type(String text) {
+    final query = text.trim();
+    if (widget.search == null) {
+      setState(() => _query = query.toLowerCase());
+      return;
+    }
+    if (query == _query) return;
+    _timer?.cancel();
+    _run++;
+    setState(() {
+      _query = query;
+      _found = query.isEmpty ? null : const [];
+      _isMore = query.isEmpty;
+      _isAsking = query.isNotEmpty;
+      _failure = null;
+    });
+    if (query.isEmpty) return;
+    _timer = Timer(
+      OptionsLoader.searchDelay,
+      () => fireAndLog('form_choice_menu', () => _ask(const [])),
+    );
+  }
+
+  /// The page after [have] for the typed text.
+  Future<void> _ask(List<FormChoice> have) async {
+    final run = ++_run;
+    setState(() {
+      _isAsking = true;
+      _failure = null;
+    });
+    try {
+      final rows = await widget.search!(_query, have.length);
+      if (!mounted || run != _run) return;
+      final seen = {for (final c in have) c.value};
+      final added = [
+        for (final c in rows.choices)
+          if (!seen.contains(c.value)) c,
+      ];
+      setState(() {
+        _found = [...have, ...added];
+        _isMore = rows.isTruncated && added.isNotEmpty;
+        _isAsking = false;
+      });
+    } on SocketCallError catch (e) {
+      if (!mounted || run != _run) return;
+      setState(() {
+        _found = have;
+        _failure = OptionsLoader.messageOf(e);
+        _isAsking = false;
+      });
+    } on OptionsDropped {
+      return;
+    }
   }
 
   @override
@@ -262,8 +368,7 @@ class _MenuPanelState extends State<_MenuPanel> {
                       size: 18,
                       color: AppColors.muted,
                     ),
-                    onChanged: (v) =>
-                        setState(() => _query = v.trim().toLowerCase()),
+                    onChanged: _type,
                   ),
                 ),
               Flexible(child: _list()),
@@ -276,16 +381,24 @@ class _MenuPanelState extends State<_MenuPanel> {
   }
 
   Widget _list() {
-    final shown = [
-      for (final c in widget.choices)
-        if (_query.isEmpty || c.label.toLowerCase().contains(_query)) c,
-    ];
-    if (shown.isEmpty) {
-      return const SizedBox(
-        height: AppSpacing.menuRowHeight,
-        child: Center(child: Text('Nothing matches.', style: AppText.readable)),
-      );
-    }
+    final isServer = widget.search != null;
+    final base = _found ?? widget.choices;
+    final shown = isServer
+        ? base
+        : [
+            for (final c in base)
+              if (_query.isEmpty || c.label.toLowerCase().contains(_query)) c,
+          ];
+    final tail = !isServer
+        ? null
+        : _isAsking
+        ? _note('Searching...')
+        : _failure != null
+        ? _action(Icons.refresh, 'Retry', () => _ask(base), message: _failure)
+        : _isMore && shown.isNotEmpty
+        ? _action(Icons.expand_more, 'Load more', () => _ask(base))
+        : null;
+    if (shown.isEmpty) return tail ?? _note('Nothing matches.');
     return ValueListenableBuilder<Set<String>>(
       valueListenable: widget.picked,
       builder: (context, picked, _) => Scrollbar(
@@ -296,8 +409,9 @@ class _MenuPanelState extends State<_MenuPanel> {
           controller: _scroll,
           shrinkWrap: true,
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
-          itemCount: shown.length,
+          itemCount: shown.length + (tail == null ? 0 : 1),
           itemBuilder: (context, i) {
+            if (i == shown.length) return tail;
             final c = shown[i];
             final isOn = picked.contains(c.value);
             return InkWell(
@@ -310,6 +424,10 @@ class _MenuPanelState extends State<_MenuPanel> {
                 ),
                 child: Row(
                   children: [
+                    if (widget.dotOf != null) ...[
+                      FormDot(widget.dotOf!(c.label)),
+                      const SizedBox(width: AppSpacing.xs),
+                    ],
                     Expanded(
                       child: Text(
                         c.label,
@@ -335,6 +453,48 @@ class _MenuPanelState extends State<_MenuPanel> {
       ),
     );
   }
+
+  Widget _note(String text) => SizedBox(
+    height: AppSpacing.menuRowHeight,
+    child: Center(
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: AppText.readable,
+      ),
+    ),
+  );
+
+  Widget _action(
+    IconData icon,
+    String label,
+    Future<void> Function() run, {
+    String? message,
+  }) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.controlPaddingX),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (message != null) ...[
+          Expanded(
+            child: Text(
+              message,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.error,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.xs),
+        ],
+        AppCircleIconButton(
+          icon: icon,
+          label: label,
+          onPressed: () => fireAndLog('form_choice_menu', run),
+        ),
+      ],
+    ),
+  );
 
   Widget _doneRow() => InkWell(
     onTap: widget.onDone,

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/selection/selection_rules.dart';
+import '../../../data/device_save/device_save_texts.dart';
+import 'package:connectum/core/log/log.dart';
 import 'package:connectum/core/widgets/widgets.dart';
 import 'package:connectum/data/models/models.dart';
 import '../conversation_controller.dart';
@@ -100,6 +102,16 @@ class ConversationSelectionBar extends StatelessWidget {
             ForwardSheet.showMany(context, c, list);
           },
         );
+      case SelectionAction.save:
+        return SelectionBarItem(
+          action: action,
+          icon: Icons.download_rounded,
+          label: DeviceSaveTexts.save,
+          onTap: () {
+            c.selection.clear();
+            saveMessageFiles(context, c, first);
+          },
+        );
       case SelectionAction.copy:
         return SelectionBarItem(
           action: action,
@@ -150,6 +162,39 @@ class ConversationSelectionBar extends StatelessWidget {
     );
     if (isDone ?? false) c.selection.clear();
   }
+}
+
+/// "Save to device" of a message: its one file at once, or a list of its
+/// files, each with its own button.
+void saveMessageFiles(
+  BuildContext context,
+  ConversationController c,
+  Message m,
+) {
+  final saver = c.saver;
+  final sources = c.saveSourcesOf(m);
+  if (saver == null || sources.isEmpty) return;
+  if (sources.length == 1) {
+    fireAndLog(
+      'conversation_selection',
+      () => AppDeviceSave.run(saver, sources.single, showsProgress: true),
+    );
+    return;
+  }
+  AppBottomSheet.show<void>(
+    context,
+    title: DeviceSaveTexts.chooseTitle,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final source in sources)
+          AppListRow(
+            title: source.name,
+            trailing: AppSaveButton(service: saver, source: source),
+          ),
+      ],
+    ),
+  );
 }
 
 /// The reaction bar over the thread: only for one selected message that takes

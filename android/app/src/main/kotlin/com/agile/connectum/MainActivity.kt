@@ -2,6 +2,7 @@ package com.agile.connectum
 
 import android.content.ContentValues
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -13,8 +14,17 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.security.MessageDigest
 
 class MainActivity : FlutterActivity() {
+    private val deviceSave by lazy { DeviceSave(this) }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        if (!deviceSave.onPermissionResult(requestCode, grantResults)) {
+            super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "connectum/device")
@@ -28,6 +38,8 @@ class MainActivity : FlutterActivity() {
                         val build = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
                         result.success("${info.versionName} ($build)")
                     }
+                    "mapsKeyPresent" -> result.success(mapsKey().isNotEmpty())
+                    "mapsAccess" -> mapsAccess(result)
                     "installReferrer" -> readInstallReferrer(result)
                     "openSettings" -> {
                         startActivity(
@@ -36,9 +48,36 @@ class MainActivity : FlutterActivity() {
                         )
                         result.success(true)
                     }
-                    else -> result.notImplemented()
+                    else -> if (!deviceSave.handle(call, result)) result.notImplemented()
                 }
             }
+    }
+
+    private fun mapsKey(): String {
+        val info = packageManager.getApplicationInfo(packageName, PackageManager.GET_META_DATA)
+        return info.metaData?.getString("com.google.android.geo.API_KEY")?.trim().orEmpty()
+    }
+
+    // The Maps key and what Google's key restriction checks in a web call:
+    // the package and the certificate this install is signed with.
+    private fun mapsAccess(result: MethodChannel.Result) {
+        try {
+            result.success(mapOf("key" to mapsKey(), "package" to packageName, "certSha1" to signingSha1()))
+        } catch (e: Exception) {
+            result.error("maps_access_failed", e.javaClass.simpleName, null)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun signingSha1(): String {
+        val signer = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            packageManager.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+                .signingInfo?.apkContentsSigners?.firstOrNull()
+        } else {
+            packageManager.getPackageInfo(packageName, PackageManager.GET_SIGNATURES).signatures?.firstOrNull()
+        } ?: return ""
+        return MessageDigest.getInstance("SHA-1").digest(signer.toByteArray())
+            .joinToString("") { "%02X".format(it) }
     }
 
     // Android 10+: a new file in the public Downloads folder through

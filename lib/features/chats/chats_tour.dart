@@ -69,7 +69,7 @@ class ChatsTour {
         title: TourTexts.chatRowTitle,
         body: TourTexts.chatRowBody,
         tone: AppTones.green,
-        gesture: TourGesture.swipe,
+        gesture: TourGesture.swipeLeft,
         onShown: onRowShown,
       ),
     TourStep(

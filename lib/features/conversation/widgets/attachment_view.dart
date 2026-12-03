@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import 'package:connectum/core/log/log.dart';
 import 'package:connectum/core/theme/theme.dart';
 import 'package:connectum/core/utils/utils.dart';
 import 'package:connectum/core/widgets/widgets.dart';
+import '../../../data/device_save/device_save_texts.dart';
 import '../conversation_controller.dart';
 import '../models/document_info.dart';
 import 'document_card.dart';
@@ -54,7 +56,15 @@ class _Picture extends StatelessWidget {
             ? null
             : () {
                 c.viewedImage(tag);
-                AttachmentViewer.show(context, provider);
+                final saver = c.saver;
+                final source = c.saveSourceOf(tag);
+                AttachmentViewer.show(
+                  context,
+                  provider,
+                  action: saver == null || source == null
+                      ? null
+                      : AppSaveButton(service: saver, source: source),
+                );
               },
         child: LayoutBuilder(
           builder: (context, box) {
@@ -153,31 +163,80 @@ class _Document extends StatelessWidget {
         onDownload: () => c.downloadFile(tag),
         onOpen: () => c.openFile(tag),
         onCancel: () => c.cancelDownload(tag),
-        onShare: () => c.shareFile(tag),
+        onShare: () => _fileMenu(context),
         isMine: isMine,
       );
     });
+  }
+
+  /// A long press on the card: share it or save it. Share at once where
+  /// saving is not set up.
+  void _fileMenu(BuildContext context) {
+    final c = controller;
+    final saver = c.saver;
+    final source = c.saveSourceOf(tag);
+    if (saver == null || source == null) {
+      fireAndLog('attachment_view', () => c.shareFile(tag));
+      return;
+    }
+    AppBottomSheet.show<void>(
+      context,
+      title: tag.name,
+      child: Builder(
+        builder: (sheet) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppListRow(
+              title: DeviceSaveTexts.save,
+              leading: const Icon(Icons.download_rounded, color: AppColors.ink),
+              onTap: () {
+                Navigator.of(sheet).pop();
+                fireAndLog(
+                  'attachment_view',
+                  () => AppDeviceSave.run(saver, source, showsProgress: true),
+                );
+              },
+            ),
+            AppListRow(
+              title: DeviceSaveTexts.share,
+              leading: const Icon(Icons.share_outlined, color: AppColors.ink),
+              onTap: () {
+                Navigator.of(sheet).pop();
+                fireAndLog('attachment_view', () => c.shareFile(tag));
+              },
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
 /// A picture on its own full-screen page: pinch to zoom, close at the top.
 class AttachmentViewer extends StatelessWidget {
-  const AttachmentViewer({super.key, required this.provider});
+  const AttachmentViewer({super.key, required this.provider, this.action});
 
   final ImageProvider provider;
 
-  static Future<void> show(BuildContext context, ImageProvider provider) =>
-      showGeneralDialog<void>(
-        context: context,
-        barrierLabel: 'Photo',
-        barrierColor: AppColors.scrim,
-        transitionDuration: AppDurations.base,
-        pageBuilder: (context, _, _) => AttachmentViewer(provider: provider),
-        transitionBuilder: (context, animation, _, child) => FadeTransition(
-          opacity: CurvedAnimation(parent: animation, curve: AppCurves.out),
-          child: child,
-        ),
-      );
+  /// The button beside Close ("Save to device").
+  final Widget? action;
+
+  static Future<void> show(
+    BuildContext context,
+    ImageProvider provider, {
+    Widget? action,
+  }) => showGeneralDialog<void>(
+    context: context,
+    barrierLabel: 'Photo',
+    barrierColor: AppColors.scrim,
+    transitionDuration: AppDurations.base,
+    pageBuilder: (context, _, _) =>
+        AttachmentViewer(provider: provider, action: action),
+    transitionBuilder: (context, animation, _, child) => FadeTransition(
+      opacity: CurvedAnimation(parent: animation, curve: AppCurves.out),
+      child: child,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => Material(
@@ -214,19 +273,25 @@ class AttachmentViewer extends StatelessWidget {
         SafeArea(
           child: Align(
             alignment: Alignment.topRight,
-            child: Semantics(
-              button: true,
-              label: 'Close',
-              excludeSemantics: true,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => Navigator.of(context).pop(),
-                child: const SizedBox(
-                  width: AppSpacing.iconButton,
-                  height: AppSpacing.iconButton,
-                  child: Icon(Icons.close, color: AppColors.white),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ?action,
+                Semantics(
+                  button: true,
+                  label: 'Close',
+                  excludeSemantics: true,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => Navigator.of(context).pop(),
+                    child: const SizedBox(
+                      width: AppSpacing.iconButton,
+                      height: AppSpacing.iconButton,
+                      child: Icon(Icons.close, color: AppColors.white),
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         ),

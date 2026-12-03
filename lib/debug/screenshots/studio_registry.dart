@@ -6,7 +6,11 @@ import 'scenes/chat_group_scene.dart';
 import 'scenes/chat_list_scene.dart';
 import 'scenes/chat_selection_scene.dart';
 import 'scenes/chat_states_scene.dart';
+import 'scenes/form_scenes.dart';
+import 'scenes/forms_sheet_scene.dart';
+import 'scenes/form_read_only_scene.dart';
 import 'scenes/inbox_scenes.dart';
+import 'scenes/location_scenes.dart';
 import 'scenes/notifications_scenes.dart';
 import 'scenes/smart_view_scenes.dart';
 import 'studio_scene.dart';
@@ -276,6 +280,42 @@ class StudioRegistry {
       title: 'CSV preview',
       group: 'Smart View',
       builder: (_) => const SmartViewScene(mode: SmartViewMode.fileCsv),
+    ),
+    StudioScene(
+      id: 'forms_sheet',
+      title: 'Forms sheet',
+      group: 'Forms',
+      builder: (_) => const FormsSheetScene(),
+    ),
+    StudioScene(
+      id: 'forms_sheet_search',
+      title: 'Forms sheet: searching',
+      group: 'Forms',
+      builder: (_) => const FormsSheetScene(query: 're'),
+    ),
+    StudioScene(
+      id: 'form_all_fields',
+      title: 'Form: every field type',
+      group: 'Forms',
+      builder: (_) => const AllFieldsFormScene(),
+    ),
+    StudioScene(
+      id: 'form_read_only',
+      title: 'Form: read-only fields',
+      group: 'Forms',
+      builder: (_) => const ReadOnlyFieldsScene(),
+    ),
+    StudioScene(
+      id: 'form_location',
+      title: 'Location field: empty, filled, read only',
+      group: 'Forms',
+      builder: (_) => const LocationFieldScene(),
+    ),
+    StudioScene(
+      id: 'form_location_picker',
+      title: 'Location: pick on map',
+      group: 'Forms',
+      builder: (_) => const LocationPickerScene(),
     ),
   ];
 

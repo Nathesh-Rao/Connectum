@@ -13,6 +13,8 @@ class FormSubmission {
     this.status,
     this.editedTs,
     this.rejectionJson,
+    this.labelsJson,
+    this.canEdit,
   });
 
   final String submissionId;
@@ -24,6 +26,13 @@ class FormSubmission {
   final String? status;
   final int? editedTs;
   final String? rejectionJson;
+
+  /// What the person saw for sourced choices, by field.
+  final String? labelsJson;
+
+  /// The server's `canEdit` (`submissions.list` with details); null when it
+  /// has not said.
+  final bool? canEdit;
 
   bool get isPending => syncState != 'synced';
 
@@ -54,5 +63,7 @@ class FormSubmission {
     status: r['status'] as String?,
     editedTs: r['edited_ts'] == null ? null : intOf(r['edited_ts']),
     rejectionJson: r['rejection_json'] as String?,
+    labelsJson: r['labels_json'] as String?,
+    canEdit: r['can_edit'] == null ? null : r['can_edit'] == 1,
   );
 }

@@ -12,7 +12,7 @@ import 'inbox_file_chip.dart';
 
 /// Where a card stands: the colour and the icon of its status circle.
 enum InboxCardStatus {
-  completed(Icons.check_rounded),
+  completed(AppDoneMark.icon),
   rejected(Icons.close_rounded),
   returned(Icons.undo_rounded),
   waiting(Icons.hourglass_top_rounded),

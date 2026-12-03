@@ -6,6 +6,8 @@ import 'package:connectum/core/utils/utils.dart';
 import 'package:connectum/core/widgets/widgets.dart';
 import 'package:connectum/data/models/models.dart';
 import 'package:connectum/features/conversation/conversation.dart';
+import 'package:connectum/features/forms/forms.dart';
+import 'package:connectum/core/log/log.dart';
 import 'package:connectum/features/tickets/tickets.dart';
 import '../submission_detail/submission_detail_view.dart'
     show confirmDeleteSubmission;
@@ -275,6 +277,7 @@ class _Card extends StatelessWidget {
     final c = controller;
     return Obx(() {
       final state = c.stateOf(card);
+      final legacy = c.legacyOf(card);
       return Padding(
         padding: const EdgeInsets.only(top: AppSpacing.bubbleGap),
         child: AppFormCard(
@@ -284,10 +287,21 @@ class _Card extends StatelessWidget {
           palette: isReceived ? ChatPalette.forSender(card.by) : null,
           senderName: isReceived ? card.by : null,
           state: state,
-          problem: state == AppFormCardState.failed ? c.problemOf(card) : null,
-          stripLabel: c.stripLabelOf(card),
-          note: c.noteOf(card),
-          actions: c.recordIdOf(card) != null
+          problem: legacy?.note,
+          stripLabel: legacy == null ? null : 'Not sent',
+          actions: legacy != null
+              ? Builder(
+                  builder: (context) => LegacyFormActions(
+                    onReview: () =>
+                        fireAndLog('workspace_view', () => c.review(card)),
+                    onDiscard: () => fireAndLog('workspace_view', () async {
+                      if (await LegacyFormActions.confirmDiscard(context)) {
+                        await c.discard(card);
+                      }
+                    }),
+                  ),
+                )
+              : c.recordIdOf(card) != null
               ? RecordCardActions(
                   recordId: c.recordIdOf(card)!,
                   tickets: c.tickets,
@@ -303,9 +317,7 @@ class _Card extends StatelessWidget {
           isHighlighted: c.highlighted.contains(card.id),
           onTap: () => c.tap(card, isReceived: isReceived),
           onEdit: !isReceived && c.canEdit(card) ? () => c.edit(card) : null,
-          onLongPress: state == AppFormCardState.failed || c.isDraft(card)
-              ? () => _FailedSheet.show(context, c, card)
-              : c.recordIdOf(card) != null
+          onLongPress: legacy == null && c.recordIdOf(card) != null
               ? () => _RecordSheet.show(context, c, card)
               : null,
         ),
@@ -354,74 +366,6 @@ class _RecordSheet {
           },
         ),
       ),
-    );
-  }
-}
-
-class _FailedSheet extends StatelessWidget {
-  const _FailedSheet({required this.controller, required this.card});
-
-  final WorkspaceController controller;
-  final FormCardData card;
-
-  static Future<void> show(
-    BuildContext context,
-    WorkspaceController controller,
-    FormCardData card,
-  ) => AppBottomSheet.show<void>(
-    context,
-    title: 'Form',
-    child: _FailedSheet(controller: controller, card: card),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final c = controller;
-    return Column(
-      children: [
-        if (c.isInvalidFailure(card) || c.isDraft(card))
-          AppListRow(
-            title: c.isDraft(card) ? 'Finish and send' : 'Edit and resend',
-            minHeight: AppSpacing.settingRowHeight,
-            leading: const Icon(
-              Icons.edit_outlined,
-              size: 20,
-              color: AppColors.muted,
-            ),
-            onTap: () {
-              Navigator.of(context).pop();
-              c.editAndResend(card);
-            },
-          )
-        else
-          AppListRow(
-            title: 'Retry',
-            minHeight: AppSpacing.settingRowHeight,
-            leading: const Icon(
-              Icons.refresh,
-              size: 20,
-              color: AppColors.muted,
-            ),
-            onTap: () {
-              Navigator.of(context).pop();
-              c.tap(card);
-            },
-          ),
-        AppListRow(
-          title: 'Delete',
-          minHeight: AppSpacing.settingRowHeight,
-          titleStyle: AppText.rowTitle.copyWith(color: AppColors.error),
-          leading: const Icon(
-            Icons.delete_outline,
-            size: 20,
-            color: AppColors.error,
-          ),
-          onTap: () {
-            Navigator.of(context).pop();
-            c.discard(card);
-          },
-        ),
-      ],
     );
   }
 }

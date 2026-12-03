@@ -18,6 +18,7 @@ class TicketHistoryPanel extends StatefulWidget {
     required this.onRefresh,
     this.first,
     this.pictureOf,
+    this.knownFiles = const {},
   });
 
   final RecordHistory? history;
@@ -26,6 +27,7 @@ class TicketHistoryPanel extends StatefulWidget {
   final String? first;
   final String? Function(String user)? pictureOf;
   final String Function(String user) nameOf;
+  final Map<String, String> knownFiles;
   final Future<void> Function() onRefresh;
 
   /// The least height the panel gets before the page scrolls instead.
@@ -75,6 +77,7 @@ class _TicketHistoryPanelState extends State<TicketHistoryPanel> {
     ticket: widget.ticket,
     first: widget.first,
     pictureOf: widget.pictureOf,
+    knownFiles: widget.knownFiles,
     events: _shown,
   );
 

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'package:connectum/core/theme/theme.dart';
+import 'package:connectum/core/widgets/widgets.dart';
 import '../tickets_texts.dart';
 import 'ticket_status_pill.dart';
 
@@ -80,12 +81,19 @@ class HistoryCompletion extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tone = isMuted ? AppTones.slate : AppTones.primary;
+    final isDone = !isMuted && percent == 100;
+    final tone = isMuted
+        ? AppTones.slate
+        : isDone
+        ? AppDoneMark.tone
+        : AppTones.primary;
     return TicketPill(
       label: TicketsTexts.percentValue(percent),
-      icon: Icons.circle,
+      icon: isDone ? AppDoneMark.icon : Icons.circle,
       tone: tone,
-      leading: HistoryArc(value: percent / 100, color: tone.solid),
+      leading: isDone
+          ? null
+          : HistoryArc(value: percent / 100, color: tone.solid),
     );
   }
 }
@@ -97,20 +105,30 @@ class HistoryStatus extends StatelessWidget {
     required this.label,
     required this.tone,
     this.isFinal = false,
+    this.isDone = false,
     this.isMuted = false,
   });
 
   final String label;
   final AppTone tone;
   final bool isFinal;
+  final bool isDone;
   final bool isMuted;
 
   @override
   Widget build(BuildContext context) => TicketPill(
     label: label,
-    icon: isFinal ? Icons.check : Icons.circle,
-    tone: isMuted ? AppTones.slate : tone,
-    hasDot: !isFinal,
+    icon: isDone
+        ? AppDoneMark.icon
+        : isFinal
+        ? Icons.check
+        : Icons.circle,
+    tone: isMuted
+        ? AppTones.slate
+        : isDone
+        ? AppDoneMark.tone
+        : tone,
+    hasDot: !isFinal && !isDone,
   );
 }
 

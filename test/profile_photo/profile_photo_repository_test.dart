@@ -1,5 +1,8 @@
+import 'dart:convert';
 import 'package:connectum/data/profile_photo/profile_photo_picker.dart';
 import 'package:connectum/data/repositories/profile_photo_repository.dart';
+import 'package:connectum/data/session_store.dart';
+import 'package:connectum/data/socket/socket_service.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -125,4 +128,109 @@ void main() {
       expect(e.message, contains('camera'));
     });
   });
+
+  group('upload against a fake server reply', () {
+    test('posts the picture with the session, then sets it', () async {
+      final http = _Http(200, {'url': '/uploads/abc123.png', 'size': 3});
+      final socket = _Socket();
+      final progress = <double>[];
+      final url = await ProfilePhotoRepositoryImpl(
+        Dio()..httpClientAdapter = http,
+        _Session(),
+        socket,
+      ).upload(Uint8List.fromList([1, 2, 3]), onProgress: progress.add);
+      expect(url, '/uploads/abc123.png');
+      expect(http.request!.method, 'POST');
+      expect(http.request!.uri.path, '/upload');
+      expect(http.request!.headers['Authorization'], 'Bearer t0k');
+      expect(
+        http.request!.headers[Headers.contentTypeHeader],
+        startsWith('multipart/form-data'),
+      );
+      expect(http.body, contains('name="file"; filename="avatar.png"'));
+      expect(socket.sent, ['/setavatar /uploads/abc123.png']);
+      expect(progress.last, 1.0);
+    });
+
+    test('a reply with no upload address sets nothing', () async {
+      final socket = _Socket();
+      final repo = ProfilePhotoRepositoryImpl(
+        Dio()..httpClientAdapter = _Http(200, {'ok': true}),
+        _Session(),
+        socket,
+      );
+      await expectLater(
+        repo.upload(Uint8List(3), onProgress: (_) {}),
+        throwsA(isA<ProfilePhotoException>()),
+      );
+      expect(socket.sent, isEmpty);
+    });
+
+    test('uploaded but the socket is down: told as offline', () async {
+      final repo = ProfilePhotoRepositoryImpl(
+        Dio()..httpClientAdapter = _Http(200, {'url': '/uploads/a.png'}),
+        _Session(),
+        _Socket()..isUp = false,
+      );
+      await expectLater(
+        repo.upload(Uint8List(3), onProgress: (_) {}),
+        throwsA(
+          isA<ProfilePhotoException>().having(
+            (e) => e.error,
+            'error',
+            ProfilePhotoError.network,
+          ),
+        ),
+      );
+    });
+  });
+}
+
+class _Session extends Fake implements SessionStore {
+  @override
+  String? get token => 't0k';
+}
+
+class _Socket extends Fake implements SocketService {
+  bool isUp = true;
+  final sent = <String>[];
+
+  @override
+  Future<bool> sendCommand(String command) async {
+    if (isUp) sent.add(command);
+    return isUp;
+  }
+}
+
+class _Http implements HttpClientAdapter {
+  _Http(this.status, this.reply);
+
+  final int status;
+  final Map<String, Object?> reply;
+  RequestOptions? request;
+  String body = '';
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    request = options;
+    final bytes = <int>[];
+    await for (final part in requestStream ?? const Stream<Uint8List>.empty()) {
+      bytes.addAll(part);
+    }
+    body = String.fromCharCodes(bytes);
+    return ResponseBody.fromString(
+      jsonEncode(reply),
+      status,
+      headers: {
+        Headers.contentTypeHeader: ['application/json'],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
 }

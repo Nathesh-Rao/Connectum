@@ -186,8 +186,8 @@ class StructRecordsController extends GetxController {
   }
 
   /// Edit: the app's edit form of a saved record (`submissions.update`),
-  /// then the list is read again once the save has had time to reach the
-  /// server.
+  /// then the list is read again once the server's view has had time to
+  /// follow.
   Future<void> editRecord(SvRow row) async {
     final v = _view;
     if (v == null || !canEdit(row)) return;
@@ -197,9 +197,12 @@ class StructRecordsController extends GetxController {
         name: launch.name,
         scope: launch.scope,
         caption: launch.caption,
-        mode: FormMode.edit,
+        mode: row.recordStatus.toLowerCase() == 'returned'
+            ? FormMode.resubmit
+            : FormMode.edit,
         submissionId: '${row.id}',
         savedValues: Map<String, dynamic>.of(row.values),
+        savedLabels: row.labels,
       ),
     );
     if (result != true) return;

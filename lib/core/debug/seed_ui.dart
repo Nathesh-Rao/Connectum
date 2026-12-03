@@ -1095,12 +1095,6 @@ class SeedUi {
         'from': '2026-10-20',
         'days': 1,
       }),
-      _local(refusedId, 'sample_selection', const Duration(minutes: 6), {
-        'pick': 'Purple',
-      }),
-      _local(draftId, 'sample_fetch', const Duration(minutes: 2), {
-        'colour': 'Green',
-      }),
       for (var i = 0; i < _extraRows ~/ 10; i++)
         s(
           900 - i,
@@ -1116,62 +1110,34 @@ class SeedUi {
     ];
   }
 
-  static const refusedId = 'temp-seed-refused';
-  static const draftId = 'temp-seed-draft';
-
-  static FormSubmission _local(
-    String id,
-    String form,
-    Duration ago,
-    Map<String, Object?> values,
-  ) => FormSubmission(
-    submissionId: id,
-    tstruct: form,
-    byUser: 'alex',
-    ts: DateTime.now().millisecondsSinceEpoch - ago.inMilliseconds,
-    valuesJson: jsonEncode(values),
-    syncState: 'pending_create',
-  );
-
-  /// A sample form the server refused (a stale choice) and a draft that waits
-  /// for a fetch, in the Work Space, to see both states.
-  static final formFailures = <String, String>{
-    refusedId: 'Some answers need fixing.',
-  };
-  static final formDrafts = <String, List<String>>{
-    draftId: ['Code of the colour (fetched)'],
-  };
-  static final formPending =
-      <
-        String,
-        ({
-          Map<String, dynamic> values,
-          Object? errors,
-          String name,
-          String scope,
-          String caption,
-          bool isDraft,
-        })
-      >{
-        refusedId: (
-          values: {'pick': 'Purple'},
-          errors: {
-            'fields': {'pick': 'That is not one of the choices on offer.'},
-          },
-          name: 'sample_selection',
-          scope: 'user',
-          caption: 'Sample: choices from another form, and a fill',
-          isDraft: false,
-        ),
-        draftId: (
-          values: {'colour': 'Green'},
-          errors: null,
-          name: 'sample_fetch',
-          scope: 'user',
-          caption: 'Sample: fetch (a field filled from another form)',
-          isDraft: true,
-        ),
-      };
+  /// What an older version left queued: a refused save and a draft, shown in
+  /// the Work Space to be reviewed or discarded.
+  static final legacyForms = <LegacyForm>[
+    LegacyForm(
+      rowId: 1,
+      refId: 'temp-seed-refused',
+      kind: 'form_submit',
+      name: 'sample_selection',
+      scope: 'user',
+      caption: 'Sample: choices from another form, and a fill',
+      values: const {'pick': 'Purple'},
+      errors: const {
+        'fields': {'pick': 'That is not one of the choices on offer.'},
+      },
+      createdTs: DateTime.now().millisecondsSinceEpoch - 3600000,
+    ),
+    LegacyForm(
+      rowId: 2,
+      refId: 'temp-seed-draft',
+      kind: 'form_submit',
+      name: 'sample_fetch',
+      scope: 'user',
+      caption: 'Sample: fetch (a field filled from another form)',
+      values: const {'colour': 'Green'},
+      isDraft: true,
+      createdTs: DateTime.now().millisecondsSinceEpoch - 1800000,
+    ),
+  ];
 
   // ---- create group ------------------------------------------------------
 

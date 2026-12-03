@@ -52,12 +52,12 @@ class AppTones {
   /// record and nothing else.
   static const yellow = AppTone(Color(0xFFB45F06), Color(0xFF7A3F04));
 
-  /// Gold amber for the Return button: lighter and yellower than [yellow] so it
-  /// never reads as brown or as the red of Decline; white on it reads 4.5:1.
+  /// Gold amber: lighter and yellower than [yellow].
   static const amber = AppTone(Color(0xFFA66A00), Color(0xFF6B4300));
   static const blue = AppTone(AppColors.primaryBright, AppColors.primaryStrong);
   static const violet = AppTone(AppColors.violet, AppColors.violetStrong);
   static const purple = AppTone(AppColors.purple, Color(0xFF4A2897));
+  static const sky = AppTone(Color(0xFF0369A1), Color(0xFF075985));
   static const teal = AppTone(Color(0xFF0F766E), Color(0xFF0B5651));
   static const indigo = AppTone(AppColors.primaryStrong, Color(0xFF001F5C));
 
@@ -66,6 +66,12 @@ class AppTones {
     AppColors.primaryBright,
     AppColors.primaryStrong,
   );
+
+  /// The three answers of an approval (Approve, Return, Decline): solid fills
+  /// under a white icon (3:1 or more).
+  static const approve = AppTone(Color(0xFF1E8645), Color(0xFF115E2D));
+  static const sendBack = AppTone(Color(0xFFAC720B), Color(0xFF6B4300));
+  static const decline = AppTone(Color(0xFFCB3A3A), Color(0xFF8E1B1B));
 
   /// The end-to-end notice at the top of an encrypted chat, and nothing else.
   static const notice = AppInfoTone(Color(0xFFFFF4D1), Color(0xFF4F3A00));

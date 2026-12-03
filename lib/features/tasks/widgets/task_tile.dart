@@ -31,6 +31,7 @@ class TaskTile extends StatelessWidget {
         ? '${TasksTexts.fromLabel} ${task.isCreatedBy(user) ? TasksTexts.me : task.creatorLabel}'
         : '${TasksTexts.forLabel} ${task.isAssignedTo(user) ? TasksTexts.me : task.assigneeLabel}';
     final dim = task.isFinished;
+    final isDone = task.status == Task.done;
     return Semantics(
       button: true,
       child: InkWell(
@@ -46,12 +47,22 @@ class TaskTile extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: Icon(
-                  task.isHigh ? Icons.flag : Icons.radio_button_unchecked,
+                  isDone
+                      ? AppDoneMark.icon
+                      : task.isHigh
+                      ? Icons.flag
+                      : Icons.radio_button_unchecked,
                   size: 18,
-                  color: task.isHigh
+                  color: isDone
+                      ? AppDoneMark.tone.strong
+                      : task.isHigh
                       ? AppColors.primaryBright
                       : AppColors.muted,
-                  semanticLabel: task.isHigh ? 'High priority' : null,
+                  semanticLabel: isDone
+                      ? TasksTexts.statusLabel(task.status)
+                      : task.isHigh
+                      ? 'High priority'
+                      : null,
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -89,9 +100,12 @@ class TaskTile extends StatelessWidget {
                           ),
                         AppTag(
                           label: TasksTexts.statusLabel(task.status),
-                          tone: task.status == Task.inProgress
+                          tone: isDone
+                              ? AppTagTone.done
+                              : task.status == Task.inProgress
                               ? AppTagTone.accent
                               : AppTagTone.neutral,
+                          icon: isDone ? AppDoneMark.icon : null,
                         ),
                       ],
                     ),

@@ -277,9 +277,9 @@ class ApprovalButton extends StatefulWidget {
   final bool isDisabled;
 
   static AppTone toneOf(ApprovalAction a) => switch (a) {
-    ApprovalAction.accept => AppTones.green,
-    ApprovalAction.returnIt => AppTones.amber,
-    ApprovalAction.reject => AppTones.red,
+    ApprovalAction.accept => AppTones.approve,
+    ApprovalAction.returnIt => AppTones.sendBack,
+    ApprovalAction.reject => AppTones.decline,
   };
 
   static IconData iconOf(ApprovalAction a) => switch (a) {

@@ -37,12 +37,16 @@ class ReadGate {
 
   /// How long until a read may start (zero: now). Used by queues that keep
   /// their own timers; they call [markStart] when they send.
-  Duration waitFor() {
+  /// [isSpaced] false: only the budget and a pause count, for a reader that
+  /// bounds its own parallel reads.
+  Duration waitFor({bool isSpaced = true}) {
     final now = _now();
     _starts.removeWhere((t) => now.difference(t) >= window);
     var at = _blockedUntil;
     final last = _lastStart;
-    if (last != null && last.add(gap).isAfter(at)) at = last.add(gap);
+    if (isSpaced && last != null && last.add(gap).isAfter(at)) {
+      at = last.add(gap);
+    }
     if (_starts.length >= budget) {
       final free = _starts.first.add(window);
       if (free.isAfter(at)) at = free;

@@ -267,6 +267,30 @@ class AttachmentCache {
         .replaceAll(RegExp(r'[^A-Za-z0-9 ._()-]'), '_')
         .replaceAll(RegExp(r'^\.+'), '_');
     final shown = stem.isEmpty ? 'file' : stem;
+    return _writeTmp(
+      '${shown.length > 60 ? shown.substring(0, 60) : shown}.$ext',
+      bytes,
+    );
+  }
+
+  /// A decrypted copy of any file under [fileName] (already a clean name),
+  /// for "Save to device": removed with [dropDecrypted] once saved.
+  Future<File?> writeDecrypted(String fileName, Uint8List bytes) =>
+      _writeTmp(fileName.split(RegExp(r'[/\\]')).last, bytes);
+
+  /// Removes a copy made by [writeDecrypted] and its folder.
+  Future<void> dropDecrypted(File file) async {
+    final base = await getApplicationSupportDirectory();
+    final dir = file.parent;
+    if (dir.parent.path != p.join(base.path, _openTmp)) return;
+    try {
+      if (await dir.exists()) await dir.delete(recursive: true);
+    } on FileSystemException {
+      return;
+    }
+  }
+
+  Future<File?> _writeTmp(String fileName, Uint8List bytes) async {
     final random = Random.secure();
     final id = [
       for (var i = 0; i < 8; i++)
@@ -274,12 +298,7 @@ class AttachmentCache {
     ].join();
     final base = await getApplicationSupportDirectory();
     final dir = Directory(p.join(base.path, _openTmp, id));
-    final file = File(
-      p.join(
-        dir.path,
-        '${shown.length > 60 ? shown.substring(0, 60) : shown}.$ext',
-      ),
-    );
+    final file = File(p.join(dir.path, fileName));
     try {
       await dir.create(recursive: true);
       if (Platform.isIOS) {

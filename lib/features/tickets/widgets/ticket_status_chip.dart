@@ -16,14 +16,23 @@ class TicketStatusChip extends StatelessWidget {
     if (t.isAwaitingApproval) return AppTagTone.neutral;
     final table = t.table;
     if (table == null) return AppTagTone.neutral;
-    if (t.isFinal) return AppTagTone.done;
+    if (t.isFinal || _isDone(t)) return AppTagTone.done;
     return t.status == table.firstStatus
         ? AppTagTone.neutral
         : AppTagTone.accent;
   }
 
+  static bool _isDone(Ticket t) =>
+      !t.isAwaitingApproval &&
+      RecordCompletionRule.isDone(
+        status: t.status,
+        completion: t.completion,
+        isFinal: t.isFinal,
+      );
+
   @override
   Widget build(BuildContext context) => AppTag(
+    icon: _isDone(ticket) ? AppDoneMark.icon : null,
     label: ticket.isAwaitingApproval
         ? TicketsTexts.waitingForApproval
         : ticket.status,

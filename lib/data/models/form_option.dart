@@ -129,30 +129,70 @@ class FieldRows {
   FieldRows asStale() =>
       FieldRows(choices: choices, isTruncated: isTruncated, isStale: true);
 
-  factory FieldRows.fromReply(Map data) {
+  /// The choices of a reply: `options` says what is offered; `rows` gives the
+  /// columns each came from (a query's rows carry `value`; a data source's or
+  /// API's carry their own columns, the value in [valueColumn], else the
+  /// first).
+  factory FieldRows.fromReply(
+    Map data, {
+    String valueColumn = '',
+    String labelColumn = '',
+  }) {
     if (data['waiting'] == true) return const FieldRows(isWaiting: true);
+    final listed = data['columns'];
+    final columns = [
+      if (listed is List)
+        for (final c in listed) idText(c),
+    ];
+    final rows = <Map<String, dynamic>>[
+      if (data['rows'] is List)
+        for (final r in data['rows'] as List)
+          if (r is Map)
+            r.cast<String, dynamic>()
+          else if (r is List)
+            {
+              for (var i = 0; i < columns.length && i < r.length; i++)
+                columns[i]: r[i],
+            },
+    ];
+    final valueKey = columns.contains(valueColumn)
+        ? valueColumn
+        : columns.isEmpty || columns.contains('value')
+        ? 'value'
+        : columns.first;
+    final labelKey = columns.contains(labelColumn)
+        ? labelColumn
+        : columns.isEmpty || columns.contains('label')
+        ? 'label'
+        : columns.length > 1
+        ? columns[1]
+        : columns.first;
+    final rowOf = <String, Map<String, dynamic>>{};
+    for (final r in rows) {
+      rowOf.putIfAbsent(idText(r[valueKey]), () => r);
+    }
     final byValue = <String, FormChoice>{};
-    final rows = data['rows'];
-    if (rows is List) {
-      for (final r in rows) {
-        if (r is! Map) continue;
-        final value = idText(r['value']);
-        if (value.isEmpty || byValue.containsKey(value)) continue;
-        final label = idText(r['label']);
-        byValue[value] = FormChoice(
-          value,
-          label.isEmpty ? value : label,
-          raw: r.cast<String, dynamic>(),
+    void add(String value, String label) {
+      if (value.isEmpty || byValue.containsKey(value)) return;
+      byValue[value] = FormChoice(
+        value,
+        label.isEmpty ? value : label,
+        raw: rowOf[value],
+      );
+    }
+
+    final options = data['options'];
+    if (options is List) {
+      for (final o in options) {
+        add(
+          o is Map ? idText(o['value']) : idText(o),
+          o is Map ? idText(o['label']) : '',
         );
       }
     }
-    final options = data['options'];
-    if (byValue.isEmpty && options is List) {
-      for (final o in options) {
-        final value = o is Map ? idText(o['value']) : idText(o);
-        if (value.isEmpty || byValue.containsKey(value)) continue;
-        final label = o is Map ? idText(o['label']) : '';
-        byValue[value] = FormChoice(value, label.isEmpty ? value : label);
+    if (byValue.isEmpty) {
+      for (final r in rows) {
+        add(idText(r[valueKey]), idText(r[labelKey]));
       }
     }
     return FieldRows(

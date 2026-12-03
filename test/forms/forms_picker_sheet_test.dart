@@ -1,18 +1,17 @@
-import 'package:connectum/core/theme/app_colors.dart';
-import 'package:connectum/core/theme/app_spacing.dart';
-import 'package:connectum/core/widgets/app_png_icon.dart';
+import 'package:connectum/core/theme/theme.dart';
+import 'package:connectum/core/utils/utils.dart';
+import 'package:connectum/core/widgets/widgets.dart';
 import 'package:connectum/data/models/form_option.dart';
 import 'package:connectum/data/repositories/form_options_repository.dart';
 import 'package:connectum/data/socket/connectivity_service.dart';
 import 'package:connectum/features/forms/forms_picker_controller.dart';
-import 'package:connectum/core/widgets/app_search_field.dart';
-import 'package:connectum/features/forms/widgets/form_chip.dart';
+import 'package:connectum/features/forms/widgets/form_option_tiles.dart';
 import 'package:connectum/features/forms/widgets/forms_picker_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
-class _FakeOptions implements FormOptionsRepository {
+class _Options implements FormOptionsRepository {
   @override
   final options = <FormOption>[].obs;
   @override
@@ -23,46 +22,85 @@ class _FakeOptions implements FormOptionsRepository {
   final isLoaded = true.obs;
   @override
   final hasError = false.obs;
+  int refreshed = 0;
   @override
-  Future<void> refresh() async {}
+  Future<void> refresh() async => refreshed++;
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
-class _FakeConnectivity implements ConnectivityService {
+class _Connectivity implements ConnectivityService {
   @override
   final state = AppConnectivity.online.obs;
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
+class _Controller extends FormsPickerController {
+  _Controller(_Options repo)
+    : super(options: repo, connectivity: _Connectivity(), shell: null);
+
+  final opened = <String>[];
+  int submissions = 0;
+
+  @override
+  void open(FormOption option) => opened.add(option.caption);
+
+  @override
+  void openMySubmissions() => submissions++;
+}
+
 FormOption _opt(String caption, {String type = 'data_input'}) => FormOption(
   id: caption,
   caption: caption,
   type: type,
-  target: caption.toLowerCase(),
+  target: caption.toLowerCase().replaceAll(' ', '_'),
   targetScope: 'user',
   category: '',
   order: 0,
 );
 
-Future<FormsPickerController> _open(
-  WidgetTester tester,
-  List<FormOption> list, {
-  double scale = 1.0,
-  EdgeInsets padding = EdgeInsets.zero,
+FormRecent _recent(String name) =>
+    FormRecent(name: name, scope: 'user', caption: name);
+
+const _nine = [
+  'Punch In',
+  'Punch Out',
+  'Leave Request',
+  'Regularize Attendance',
+  'Work from Home',
+  'Ticket',
+  'Expense Claim',
+  'Travel Request',
+  'Visitor Pass',
+];
+
+/// A usual phone, and a narrow one with large text.
+const _screens = [(width: 390.0, scale: 1.0), (width: 320.0, scale: 1.3)];
+
+Future<_Controller> _open(
+  WidgetTester tester, {
+  List<FormOption>? list,
   List<FormRecent> recents = const [],
+  void Function(_Options repo)? set,
+  double width = 390,
+  double scale = 1,
+  double height = 900,
+  EdgeInsets padding = EdgeInsets.zero,
+  bool isSettled = true,
 }) async {
-  final repo = _FakeOptions()
-    ..options.assignAll(list)
+  tester.view.physicalSize = Size(width, height);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final repo = _Options()
+    ..options.assignAll(list ?? [for (final n in _nine) _opt(n)])
     ..recents.assignAll(recents);
-  final c = FormsPickerController(
-    options: repo,
-    connectivity: _FakeConnectivity(),
-    shell: null,
-  );
+  set?.call(repo);
+  final c = _Controller(repo);
   await tester.pumpWidget(
     MaterialApp(
+      key: UniqueKey(),
+      theme: AppTheme.light,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(
           context,
@@ -80,364 +118,252 @@ Future<FormsPickerController> _open(
     ),
   );
   await tester.tap(find.text('open'));
-  await tester.pumpAndSettle();
+  if (isSettled) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+  }
   return c;
 }
 
+Finder _card(String name) => find.widgetWithText(FormListCard, name);
+
+Finder _footerCount(String text) => find.byWidgetPredicate(
+  (w) => w is RichText && w.text.toPlainText() == text,
+);
+
+Future<void> _search(WidgetTester tester, String text) async {
+  await tester.enterText(find.byType(TextField), text);
+  await tester.pumpAndSettle();
+}
+
 void main() {
-  testWidgets('one header, one close button, shared search field', (
+  for (final s in _screens) {
+    testWidgets('header, search, recents, rows and footer at ${s.width}', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        recents: [_recent('punch_in'), _recent('leave_request')],
+        width: s.width,
+        scale: s.scale,
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('Forms'), findsOneWidget);
+      expect(find.text('Choose a form to fill in'), findsOneWidget);
+      expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+      expect(find.text('Search forms'), findsOneWidget);
+      // It grows with large text.
+      final search = tester.getSize(find.byType(AppSearchField)).height;
+      expect(search, greaterThan(51.5));
+      if (s.scale == 1) expect(search, closeTo(52, 0.5));
+      expect(find.text('RECENT'), findsOneWidget);
+      expect(find.byType(FormRecentChip), findsNWidgets(2));
+      expect(find.text('FORMS'), findsOneWidget);
+      expect(_card('Punch In'), findsOneWidget);
+      expect(
+        tester.getSize(_card('Punch In')).height,
+        greaterThanOrEqualTo(AppSpacing.formsRow),
+      );
+      expect(
+        find.descendant(
+          of: _card('Punch In'),
+          matching: find.byIcon(Icons.chevron_right_rounded),
+        ),
+        findsOneWidget,
+      );
+      expect(_footerCount('9 forms'), findsOneWidget);
+      expect(find.text('My Submissions'), findsOneWidget);
+      // The whole list scrolls; the footer stays.
+      final footer = tester.getTopLeft(find.text('My Submissions'));
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.text('My Submissions')), footer);
+      expect(_card('Visitor Pass'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('long names fit at ${s.width}', (tester) async {
+      const long = 'A very long form name that keeps going and going and on';
+      await _open(
+        tester,
+        list: [
+          _opt(long),
+          _opt('Old screen', type: 'axpert_iview'),
+        ],
+        recents: [_recent(long.toLowerCase().replaceAll(' ', '_'))],
+        width: s.width,
+        scale: s.scale,
+      );
+      expect(tester.takeException(), isNull);
+      await _search(tester, 'nothing at all');
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('search filters by caption; the count follows; clear restores', (
     tester,
   ) async {
-    await _open(tester, [_opt('Leave')]);
-    expect(find.text('Forms'), findsNWidgets(2));
-    expect(find.text('Choose a form to fill in'), findsOneWidget);
-    expect(find.byIcon(Icons.close), findsOneWidget);
-    expect(find.byType(AppSearchField), findsOneWidget);
-  });
-
-  testWidgets('chips wrap and launch; My Submissions lives in the bar', (
-    tester,
-  ) async {
-    await _open(tester, [_opt('Leave'), _opt('Expense')]);
-    expect(find.byType(FormChip), findsNWidgets(2));
-    final a = tester.getTopLeft(find.widgetWithText(FormChip, 'Leave'));
-    final b = tester.getTopLeft(find.widgetWithText(FormChip, 'Expense'));
-    expect(a.dy, b.dy);
-    expect(find.text('My Submissions'), findsOneWidget);
-    expect(find.text('2 forms'), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.text('My Submissions')).dy,
-      greaterThan(a.dy),
-    );
-    final chip = tester.widget<FormChip>(
-      find.widgetWithText(FormChip, 'Leave'),
-    );
-    expect(chip.onTap, isNotNull);
-  });
-
-  testWidgets('Show all only above 12 and expands', (tester) async {
-    await _open(tester, [for (var i = 0; i < 12; i++) _opt('Form $i')]);
-    expect(find.text('Show all'), findsNothing);
-    Navigator.of(tester.element(find.text('Form 0'))).pop();
-    await tester.pumpAndSettle();
-
-    await _open(tester, [for (var i = 0; i < 15; i++) _opt('Form $i')]);
-    expect(find.byType(FormChip, skipOffstage: false), findsNWidgets(12));
-    await tester.ensureVisible(find.text('Show all'));
-    await tester.tap(find.text('Show all'));
-    await tester.pumpAndSettle();
-    expect(find.text('Show all'), findsNothing);
-    expect(find.byType(FormChip, skipOffstage: false), findsNWidgets(15));
-  });
-
-  testWidgets('search shows every match without the link', (tester) async {
-    await _open(tester, [for (var i = 0; i < 15; i++) _opt('Form $i')]);
-    await tester.enterText(find.byType(TextField), 'form');
-    await tester.pumpAndSettle();
-    expect(find.text('Show all'), findsNothing);
-    expect(find.byType(FormChip, skipOffstage: false), findsNWidgets(15));
-  });
-
-  testWidgets('unavailable chips are inert and the section hides if empty', (
-    tester,
-  ) async {
-    await _open(tester, [_opt('Leave')]);
-    expect(find.text('Not available on mobile yet'), findsNothing);
-    Navigator.of(tester.element(find.text('Leave'))).pop();
-    await tester.pumpAndSettle();
-
-    await _open(tester, [
-      _opt('Leave'),
-      _opt('Test link', type: 'axpert_iview'),
-    ]);
-    expect(find.text('Not available on mobile yet'), findsOneWidget);
-    expect(find.text("Isn't available on mobile yet"), findsNothing);
-    final chip = tester.widget<FormChip>(
-      find.widgetWithText(FormChip, 'Test link'),
-    );
-    expect(chip.onTap, isNull);
-    expect(find.text('1 form'), findsOneWidget);
-  });
-
-  testWidgets('search filters chips and shows the empty state', (tester) async {
-    await _open(tester, [_opt('Leave'), _opt('Expense')]);
-    await tester.enterText(find.byType(TextField), 'exp');
-    await tester.pumpAndSettle();
-    expect(find.text('Expense'), findsOneWidget);
-    expect(find.text('Leave'), findsNothing);
-    await tester.enterText(find.byType(TextField), 'zzz');
-    await tester.pump(const Duration(milliseconds: 500));
+    await _open(tester, recents: [_recent('ticket')]);
+    await _search(tester, 'PUNCH');
+    expect(find.byType(FormListCard), findsNWidgets(2));
+    expect(find.text('RECENT'), findsNothing);
+    expect(find.byType(FormRecentChip), findsNothing);
+    expect(_footerCount('2 forms'), findsOneWidget);
+    await _search(tester, 'ticket');
+    expect(_footerCount('1 form'), findsOneWidget);
+    await _search(tester, 'zzz');
     expect(find.text('No forms found'), findsOneWidget);
-    expect(find.text('Try a different name'), findsOneWidget);
+    expect(find.byIcon(Icons.search_off_rounded), findsOneWidget);
+    expect(find.byType(FormListCard), findsNothing);
+    expect(_footerCount('0 forms'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Clear search'));
+    await tester.pumpAndSettle();
+    expect(find.text('RECENT'), findsOneWidget);
+    expect(_footerCount('9 forms'), findsOneWidget);
   });
 
-  testWidgets('fits at text scale 1.3 with long names', (tester) async {
-    await _open(tester, [
-      _opt('A very long form name that keeps going and going for two lines'),
-      _opt('Test link', type: 'link'),
-    ], scale: 1.3);
+  testWidgets('no recents, or only unknown ones: no Recent section', (
+    tester,
+  ) async {
+    await _open(tester);
+    expect(find.text('RECENT'), findsNothing);
+    await _open(tester, recents: [_recent('gone')]);
+    expect(find.text('RECENT'), findsNothing);
+  });
+
+  testWidgets('a card and a recent open the form and close the sheet', (
+    tester,
+  ) async {
+    var c = await _open(tester);
+    await tester.tap(_card('Ticket'));
+    await tester.pumpAndSettle();
+    expect(c.opened, ['Ticket']);
+    expect(find.byType(FormsPickerSheet), findsNothing);
+    c = await _open(tester, recents: [_recent('punch_out')]);
+    await tester.tap(find.byType(FormRecentChip));
+    await tester.pumpAndSettle();
+    expect(c.opened, ['Punch Out']);
+  });
+
+  testWidgets('My Submissions closes the sheet and goes there', (tester) async {
+    final c = await _open(tester);
+    await tester.tap(find.text('My Submissions'));
+    await tester.pumpAndSettle();
+    expect(c.submissions, 1);
+    expect(find.byType(FormsPickerSheet), findsNothing);
+  });
+
+  testWidgets('the close button closes the sheet', (tester) async {
+    await _open(tester);
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pumpAndSettle();
+    expect(find.byType(FormsPickerSheet), findsNothing);
+  });
+
+  testWidgets('cards and buttons read as buttons', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _open(tester, recents: [_recent('ticket')]);
+    for (final label in [
+      'Punch In',
+      'Open Ticket',
+      'My Submissions',
+      'Close',
+    ]) {
+      final node = tester.getSemantics(find.bySemanticsLabel(label));
+      expect(node.flagsCollection.isButton, isTrue, reason: label);
+    }
+    semantics.dispose();
+  });
+
+  testWidgets('a form looks the same as a chip and as a card', (tester) async {
+    await _open(tester, recents: [_recent('punch_in')]);
+    final chip = tester.widget<FormRecentChip>(find.byType(FormRecentChip));
+    final card = tester.widget<FormListCard>(_card('Punch In'));
+    final expected = FormIcons.of(id: 'punch_in', caption: 'Punch In');
+    for (final p in [chip.picture, card.picture]) {
+      expect(p.icon, expected.icon);
+      expect(p.tone, AppTones.green);
+    }
+  });
+
+  testWidgets('unavailable options are listed, inert and not counted', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      list: [
+        _opt('Leave'),
+        _opt('Old screen', type: 'axpert_iview'),
+      ],
+    );
+    expect(find.text('NOT AVAILABLE ON MOBILE YET'), findsOneWidget);
+    expect(tester.widget<FormListCard>(_card('Old screen')).onTap, isNull);
+    expect(
+      find.descendant(
+        of: _card('Old screen'),
+        matching: find.byIcon(Icons.chevron_right_rounded),
+      ),
+      findsNothing,
+    );
+    expect(_footerCount('1 form'), findsOneWidget);
+  });
+
+  testWidgets('loading shows skeleton cards, no spinner, no footer', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      list: const [],
+      set: (r) => r.isLoaded.value = false,
+      isSettled: false,
+    );
+    expect(find.byType(AppSkeleton), findsNWidgets(5));
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(AppSpinner), findsNothing);
+    expect(find.text('My Submissions'), findsNothing);
+  });
+
+  testWidgets('empty and error states', (tester) async {
+    await _open(tester, list: const []);
+    expect(find.text('No forms available yet'), findsOneWidget);
+    late _Options repo;
+    await _open(
+      tester,
+      list: const [],
+      width: 320,
+      scale: 1.3,
+      set: (r) {
+        repo = r;
+        r.isLoaded.value = false;
+        r.hasError.value = true;
+      },
+    );
+    expect(find.text("We couldn't load your forms."), findsOneWidget);
+    expect(find.byType(TextButton), findsOneWidget, reason: 'only "open"');
+    final before = repo.refreshed;
+    await tester.tap(find.byIcon(Icons.refresh_rounded));
+    expect(repo.refreshed, before + 1);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('bottom bar respects the safe-area inset', (tester) async {
-    await _open(tester, [
-      _opt('Leave'),
-    ], padding: const EdgeInsets.only(bottom: 48));
-    final sheetBottom = tester.getBottomLeft(find.byType(BottomSheet)).dy;
-    final barBottom = tester
-        .getBottomLeft(find.widgetWithText(TextButton, 'My Submissions'))
-        .dy;
-    expect(sheetBottom - barBottom, greaterThanOrEqualTo(48));
+  testWidgets('the footer keeps clear of the system bar', (tester) async {
+    await _open(tester, padding: const EdgeInsets.only(bottom: 48));
+    final sheet = tester.getBottomLeft(find.byType(BottomSheet)).dy;
+    final button = tester.getBottomLeft(find.text('My Submissions')).dy;
+    expect(sheet - button, greaterThanOrEqualTo(48));
   });
 
-  testWidgets('chip icon comes from the dictionary, default otherwise', (
+  testWidgets('a long list builds only what is near the screen', (
     tester,
   ) async {
-    await _open(tester, [_opt('Leave request'), _opt('Zzz')]);
-    IconData iconOf(String l) => tester
-        .widget<Icon>(
-          find.descendant(
-            of: find.widgetWithText(FormChip, l),
-            matching: find.byType(Icon),
-          ),
-        )
-        .icon!;
-    expect(iconOf('Leave request'), Icons.beach_access_outlined);
-    expect(iconOf('Zzz'), Icons.description_outlined);
-  });
-
-  testWidgets('bottom bar count styles and text My Submissions', (
-    tester,
-  ) async {
-    await _open(tester, [_opt('Leave'), _opt('Expense')]);
-    final rich = tester.widget<RichText>(
-      find.byWidgetPredicate(
-        (w) => w is RichText && w.text.toPlainText() == '2 forms',
-      ),
-    );
-    final root = rich.text as TextSpan;
-    final inner = root.children!.first as TextSpan;
-    expect(root.style!.fontSize, 14);
-    expect(root.style!.fontWeight, FontWeight.w500);
-    expect(root.style!.color, AppColors.muted);
-    final num = inner.children!.first as TextSpan;
-    expect(num.style!.fontWeight, FontWeight.w600);
-    expect(num.style!.color, AppColors.ink);
-    expect(find.widgetWithText(TextButton, 'My Submissions'), findsOneWidget);
-    expect(find.byIcon(Icons.history), findsNothing);
-    expect(find.byType(AppPngIcon), findsOneWidget);
-    expect(find.byIcon(Icons.arrow_forward), findsOneWidget);
-  });
-
-  testWidgets('a recent reads as its Forms chip; an unknown one is hidden', (
-    tester,
-  ) async {
-    await _open(
-      tester,
-      [_opt('Punch In'), _opt('Leave')],
-      recents: const [
-        FormRecent(name: 'PUNCH IN', scope: 'user', caption: 'PUNCH IN'),
-        FormRecent(name: 'gone', scope: 'user', caption: 'GONE'),
-      ],
-    );
-    expect(find.text('Recent'), findsOneWidget);
-    expect(find.text('PUNCH IN'), findsNothing);
-    expect(find.text('GONE'), findsNothing);
-    expect(find.text('Punch In'), findsNWidgets(2));
-    expect(find.byIcon(Icons.history), findsOneWidget);
-  });
-
-  testWidgets('a form keeps one accent in Recent, Forms and search', (
-    tester,
-  ) async {
-    final list = [_opt('Task'), _opt('Punch In'), _opt('Leave')];
-    await _open(
-      tester,
-      list,
-      recents: const [
-        FormRecent(name: 'task', scope: 'user', caption: 'Task'),
-        FormRecent(name: 'punch in', scope: 'user', caption: 'Punch In'),
-        FormRecent(name: 'gone', scope: 'user', caption: 'Gone'),
-      ],
-    );
-    Color borderOf(Finder f) =>
-        ((tester
-                            .widget<Container>(
-                              find
-                                  .descendant(
-                                    of: f,
-                                    matching: find.byType(Container),
-                                  )
-                                  .first,
-                            )
-                            .decoration!
-                        as BoxDecoration)
-                    .border!
-                as Border)
-            .top
-            .color;
-    for (final name in ['Task', 'Punch In']) {
-      final chips = find.widgetWithText(FormChip, name);
-      expect(chips, findsNWidgets(2));
-      final expected = FormChip.decoration(
-        FormChip.accentOf(name),
-      ).border!.top.color;
-      expect(borderOf(chips.at(0)), expected);
-      expect(borderOf(chips.at(1)), expected);
-    }
+    await _open(tester, list: [for (var i = 0; i < 500; i++) _opt('Form $i')]);
     expect(
-      borderOf(find.widgetWithText(FormChip, 'Task').first),
-      isNot(borderOf(find.widgetWithText(FormChip, 'Punch In').first)),
+      find.byType(FormListCard, skipOffstage: false).evaluate().length,
+      lessThan(30),
     );
-    expect(find.text('Gone'), findsNothing);
-
-    await tester.enterText(find.byType(TextField).first, 'task');
-    await tester.pump(const Duration(seconds: 1));
-    final searched = find.widgetWithText(FormChip, 'Task');
-    expect(searched, findsOneWidget);
-    expect(
-      borderOf(searched),
-      FormChip.decoration(FormChip.accentOf('Task')).border!.top.color,
-    );
-  });
-
-  testWidgets('no matching recent hides the Recent section', (tester) async {
-    await _open(
-      tester,
-      [_opt('Leave')],
-      recents: const [FormRecent(name: 'gone', scope: 'u', caption: 'GONE')],
-    );
-    expect(find.text('Recent'), findsNothing);
-  });
-
-  testWidgets('chip flow uses the spacing tokens', (tester) async {
-    await _open(tester, [_opt('Leave')]);
-    final wrap = tester.widget<Wrap>(find.byType(Wrap).first);
-    expect(wrap.spacing, AppSpacing.chipGap);
-    expect(wrap.runSpacing, AppSpacing.chipRunGap);
-    expect(AppSpacing.chipGap, 10);
-    expect(AppSpacing.chipRunGap, 14);
-  });
-
-  testWidgets('chips carry a light accent tint; disabled stay white', (
-    tester,
-  ) async {
-    await _open(tester, [
-      _opt('Leave'),
-      _opt('Test link', type: 'axpert_iview'),
-    ]);
-    BoxDecoration decorationOf(String l) =>
-        tester
-                .widget<Container>(
-                  find
-                      .descendant(
-                        of: find.widgetWithText(FormChip, l),
-                        matching: find.byType(Container),
-                      )
-                      .first,
-                )
-                .decoration!
-            as BoxDecoration;
-    expect(decorationOf('Leave').color, AppColors.white);
-    expect(decorationOf('Test link').color, AppColors.white);
-    final accent = FormChip.accentOf('Leave');
-    expect(
-      (decorationOf('Leave').border! as Border).top.color,
-      accent.withValues(alpha: FormChip.borderAlpha),
-    );
-    expect(decorationOf('Leave').border!.top.width, 1);
-    expect(
-      (decorationOf('Test link').border! as Border).top.color,
-      AppColors.line,
-    );
-    expect(find.byIcon(Icons.history), findsNothing);
-    expect(find.byType(AppPngIcon), findsOneWidget);
-  });
-
-  group('150 forms', () {
-    final list = [
-      for (var i = 0; i < 150; i++)
-        _opt(
-          i % 10 == 0
-              ? 'Very long form name number $i that keeps going and going '
-                    'well past one line of the sheet width'
-              : 'Form $i${'x' * (i % 7)}',
-          type: i % 25 == 0 ? 'axpert_iview' : 'data_input',
-        ),
-    ];
-
-    for (final scale in [1.0, 1.3]) {
-      testWidgets('scrolls only the middle at scale $scale', (tester) async {
-        await _open(tester, list, scale: scale);
-        expect(tester.takeException(), isNull);
-        final sheet = tester.getRect(find.byType(BottomSheet));
-        expect(sheet.height, lessThanOrEqualTo(600 * 0.85 + 1));
-        final scroll = find.byType(SingleChildScrollView);
-        expect(scroll, findsOneWidget);
-        final header = tester.getTopLeft(find.text('Choose a form to fill in'));
-        final search = tester.getTopLeft(find.byType(AppSearchField));
-        final bar = tester.getTopLeft(find.text('My Submissions'));
-        await tester.drag(scroll, const Offset(0, -300));
-        await tester.pumpAndSettle();
-        expect(
-          tester.getTopLeft(find.text('Choose a form to fill in')),
-          header,
-        );
-        expect(tester.getTopLeft(find.byType(AppSearchField)), search);
-        expect(tester.getTopLeft(find.text('My Submissions')), bar);
-        expect(
-          tester
-              .state<ScrollableState>(find.byType(Scrollable).last)
-              .position
-              .pixels,
-          greaterThan(0),
-        );
-      });
-    }
-
-    testWidgets('Show all expands to every form; count matches', (
-      tester,
-    ) async {
-      await _open(tester, list);
-      const available = 144;
-      expect(find.byType(FormChip, skipOffstage: false), findsNWidgets(12 + 6));
-      expect(find.text('$available forms'), findsOneWidget);
-      await tester.ensureVisible(find.text('Show all'));
-      await tester.tap(find.text('Show all'));
-      await tester.pumpAndSettle();
-      expect(find.text('Show all'), findsNothing);
-      expect(find.byType(FormChip, skipOffstage: false), findsNWidgets(150));
-    });
-
-    testWidgets('search filters chips, hides the link, updates the count', (
-      tester,
-    ) async {
-      await _open(tester, list);
-      await tester.enterText(find.byType(TextField), 'Form 1');
-      await tester.pumpAndSettle();
-      final expected = list
-          .where((o) => o.caption.toLowerCase().contains('form 1'))
-          .toList();
-      final avail = expected.where((o) => o.type == 'data_input').length;
-      expect(find.text('Show all'), findsNothing);
-      expect(
-        find.byType(FormChip, skipOffstage: false),
-        findsNWidgets(expected.length),
-      );
-      expect(find.text(avail == 1 ? '1 form' : '$avail forms'), findsOneWidget);
-    });
-
-    for (final n in [150, 500]) {
-      testWidgets('first build of $n chips (timing)', (tester) async {
-        final big = [for (var i = 0; i < n; i++) _opt('Form number $i')];
-        final sw = Stopwatch()..start();
-        await _open(tester, big);
-        await tester.tap(find.text('Show all'));
-        await tester.pumpAndSettle();
-        sw.stop();
-        // ignore: avoid_print
-        print('TIMING $n chips: ${sw.elapsedMilliseconds} ms');
-      });
-    }
+    expect(_footerCount('500 forms'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

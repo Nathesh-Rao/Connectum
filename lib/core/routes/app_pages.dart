@@ -33,6 +33,8 @@ import '../../debug/screenshots/studio_binding.dart';
 import '../../debug/screenshots/studio_view.dart';
 import '../../features/debug_crashtest/debug_crashtest_binding.dart';
 import '../../features/debug_crashtest/debug_crashtest_view.dart';
+import '../../features/debug_form_json/debug_form_json_binding.dart';
+import '../../features/debug_form_json/debug_form_json_view.dart';
 import '../../features/debug_refresh/debug_refresh_binding.dart';
 import '../../features/debug_refresh/debug_refresh_view.dart';
 import '../../features/debug_photo_crop/debug_photo_crop_view.dart';
@@ -339,6 +341,12 @@ class AppPages {
       AppRoutes.debugCrashTest,
       () => const DebugCrashTestView(),
       DebugCrashTestBinding(),
+      AppTransitionKind.push,
+    ),
+    _page(
+      AppRoutes.debugFormJson,
+      () => const DebugFormJsonView(),
+      DebugFormJsonBinding(),
       AppTransitionKind.push,
     ),
     _page(

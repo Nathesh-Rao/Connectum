@@ -20,8 +20,7 @@ class FormFieldDef {
   /// rules (required, options, min, max, condition...) from here.
   final Map<String, dynamic> raw;
 
-  /// The kinds a fill can be made from (`autoFill: true` on any other kind
-  /// is ignored, as the server refuses it).
+  /// The kinds a fill keeps as its own (`FormFieldDef.kind`).
   static const fillableKinds = {
     'text',
     'email',
@@ -36,11 +35,8 @@ class FormFieldDef {
   /// Auto Fill: `autoFill == true` (a form saved now, the field keeps its own
   /// kind) or `type == "fill"` (a form saved before). Read only, never asked
   /// for, never checked as a date or number; the copied value is text.
-  static bool isAutoFillMap(Map raw) {
-    final type = idText(raw['type']);
-    return type == 'fill' ||
-        (raw['autoFill'] == true && fillableKinds.contains(type));
-  }
+  static bool isAutoFillMap(Map raw) =>
+      idText(raw['type']) == 'fill' || raw['autoFill'] == true;
 
   bool get isAutoFill => type == 'fill';
 
@@ -55,10 +51,38 @@ class FormFieldDef {
   bool get isRequired => raw['required'] == true && !isAutoFill;
   bool get isReadOnly => raw['readOnly'] == true;
   bool get isMulti => raw['multi'] == true;
-  bool get isMultiline => raw['multiline'] == true;
+  bool get isMultiline => raw['multiline'] == true || raw['rich'] == true;
+  bool get isHidden => raw['hidden'] == true;
+  bool get isStatusLocked => raw['statusLocked'] == true;
+
+  /// Never on a screen: hidden, or a status the server keeps.
+  bool get isNeverDrawn => isHidden || isStatusLocked;
   Object? get condition => raw['condition'];
+  Object? get requiredWhen => raw['requiredWhen'];
   Object? get defaultValue => raw['default'];
   bool get hasCalc => raw['calc'] is Map;
+
+  /// A calculation the person may type over; their value wins.
+  bool get isCalcEditable =>
+      hasCalc && (raw['calc'] as Map)['editable'] == true;
+
+  /// `inherit {from, field, lock?}`: starts from the record chosen in a drop
+  /// down of the form.
+  Map? get inherit {
+    final i = raw['inherit'];
+    return i is Map &&
+            idText(i['from']).isNotEmpty &&
+            idText(i['field']).isNotEmpty
+        ? i
+        : null;
+  }
+
+  /// The digits after the point a number takes; null when the form sets none.
+  int? get decimals {
+    final v = raw['decimals'];
+    final n = v is num ? v : (v is String ? num.tryParse(v.trim()) : null);
+    return n != null && n >= 0 && n == n.truncate() ? n.toInt() : null;
+  }
 
   /// The fixed choices of a list; empty when it takes them from a source.
   List<String> get options => [
@@ -176,6 +200,7 @@ class FormDefinition {
     final rawFields = data['fields'];
     final fields = <FormFieldDef>[];
     final captions = <String, String>{};
+    final named = nameSet(data['hiddenFields']);
     if (rawFields is List) {
       for (final f in rawFields) {
         if (f is! Map) continue;
@@ -188,7 +213,10 @@ class FormDefinition {
             caption: c.isEmpty ? n : c,
             type: FormFieldDef.isAutoFillMap(f) ? 'fill' : idText(f['type']),
             section: idText(f['section']),
-            raw: f.cast<String, dynamic>(),
+            raw: {
+              ...f.cast<String, dynamic>(),
+              if (named.contains(n)) 'hidden': true,
+            },
           ),
         );
         captions[n] = c.isEmpty ? n : c;
@@ -238,6 +266,8 @@ class FormDefinition {
   static String captionsJson(Map structure) => jsonEncode({
     'caption': structure['caption'],
     'fields': structure['fields'],
+    if (structure['hiddenFields'] is List)
+      'hiddenFields': structure['hiddenFields'],
     if (structure['creatorCanDelete'] == false ||
         structure['creatorCanEdit'] == false) ...{
       if (structure['creatorCanDelete'] == false) 'creatorCanDelete': false,
@@ -246,6 +276,44 @@ class FormDefinition {
     },
     captionsOnlyMarker: true,
   });
+
+  /// The names of a `hiddenFields` list; anything else is none.
+  static Set<String> nameSet(Object? raw) => {
+    if (raw is List)
+      for (final n in raw)
+        if (idText(n).isNotEmpty) idText(n),
+  };
+
+  /// The values a status update and the last Send keep beside their fields.
+  /// Hidden on the form, shown on a record's card, as on the web
+  /// (`hiddenNamesOf`).
+  static Set<String> keptNames(String statusField) => {
+    if (statusField.isNotEmpty)
+      for (final p in const ['comments', 'completion', 'files', 'hours'])
+        '${statusField}_$p',
+    for (final p in const ['to', 'reason', 'remarks', 'files']) 'send_$p',
+  };
+
+  /// What a record of this form never lists: hidden fields (the field's own
+  /// `hidden`, or `hiddenFields`) but for [keptNames], and a locked status.
+  Set<String> get recordHidden {
+    var status = '';
+    for (final f in fields) {
+      if (f.type == 'list' && f.raw['status'] == true) {
+        status = f.name;
+        break;
+      }
+    }
+    return {
+      ...{
+        ...nameSet(raw['hiddenFields']),
+        for (final f in fields)
+          if (f.isHidden) f.name,
+      }.difference(keptNames(status)),
+      for (final f in fields)
+        if (f.isStatusLocked) f.name,
+    };
+  }
 
   /// False only when the form says so (`creatorCanDelete: false`); a missing
   /// field, or any other value, keeps the author's Delete.

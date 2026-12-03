@@ -26,7 +26,7 @@ class Sql {
 }
 
 class AppDatabase {
-  static const _version = 18;
+  static const _version = 20;
   static const couldNotConfirm = "couldn't confirm delivery";
 
   static const _migrations = <int, List<String>>{
@@ -186,6 +186,19 @@ class AppDatabase {
         tone INTEGER NOT NULL,
         PRIMARY KEY(org_id, user_id, base))''',
     ],
+    // `canEdit` of a `submissions.list` row (`withDetails`); null until the
+    // server has said.
+    19: ['ALTER TABLE form_submissions ADD COLUMN can_edit INTEGER'],
+    // Form saves are no longer queued. What is left of the old queue is never
+    // sent: each entry waits (`legacy`) to be reviewed or discarded, its chat
+    // card stops waiting, and a record with an unsent edit follows the server
+    // again.
+    20: [
+      "UPDATE form_submissions SET sync_state = 'synced' WHERE sync_state = 'pending_edit'",
+      "UPDATE outbox SET status = 'legacy' WHERE kind IN ('form_submit','form_edit','form_resubmit')",
+      "UPDATE messages SET status = 'failed', fail_reason = NULL WHERE kind = 'form' "
+          "AND msg_id LIKE 'temp-%' AND status IN ('pending','sending')",
+    ],
   };
 
   static const _scopedTables = [
@@ -327,7 +340,7 @@ class AppDatabase {
   /// Messages still waiting to go out, over every organisation.
   Future<int> unsentCount() async {
     final rows = await query(
-      "SELECT COUNT(*) AS n FROM outbox WHERE status IN ('pending','sending','failed','draft')",
+      "SELECT COUNT(*) AS n FROM outbox WHERE status IN ('pending','sending','failed','draft','legacy')",
     );
     return (rows.first['n'] as int?) ?? 0;
   }

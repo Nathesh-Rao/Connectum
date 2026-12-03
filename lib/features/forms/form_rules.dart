@@ -49,9 +49,31 @@ class FormRules {
 
   /// A field that asks the server for its value from other fields.
   static bool hasFetch(FormFieldDef f) =>
-      fetchTypes.contains(f.type) &&
+      (fetchTypes.contains(f.type) || f.type == 'list' && !f.isMulti) &&
       f.raw['fetch'] is Map &&
       (f.raw['fetch']['type'] == 'query' || f.raw['fetch']['type'] == 'api');
+
+  /// The source a dropdown must ask the server about (`form.options`): a
+  /// selection's, or a people list's whose conditions wait on the form
+  /// (`peopleQuery.params`). Null for a list the form carries.
+  static Map? askedSource(FormFieldDef f) {
+    final source = f.raw['source'];
+    if (f.type == 'selection') return source is Map ? source : null;
+    final people = f.raw['peopleQuery'];
+    if (f.type != 'list' || people is! Map) return null;
+    final params = people['params'];
+    return params is Map && params.isNotEmpty
+        ? {...people, 'type': 'query'}
+        : null;
+  }
+
+  /// A value as a source's parameter takes it: a `{value, label}` object by
+  /// its value.
+  static Object plain(Object? v) {
+    if (v is List) return [for (final e in v) plain(e)];
+    if (v is Map) return idText(v['value'] ?? v['label']);
+    return idText(v);
+  }
 
   /// The payment methods of a field, in the form's own spelling.
   static List<String> methodsOf(FormFieldDef f) {
@@ -86,6 +108,47 @@ class FormRules {
     if (v is List) return v.isNotEmpty;
     if (v is Map) return v.isNotEmpty;
     return true;
+  }
+
+  // ---- inherit ----------------------------------------------------------------
+
+  static bool isYes(Object? v) => const {
+    'yes',
+    'true',
+    'y',
+    'on',
+    '1',
+  }.contains(idText(v).trim().toLowerCase());
+
+  /// What `form.inherit` changes (the web's `inheritUpdates`): a locked field
+  /// takes the record's value (empty when it has none); an unlocked one only
+  /// while it is empty or still holds what was put there. [last] is updated.
+  /// Field name -> new value.
+  static Map<String, Object?> inheritUpdates({
+    required Map<String, Object?> current,
+    required Map answer,
+    required Set<String> locked,
+    required Map<String, Object?> last,
+  }) {
+    final got = answer['values'] is Map ? answer['values'] as Map : const {};
+    final out = <String, Object?>{};
+    String text(Object? v) => v is List ? v.map(idText).join(',') : idText(v);
+    current.forEach((name, now) {
+      final has = got.containsKey(name);
+      final want = got[name];
+      final isOurs = isFilled(now) && text(now) == text(last[name]);
+      if (locked.contains(name)) {
+        if (text(now) != text(want)) out[name] = want;
+        last[name] = want;
+      } else if (has && (!isFilled(now) || isOurs)) {
+        if (text(now) != text(want)) out[name] = want;
+        last[name] = want;
+      } else if (!has && isOurs) {
+        out[name] = null;
+        last.remove(name);
+      }
+    });
+    return out;
   }
 
   // ---- starting values ----------------------------------------------------------
@@ -138,7 +201,7 @@ class FormRules {
   /// A saved value as the editor holds it.
   static Object? fromSaved(FormFieldDef f, Object? saved) {
     if (f.type == 'toggle') return idText(saved) == 'Yes' ? 'Yes' : 'No';
-    if (saved == null) return null;
+    if (saved == null || !isSupported(f)) return saved;
     switch (f.type) {
       case 'list':
         if (f.isMulti) {
@@ -148,7 +211,7 @@ class FormRules {
               ? <String>[]
               : [idText(saved)];
         }
-        return idText(saved);
+        return idText(plain(saved));
       case 'selection':
         if (f.isMulti) {
           return saved is List
@@ -157,7 +220,7 @@ class FormRules {
               ? <String>[]
               : [idText(saved)];
         }
-        return idText(saved);
+        return idText(plain(saved));
       case 'file':
         return saved is List
             ? [for (final e in saved) idText(e)]
@@ -193,9 +256,12 @@ class FormRules {
 
   /// The first problem with one value, in plain words (the server's own
   /// words where it has them), or null.
-  static String? check(FormFieldDef f, Object? value) {
+  static String? check(FormFieldDef f, Object? value, {bool? isRequired}) {
     if (!isFilled(value)) {
-      return f.isRequired && isSent(f) && !f.hasCalc && f.type != 'toggle'
+      return (isRequired ?? f.isRequired) &&
+              isSent(f) &&
+              !f.hasCalc &&
+              f.type != 'toggle'
           ? 'This field is required.'
           : null;
     }
@@ -222,13 +288,15 @@ class FormRules {
             ? 'Include the country code, e.g. +91...'
             : null;
       case 'wholenumber':
-        final n = int.tryParse(text);
-        if (n == null) return 'Enter a whole number.';
-        return _range(f, n);
+        final n = num.tryParse(text);
+        if (n == null || !n.isFinite || n != n.truncate()) {
+          return 'Enter a whole number.';
+        }
+        return _size(f, text) ?? _range(f, n);
       case 'number':
         final n = num.tryParse(text);
-        if (n == null) return 'Enter a number.';
-        return _range(f, n);
+        if (n == null || !n.isFinite) return 'Enter a number.';
+        return _size(f, text) ?? _range(f, n);
       case 'date':
         final day = DateTime.tryParse(text);
         if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(text) ||
@@ -255,14 +323,17 @@ class FormRules {
         }
         return null;
       case 'location':
-        return locationOf(value) == null
-            ? 'Enter latitude and longitude, like 12.97, 77.59.'
-            : null;
+        return locationOf(value) == null ? 'Pick the location again.' : null;
       case 'selection':
         if (value is List && value.length > 50) {
           return 'Choose at most 50 items.';
         }
-        return null;
+        final items = value is List ? value : [value];
+        return items.every(
+              (e) => FormFormats.fits(idText(e), FormFormats.maxChoice),
+            )
+            ? null
+            : 'Too long.';
       case 'file':
         final max = maxFiles(f);
         return value is List && value.length > max
@@ -301,6 +372,25 @@ class FormRules {
 
   static String _n(num n) => n == n.truncate() ? '${n.truncate()}' : '$n';
 
+  /// The server's count of a number's digits (`digits_of`): without the sign,
+  /// the zeros in front and the zeros at the end of the decimals.
+  static String? _size(FormFieldDef f, String text) {
+    final m = RegExp(r'^[+-]?(\d*)(?:\.(\d*))?$').firstMatch(text);
+    if (m == null) return null;
+    final whole = m[1]!.replaceFirst(RegExp(r'^0+'), '');
+    final fraction = (m[2] ?? '').replaceFirst(RegExp(r'0+$'), '');
+    final decimals = f.decimals;
+    if (decimals != null && fraction.length > decimals) {
+      return decimals == 0
+          ? 'Enter a whole number.'
+          : 'At most $decimals decimal place${decimals == 1 ? '' : 's'}.';
+    }
+    final length = f.length;
+    return length != null && whole.length + fraction.length > length
+        ? 'At most $length digit${length == 1 ? '' : 's'}.'
+        : null;
+  }
+
   static String? _range(FormFieldDef f, num n) {
     if (f.min != null && n < f.min!) return 'Must be at least ${_n(f.min!)}.';
     if (f.max != null && n > f.max!) return 'Must be at most ${_n(f.max!)}.';
@@ -309,37 +399,24 @@ class FormRules {
 
   /// `{lat, lng, address?}` from a map or "lat, lng" text; null when it isn't
   /// a place.
-  static Map<String, dynamic>? locationOf(Object? v) {
-    if (v is Map) {
-      final lat = num.tryParse(idText(v['lat']));
-      final lng = num.tryParse(idText(v['lng']));
-      if (lat == null || lng == null) return null;
-      if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
-      return {
-        'lat': lat,
-        'lng': lng,
-        if (idText(v['address']).isNotEmpty) 'address': idText(v['address']),
-      };
-    }
-    final parts = idText(v).split(',');
-    if (parts.length != 2) return null;
-    final lat = num.tryParse(parts[0].trim());
-    final lng = num.tryParse(parts[1].trim());
-    if (lat == null || lng == null) return null;
-    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
-    return {'lat': lat, 'lng': lng};
-  }
+  static Map<String, dynamic>? locationOf(Object? v) =>
+      GeoPlace.tryParse(v)?.toValue();
+
+  /// Does the form put the current position into this field when it opens?
+  static bool startsHere(FormFieldDef f) =>
+      f.type == 'location' && f.raw['defaultNow'] != false && !f.isNeverDrawn;
 
   /// One value as it goes into `values`; null when it should be left out.
   static Object? toSent(FormFieldDef f, Object? value) {
     if (!isSent(f) || !isFilled(value)) return null;
+    // A type this app does not know goes back as it was saved.
+    if (!isSupported(f)) return value;
     switch (f.type) {
       case 'wholenumber':
-        return int.tryParse(idText(value).trim());
+        final text = idText(value).trim();
+        return int.tryParse(text) ?? num.tryParse(text)?.toInt();
       case 'number':
         return num.tryParse(idText(value).trim());
-      case 'mobile':
-        return FormFormats.mobileClean(idText(value));
       case 'location':
         return locationOf(value);
       case 'toggle':

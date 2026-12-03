@@ -361,10 +361,7 @@ class SmartViewRepository extends GetxService with WidgetsBindingObserver {
         }
         if (isStale()) return;
         final page = SvPage.parse(data, isReceived: false);
-        _logFiles(
-          team == null ? 'submissions.list' : 'records.query',
-          page.rows,
-        );
+        _logFiles(team == null ? RecordCmd.list : RecordCmd.query, page.rows);
         final watch = Stopwatch()..start();
         final names = _namesOf(t.source);
         own.addAll([for (final r in page.rows) _cut(t.source, r, names)]);
@@ -730,7 +727,7 @@ class SmartViewRepository extends GetxService with WidgetsBindingObserver {
         ),
       );
       _replace(t, next);
-      _logFiles('submission.get', [next]);
+      _logFiles(RecordCmd.get, [next]);
       if (held == null && _lacksFileInfo(next)) {
         _needsNewest.add(t);
         _scheduleFlush();

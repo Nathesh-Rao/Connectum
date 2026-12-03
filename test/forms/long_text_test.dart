@@ -50,6 +50,12 @@ class _Socket extends Fake implements SocketService {
   final cids = <Object?>[];
   Object? answer;
 
+  /// The saves sent, without the list read that follows a new record.
+  List<String> get saves => [
+    for (final c in calls)
+      if (c != 'submissions.list') c,
+  ];
+
   @override
   final connection = SocketState.online.obs;
   @override
@@ -62,7 +68,7 @@ class _Socket extends Fake implements SocketService {
     Duration timeout = const Duration(seconds: 12),
   }) async {
     calls.add(action);
-    cids.add(args['cid']);
+    if (action != 'submissions.list') cids.add(args['cid']);
     final a = answer;
     if (a is SocketCallError) throw a;
     return {
@@ -253,9 +259,7 @@ void main() {
     });
   });
 
-  group('a record over 256 KB in the outbox', () {
-    late AppDatabase db;
-    late _Socket socket;
+  group('a record over 256 KB', () {
     late SubmissionRepository repo;
 
     setUp(() async {
@@ -268,12 +272,10 @@ void main() {
               AppDatabase.migrate(d, 0, AppDatabase.schemaVersion),
         ),
       );
-      db = AppDatabase.withDatabase(raw);
-      socket = _Socket();
       repo = SubmissionRepository(
-        db,
+        AppDatabase.withDatabase(raw),
         _Session(),
-        socket,
+        _Socket(),
         _Messages(),
         _Options(),
       );
@@ -283,80 +285,7 @@ void main() {
       await databaseFactoryFfi.deleteDatabase(inMemoryDatabasePath);
     });
 
-    Future<Map<String, Object?>> entry() async =>
-        (await db.query('SELECT * FROM outbox')).single;
-
-    test('is never sent, stays failed and editable, and says why', () async {
-      await repo.submitForm(
-        'memo',
-        {'title': 'Big one', 'notes': 'n' * 300000},
-        cid: 'cid-big',
-        scope: 'user',
-      );
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-      expect(socket.calls, isEmpty);
-      final e = await entry();
-      expect(e['status'], 'failed');
-      expect(e['last_error'], contains('too large'));
-      expect(e['last_error'], contains('notes'));
-      // The record is still there, with the fields that make it big marked.
-      final pending = await repo.pendingFor(e['ref_id']! as String);
-      expect(pending, isNotNull);
-      expect((pending!.values['notes'] as String).length, 300000);
-      final fields = ((pending.errors as Map)['fields'] as Map)
-          .cast<String, Object?>();
-      expect(fields.keys, contains('notes'));
-
-      // Trying again without a change fails the same way, with no send.
-      await repo.retry(e['ref_id']! as String);
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-      expect(socket.calls, isEmpty);
-      expect((await entry())['status'], 'failed');
-    });
-
-    test('after it is shortened it is sent with the same cid', () async {
-      await repo.submitForm(
-        'memo',
-        {'notes': 'n' * 300000},
-        cid: 'cid-fix',
-        scope: 'user',
-      );
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-      final ref = (await entry())['ref_id']! as String;
-      await repo.resendFailed(ref, {'notes': 'short'});
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-      expect(socket.calls, hasLength(1));
-      expect(socket.cids, ['cid-fix']);
-    });
-
-    test('a record that fits is sent as before', () async {
-      await repo.submitForm(
-        'memo',
-        {'notes': 'n' * 50000},
-        cid: 'cid-ok',
-        scope: 'user',
-      );
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-      expect(socket.calls, hasLength(1));
-    });
-
-    test('a refusal by the server also stays failed, not retried', () async {
-      socket.answer = const SocketCallError('too_large', 'Request too large.');
-      await repo.submitForm(
-        'memo',
-        {'notes': 'n' * 1000},
-        cid: 'cid-srv',
-        scope: 'user',
-      );
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-      final e = await entry();
-      expect(e['status'], 'failed');
-      expect(e['last_error'], 'Request too large.');
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-      expect(socket.calls, hasLength(1));
-    });
-
-    test('the form-side check names the fields before anything is queued', () {
+    test('the form-side check names the fields before anything is sent', () {
       final reason = repo.sizeProblem(
         'memo',
         {'notes': 'n' * 300000},

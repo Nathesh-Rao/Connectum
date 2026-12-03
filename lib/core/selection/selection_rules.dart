@@ -6,6 +6,7 @@ enum SelectionAction {
   star,
   delete,
   forward,
+  save,
   copy,
   pin,
   edit,
@@ -27,6 +28,7 @@ class SelectionTarget {
     this.canRetry = false,
     this.canReact = false,
     this.hasFormMenu = false,
+    this.canSave = false,
   });
 
   final String id;
@@ -40,6 +42,9 @@ class SelectionTarget {
   final bool canRetry;
   final bool canReact;
   final bool hasFormMenu;
+
+  /// It carries files that can be saved to the device.
+  final bool canSave;
 }
 
 /// Which actions apply to a selection, and how many fit as icons. Pure, so it
@@ -68,13 +73,14 @@ class SelectionRules {
   ];
 
   static const overflowOrder = [
+    SelectionAction.save,
     SelectionAction.copy,
     SelectionAction.pin,
     SelectionAction.edit,
     SelectionAction.formMenu,
   ];
 
-  /// Reply, edit, pin, retry and the form menu are for exactly one message;
+  /// Reply, edit, pin, retry, save and the form menu are for exactly one message;
   /// the others need every selected message to allow them.
   static List<SelectionAction> available(
     List<SelectionTarget> targets, {
@@ -90,6 +96,7 @@ class SelectionRules {
       SelectionAction.star: all((t) => t.canStar),
       SelectionAction.delete: all((t) => t.canDelete),
       SelectionAction.forward: all((t) => t.canForward),
+      SelectionAction.save: isOne && first.canSave,
       SelectionAction.copy: all((t) => t.canCopy),
       SelectionAction.pin: isOne && first.canPin,
       SelectionAction.edit: isOne && first.canEdit,

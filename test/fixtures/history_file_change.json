@@ -1,0 +1,21 @@
+{
+  "caption": "Ticket",
+  "status": "record",
+  "names": {"ana": "Ana Rao", "ben": "Ben Iyer"},
+  "fields": {"title": "Title", "attachment": "Attachment"},
+  "files": {
+    "c00000000000000000000003": {"id": "c00000000000000000000003", "name": "handover note.pdf", "mime": "application/pdf", "size": 120}
+  },
+  "events": [
+    {"id": 1, "op": "created", "by": "ana", "ts": 1796000000000},
+    {"id": 2, "op": "sent", "by": "ana", "ts": 1796000100000, "to": ["ben"], "files": ["c00000000000000000000003"]},
+    {"id": 3, "op": "edited", "by": "ben", "ts": 1796000200000, "changes": [
+      {"field": "attachment", "from": "a00000000000000000000001", "to": "b00000000000000000000002"},
+      {"field": "title", "from": "Printer", "to": "Printer 2"}
+    ]},
+    {"id": 4, "op": "status", "by": "ben", "ts": 1796000300000, "files": ["d00000000000000000000004"]},
+    {"id": 5, "op": "edited", "by": "ben", "ts": 1796000400000, "changes": [
+      {"field": "attachment", "from": null, "to": "b00000000000000000000002, c00000000000000000000003"}
+    ]}
+  ]
+}

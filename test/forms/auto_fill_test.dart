@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_socket.dart';
+import '../support/form_harness.dart' show idleLoader;
 
 class _Subs extends Fake implements SubmissionRepository {}
 
@@ -68,14 +69,17 @@ void main() {
       expect(f.kind, 'text');
     });
 
-    test('autoFill false, "no", an object or another kind is ordinary', () {
+    test('autoFill false, "no" or an object is ordinary', () {
       for (final v in [false, 'no', 'true', <String, dynamic>{}]) {
         expect(_field({'type': 'date', 'autoFill': v}).isAutoFill, isFalse);
       }
-      final toggle = _field({'type': 'toggle', 'autoFill': true});
-      expect(toggle.isAutoFill, isFalse);
-      expect(toggle.kind, 'toggle');
       expect(_field({'type': 'date'}).kind, 'date');
+    });
+
+    test('autoFill true is a fill whatever the kind', () {
+      final toggle = _field({'type': 'toggle', 'autoFill': true});
+      expect(toggle.isAutoFill, isTrue);
+      expect(toggle.kind, 'text');
     });
 
     test('never required, even when the form says so', () {
@@ -131,6 +135,7 @@ void main() {
       launch: FormLaunch(name: 'f', scope: 'user', caption: 'F'),
       submissions: _Subs(),
       options: _Options(),
+      loader: idleLoader(),
       store: _Store(),
       connectivity: FakeConnectivity(),
       logic: _Logic(),

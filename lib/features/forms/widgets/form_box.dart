@@ -14,6 +14,7 @@ class FormBox extends StatelessWidget {
     this.error,
     this.errorText,
     this.isReadOnly = false,
+    this.isDisabled = false,
     this.link,
     this.boxKey,
   });
@@ -26,6 +27,9 @@ class FormBox extends StatelessWidget {
   /// A message that does not change with an observable (shown when [error] is null).
   final String? errorText;
   final bool isReadOnly;
+
+  /// Not usable for now (a list waiting, loading or empty).
+  final bool isDisabled;
   final LayerLink? link;
   final Key? boxKey;
 
@@ -40,12 +44,12 @@ class FormBox extends StatelessWidget {
         vertical: AppSpacing.sm,
       ),
       decoration: BoxDecoration(
-        color: isReadOnly ? AppColors.fill : AppColors.white,
+        color: isReadOnly || isDisabled ? AppColors.fill : AppColors.white,
         borderRadius: AppRadius.controlAll,
         border: Border.all(
           color: hasError
               ? AppColors.error
-              : isReadOnly
+              : isReadOnly || isDisabled
               ? AppColors.line
               : AppColors.inputBorder,
         ),
@@ -63,6 +67,9 @@ class FormBox extends StatelessWidget {
     final anchored = link == null
         ? box
         : CompositedTransformTarget(link: link!, child: box);
+    if (isDisabled) {
+      return Semantics(container: true, enabled: false, child: anchored);
+    }
     return isReadOnly
         ? Semantics(
             container: true,

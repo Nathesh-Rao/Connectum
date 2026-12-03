@@ -9,9 +9,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:get/get.dart';
+import 'package:mime/mime.dart' show extensionFromMime;
+
+import '../../data/device_save/device_save_service.dart';
+import '../../data/device_save/save_name.dart';
 
 import '../../core/debug/seed_messages.dart';
 import 'package:connectum/core/log/log.dart';
+import 'package:connectum/core/network/ws_actions.dart';
 import 'package:connectum/core/theme/theme.dart';
 import 'package:connectum/core/tour/tour.dart';
 import 'package:connectum/core/utils/utils.dart';
@@ -83,6 +88,7 @@ class ConversationController extends GetxController
     this.tour,
     this.commandsTour,
     this.emojiRecents,
+    this.saver,
   });
 
   static const maxLength = 2000;
@@ -95,6 +101,9 @@ class ConversationController extends GetxController
 
   /// People's pictures for mentions; null in tests.
   final PeopleAvatars? avatars;
+
+  /// "Save to device"; null where it is not set up (it is then not offered).
+  final DeviceSaveService? saver;
 
   /// The approval cards of a direct chat; null where they are not set up.
   final ChatApprovals? approvals;
@@ -191,7 +200,6 @@ class ConversationController extends GetxController
 
   final highlighted = <String>{}.obs;
   final _formJson = <String, String>{};
-  Worker? _noticeWorker;
 
   final text = TextEditingController();
   final focus = FocusNode();
@@ -465,93 +473,57 @@ class ConversationController extends GetxController
     // approval, declined) without a new message.
     final sub = submissions.submissionById(first.id);
     return _cards.putIfAbsent(
-      '${m.msgId}|${m.formJson.hashCode}|${sub?.status}|${sub?.canResubmit}',
+      '${m.msgId}|${m.formJson.hashCode}|${sub?.status}|${sub?.canResubmit}|${sub?.canEdit}',
       () => FormCardData.fromMessage(
         m,
         submission: first.entries.isEmpty ? sub : null,
         definition: submissions.definitions[first.structure],
         status: (sub?.status ?? '').isEmpty ? null : sub!.status,
         canResubmit: sub?.canResubmit ?? false,
+        isServerEditable: sub?.canEdit == true,
       ),
     );
   }
 
-  AppFormCardState formStateOf(Message m) => switch (m.status) {
-    MessageStatus.failed => AppFormCardState.failed,
-    MessageStatus.pending || MessageStatus.sending => AppFormCardState.waiting,
-    _ => AppFormCardState.sent,
-  };
+  /// A card of an older version's queue: read only, reviewed or discarded.
+  bool isLegacyForm(Message m) =>
+      m.kind == 'form' && m.isLocalTemp && m.status != MessageStatus.sent;
 
-  /// What a failed card says under its fields.
-  String formProblemOf(Message m) => isNotPostedFailure(m)
-      ? "Couldn't post to this chat. Nothing was saved. Tap to save without posting"
-      : isInvalidFailure(m)
-      ? 'Not sent. Some answers need fixing. Tap to edit and resend'
-      : 'Not sent. ${m.failReason == SubmissionRepository.couldNotConfirm ? "Couldn't confirm delivery. " : ""}Tap to retry';
+  AppFormCardState formStateOf(Message m) =>
+      isLegacyForm(m) ? AppFormCardState.failed : AppFormCardState.sent;
 
-  bool isNotPostedFailure(Message m) =>
-      m.failReason == SubmissionRepository.notPostedReason;
-
-  /// The chat refused the target before anything was saved: the same form is
-  /// saved with no `chat` and a new `cid`.
-  Future<void> saveWithoutPosting(Message m) =>
-      submissions.saveWithoutPosting(m.msgId);
-
-  bool isInvalidFailure(Message m) =>
-      m.failReason == SubmissionRepository.invalidReason;
+  /// What a leftover card says under its fields.
+  String formProblemOf(Message m) =>
+      submissions.legacyFor(m.msgId)?.note ??
+      'Not sent. Discard it and fill the form in again.';
 
   bool isSentForm(FormCardData d) => d.by.toLowerCase() == me;
 
   bool canEditForm(Message m, FormCardData d) =>
       !RecordHistoryCard.isCard(d) &&
-      m.status != MessageStatus.failed &&
-      m.status != MessageStatus.pending &&
-      m.status != MessageStatus.sending &&
+      !isLegacyForm(m) &&
       (d.canEdit(me, form: formOf(d)) || d.canFix(me));
 
-  /// Tapping a card opens it; a failed one is fixed or sent again instead.
+  /// Tapping a card opens it; a leftover one has only its two actions.
   void tapForm(Message m, FormCardData d) {
-    if (m.status != MessageStatus.failed) return openForm(m, d);
-    if (isNotPostedFailure(m)) {
-      fireAndLog('conversation_controller', () => saveWithoutPosting(m));
-    } else if (isInvalidFailure(m)) {
-      fireAndLog('conversation_controller', () => editAndResend(m));
-    } else {
-      fireAndLog('conversation_controller', () => retryForm(m));
-    }
+    if (!isLegacyForm(m)) openForm(m, d);
   }
 
-  Future<void> retryForm(Message m) async {
-    if (SeedUi.isActive) {
-      SeedMessages.retry(conversationId, m.msgId);
-    } else {
-      await submissions.retry(m.msgId);
-    }
-  }
-
-  /// A submission the server refused, opened with what was typed and the
-  /// server's complaint on the fields.
-  Future<void> editAndResend(Message m) async {
-    final pending = await submissions.pendingFor(m.msgId);
-    if (pending == null) {
-      _say("That form can't be opened. Delete it and fill it in again.");
+  /// A leftover submission opened in the form with its stored answers.
+  Future<void> reviewForm(Message m) async {
+    final item = submissions.legacyFor(m.msgId);
+    final ready = item == null ? null : await submissions.resolveLegacy(item);
+    if (ready == null) {
+      _say("That form can't be opened. Discard it and fill it in again.");
       return;
     }
     await Get.toNamed(
       AppRoutes.form,
-      arguments: FormLaunch(
-        name: pending.name,
-        scope: pending.scope,
-        caption: pending.caption,
-        mode: FormMode.resend,
-        convId: conversationId,
-        submissionId: m.msgId,
-        savedValues: pending.values,
-        errorDetails: pending.errors,
-        isEncryptedChat: isBlocked.value,
-      ),
+      arguments: FormLaunch.review(ready, isEncryptedChat: isBlocked.value),
     );
   }
+
+  Future<void> discardForm(Message m) => submissions.discardCard(m.msgId);
 
   /// The pencil on my own card: the form again, filled in with what was
   /// saved. A declined card allowed to be fixed is resubmitted instead.
@@ -720,11 +692,6 @@ class ConversationController extends GetxController
       _say,
       onError: streamOnError('conversation_controller'),
     );
-    _noticeWorker = ever(submissions.notice, (message) {
-      if (message == null) return;
-      _say(message);
-      submissions.notice.value = null;
-    });
     _onlineWorker = ever(socket.connection, (state) {
       if (state == SocketState.online && !SeedUi.isActive) {
         _sync();
@@ -1202,9 +1169,9 @@ class ConversationController extends GetxController
     if (now.difference(_lastTyping) < _typingEvery) return;
     _lastTyping = now;
     final command = switch (kind) {
-      'dm' => '/typing dm $target',
-      'group' => '/typing group $target',
-      'global' => '/typing global',
+      'dm' => '${WsCommands.typing} dm $target',
+      'group' => '${WsCommands.typing} group $target',
+      'global' => '${WsCommands.typing} global',
       _ => null,
     };
     if (command != null)
@@ -1858,6 +1825,79 @@ class ConversationController extends GetxController
     }
   }
 
+  // ---- save to device -------------------------------------------------------
+
+  /// What "Save to device" saves for [tag], null when it can't be saved. An
+  /// encrypted file is saved decrypted, as it opens.
+  SaveSource? saveSourceOf(AttachmentTag tag) {
+    if (SeedUi.isActive || tag.isUnreadable || tag.resolvedUrl == null) {
+      return null;
+    }
+    return SaveSource(
+      key: tag.url,
+      name: tag.name,
+      mime: tag.type,
+      isImage: tag.isImage,
+      local: () => _localCopy(tag),
+      download: (onProgress, cancel) => _fetchCopy(tag, onProgress, cancel),
+      release: tag.isEncrypted ? attachmentCache.dropDecrypted : null,
+    );
+  }
+
+  /// The files of [m] that can be saved.
+  List<SaveSource> saveSourcesOf(Message m) => saver == null
+      ? const []
+      : [
+          for (final tag in AttachmentMessage.parse(m.text).files)
+            ?saveSourceOf(tag),
+        ];
+
+  Future<File?> _localCopy(AttachmentTag tag) async {
+    if (!tag.isEncrypted) return attachmentCache.cached(tag);
+    final held = secureImages[tag.url];
+    if (held == null && await attachmentCache.readBlob(tag) == null) {
+      return null;
+    }
+    return _plainCopy(tag, held ?? await _decryptedBytes(tag));
+  }
+
+  Future<File> _fetchCopy(
+    AttachmentTag tag,
+    void Function(double progress) onProgress,
+    CancelToken cancel,
+  ) async {
+    if (tag.isEncrypted) {
+      final bytes = await _decryptedBytes(
+        tag,
+        onProgress: onProgress,
+        cancel: cancel,
+      );
+      if (!isClosed) savedFiles.add(tag.url);
+      return _plainCopy(tag, bytes);
+    }
+    final file = await attachmentCache.fetch(
+      tag,
+      onProgress: onProgress,
+      cancel: cancel,
+    );
+    if (!isClosed) savedFiles.add(tag.url);
+    return file;
+  }
+
+  Future<File> _plainCopy(AttachmentTag tag, Uint8List bytes) async {
+    final file = await attachmentCache.writeDecrypted(
+      SaveName.clean(
+        tag.name,
+        fallbackExtension: extensionFromMime(tag.type) ?? '',
+      ),
+      bytes,
+    );
+    if (file == null) {
+      throw const AttachmentException("The file couldn't be saved.");
+    }
+    return file;
+  }
+
   void cancelDownload(AttachmentTag tag) {
     downloads.remove(tag.url)?.cancel.cancel();
   }
@@ -1937,8 +1977,15 @@ class ConversationController extends GetxController
         !m.isEncryptedUnsupported &&
         !isForm &&
         AttachmentMessage.copyText(m.text).trim().isNotEmpty;
+    final canSave =
+        isSettled &&
+        !m.isDeleted &&
+        !m.isEncryptedUnsupported &&
+        !isForm &&
+        saveSourcesOf(m).isNotEmpty;
     return SelectionTarget(
       id: m.msgId,
+      canSave: canSave,
       canReply:
           !isForm &&
           canReply &&
@@ -2130,9 +2177,8 @@ class ConversationController extends GetxController
       SeedMessages.delete(conversationId, m.msgId);
       return null;
     }
-    if (m.kind == 'form' &&
-        (m.isLocalTemp || m.status == MessageStatus.failed)) {
-      await submissions.discardPending(m.msgId);
+    if (m.kind == 'form' && m.isLocalTemp) {
+      await submissions.discardCard(m.msgId);
       return null;
     }
     final result = await messages.deleteMessage(m);
@@ -2220,7 +2266,6 @@ class ConversationController extends GetxController
     _noticeRowWorker?.dispose();
     _onlineWorker?.dispose();
     _setupWorker?.dispose();
-    _noticeWorker?.dispose();
     _noticesSub?.cancel();
     final told = tray.leave();
     if (told != null) AppNotices.info(told);

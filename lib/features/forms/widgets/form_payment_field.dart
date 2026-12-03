@@ -5,9 +5,11 @@ import 'package:connectum/core/theme/theme.dart';
 import 'package:connectum/core/widgets/widgets.dart';
 import 'package:connectum/data/models/models.dart';
 import '../form_controller.dart';
+import '../form_field_icons.dart';
 import '../form_formats.dart';
 import '../form_rules.dart';
 import '../models/field_input.dart';
+import 'form_field_shell.dart';
 
 /// A payment: the amount, paid now or later, and how it was paid. It records
 /// what was taken or promised; no payment service is involved.
@@ -36,6 +38,22 @@ class FormPaymentField extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AppTextField(
+            tile: currency.isEmpty
+                ? FormIconTile(FormFieldIcons.of(f))
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      FormIconTile(FormFieldIcons.of(f)),
+                      const SizedBox(width: AppSpacing.xs),
+                      Text(currency, style: AppText.input),
+                    ],
+                  ),
+            borderRadius: AppRadius.cardAll,
+            horizontalPadding: AppSpacing.formPaddingX,
+            focusBorderColor: AppColors.primaryBright,
+            activeBorderWidth: AppSpacing.formActiveBorder,
+            hasErrorIcon: true,
+            semanticLabel: f.caption,
             controller: input.text,
             focusNode: input.focus,
             hint: '0',
@@ -43,9 +61,6 @@ class FormPaymentField extends StatelessWidget {
             inputFormatters: const [AmountFormatter()],
             errorText: input.error.value,
             textInputAction: TextInputAction.done,
-            leading: currency.isEmpty
-                ? null
-                : Text(currency, style: AppText.input),
             onChanged: (t) => controller.setPayment(input, amount: t, row: row),
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -105,9 +120,11 @@ class _Chip extends StatelessWidget {
     behavior: HitTestBehavior.opaque,
     onTap: onTap,
     child: Container(
-      alignment: Alignment.center,
       constraints: const BoxConstraints(minHeight: AppSpacing.chipHeight),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
       decoration: BoxDecoration(
         color: isOn ? AppColors.primaryTint : AppColors.white,
         borderRadius: AppRadius.controlAll,
@@ -115,10 +132,15 @@ class _Chip extends StatelessWidget {
           color: isOn ? AppColors.primaryBright : AppColors.inputBorder,
         ),
       ),
-      child: Text(
-        label,
-        style: AppText.readable.copyWith(
-          color: isOn ? AppColors.primaryStrong : AppColors.ink,
+      // As wide as its words, or as the space it is given.
+      child: Center(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: Text(
+          label,
+          style: AppText.readable.copyWith(
+            color: isOn ? AppColors.primaryStrong : AppColors.ink,
+          ),
         ),
       ),
     ),

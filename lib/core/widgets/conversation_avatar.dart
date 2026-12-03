@@ -39,12 +39,15 @@ AppAvatar conversationAvatarFor(
   double size = AppSpacing.avatar,
   AppPresenceDot presence = AppPresenceDot.none,
   Presence? mood,
+  String? learned,
 }) {
   final spec = ConversationAvatarSpec.of(c);
   return AppAvatar(
     name: spec.name,
     kind: spec.kind,
-    picture: c.kind == 'dm' ? c.avatar : null,
+    // [learned] is the person's picture as last heard of, for a chat whose
+    // stored row has none yet.
+    picture: c.kind == 'dm' ? c.avatar ?? learned : null,
     size: size,
     presence: presence,
     mood: mood,

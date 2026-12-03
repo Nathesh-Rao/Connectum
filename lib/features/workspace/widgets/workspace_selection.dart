@@ -130,6 +130,8 @@ class WorkspaceSelectionBar extends StatelessWidget {
             c.startEdit(first);
           },
         );
+      // A note carries no file to save.
+      case SelectionAction.save:
       case SelectionAction.forward:
       case SelectionAction.formMenu:
         return null;

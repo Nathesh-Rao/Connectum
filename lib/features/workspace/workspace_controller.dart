@@ -131,7 +131,6 @@ class WorkspaceController extends GetxController {
   final notice = RxnString();
   final highlighted = <String>{}.obs;
   final _signatures = <String, String>{};
-  Worker? _noticeWorker;
   Timer? _noticeTimer;
 
   /// Newest first, for a list that is reversed.
@@ -141,8 +140,7 @@ class WorkspaceController extends GetxController {
   Worker? _submissionsWorker;
   Worker? _definitionsWorker;
   Worker? _loadedWorker;
-  Worker? _failuresWorker;
-  Worker? _draftsWorker;
+  Worker? _legacyWorker;
   Worker? _receivedWorker;
   Worker? _workspaceStateWorker;
   Worker? _connectivityWorker;
@@ -197,18 +195,7 @@ class WorkspaceController extends GetxController {
     _submissionsWorker = ever(submissions.submissions, (_) => _apply());
     _definitionsWorker = ever(submissions.definitions, (_) => _apply());
     _loadedWorker = ever(submissions.isLoaded, (_) => _apply());
-    _failuresWorker = ever(submissions.failures, (_) => _apply());
-    _draftsWorker = ever(submissions.drafts, (_) => _apply());
-    _noticeWorker = ever(submissions.notice, (message) {
-      if (message == null) return;
-      notice.value = message;
-      submissions.notice.value = null;
-      _noticeTimer?.cancel();
-      _noticeTimer = Timer(
-        const Duration(seconds: 4),
-        () => notice.value = null,
-      );
-    });
+    _legacyWorker = ever(submissions.legacy, (_) => _apply());
     _receivedWorker = ever(workspace.received, (_) => _apply());
     _workspaceStateWorker = everAll([
       workspace.isLoaded,
@@ -265,16 +252,8 @@ class WorkspaceController extends GetxController {
     final all = submissions.submissions
         .where((s) => s.byUser.toLowerCase() == me.toLowerCase())
         .toList();
-    // Not yet on the server: always shown. The rest: the latest [ownCards].
-    final pending = [
-      for (final s in all)
-        if (s.isPending) s,
-    ];
-    final synced = [
-      for (final s in all)
-        if (!s.isPending) s,
-    ]..sort((a, b) => b.ts.compareTo(a.ts));
-    final mine = [...pending, ...synced.take(ownCards)];
+    all.sort((a, b) => b.ts.compareTo(a.ts));
+    final mine = all.take(ownCards).toList();
     final ownIds = {for (final s in mine) s.submissionId};
     final got = [
       for (final t in workspace.received)
@@ -290,6 +269,14 @@ class WorkspaceController extends GetxController {
               s,
               definition: submissions.definitions[s.tstruct],
             ),
+          ),
+        ),
+      // What an older version left unsent is always shown.
+      for (final l in submissions.legacy)
+        (
+          ts: l.createdTs,
+          row: WorkspaceRow.card(
+            l.card(me, definition: submissions.definitions[l.name]),
           ),
         ),
       for (final t in got)
@@ -326,7 +313,7 @@ class WorkspaceController extends GetxController {
       final sig = '${s.valuesJson.hashCode}|${s.editedTs}|${s.status}';
       final before = _signatures[s.submissionId];
       _signatures[s.submissionId] = sig;
-      if (before != null && before != sig && !s.isPending) {
+      if (before != null && before != sig) {
         highlighted.add(s.submissionId);
         Timer(AppDurations.slow * 3, () => highlighted.remove(s.submissionId));
       }
@@ -852,71 +839,35 @@ class WorkspaceController extends GetxController {
     _say(problem ?? 'Submission deleted');
   }
 
-  AppFormCardState stateOf(FormCardData d) {
-    if (!d.isPending) return AppFormCardState.sent;
-    return submissions.failures.containsKey(d.id)
-        ? AppFormCardState.failed
-        : AppFormCardState.waiting;
-  }
+  /// The leftover of an older version behind a card, if it is one.
+  LegacyForm? legacyOf(FormCardData d) =>
+      submissions.legacy.where((l) => l.cardId == d.id).firstOrNull;
 
-  bool isInvalidFailure(FormCardData d) =>
-      submissions.failures[d.id] == SubmissionRepository.invalidReason;
+  AppFormCardState stateOf(FormCardData d) =>
+      legacyOf(d) == null ? AppFormCardState.sent : AppFormCardState.failed;
 
-  bool isDraft(FormCardData d) => submissions.drafts.containsKey(d.id);
-
-  /// A refused record is kept and waits for the person.
-  String? stripLabelOf(FormCardData d) {
-    if (isDraft(d)) return 'Draft';
-    return isInvalidFailure(d) && stateOf(d) == AppFormCardState.failed
-        ? 'Needs your attention'
-        : null;
-  }
-
-  String? noteOf(FormCardData d) {
-    if (!isDraft(d)) return null;
-    return connectivity.state.value == AppConnectivity.online
-        ? 'Connection is back. Open to finish and send'
-        : 'Waiting for connection to finish';
-  }
-
-  String problemOf(FormCardData d) => isInvalidFailure(d)
-      ? 'Some answers need fixing. Tap to review and resend'
-      : 'Not sent. Tap to retry';
-
-  /// A draft is finished; a failed card is fixed or sent again; any other
-  /// opens.
+  /// A leftover card has only its two actions; any other opens.
   void tap(FormCardData d, {bool isReceived = false}) {
     if (isReceived) return open(d, isReceived: true);
-    if (isDraft(d))
-      return fireAndLog('workspace_controller', () => editAndResend(d));
-    if (stateOf(d) != AppFormCardState.failed) return open(d);
-    if (isInvalidFailure(d)) {
-      fireAndLog('workspace_controller', () => editAndResend(d));
-    } else {
-      fireAndLog('workspace_controller', () => submissions.retry(d.id));
+    if (legacyOf(d) == null) open(d);
+  }
+
+  /// A leftover submission opened in the form with its stored answers.
+  Future<void> review(FormCardData d) async {
+    final item = legacyOf(d);
+    if (item == null) return;
+    final ready = await submissions.resolveLegacy(item);
+    if (ready == null) {
+      _say('That record can\'t be opened right now. Try again online.');
+      return;
     }
+    await Get.toNamed(AppRoutes.form, arguments: FormLaunch.review(ready));
   }
 
-  Future<void> editAndResend(FormCardData d) async {
-    final pending = await submissions.pendingFor(d.id);
-    if (pending == null) return;
-    await Get.toNamed(
-      AppRoutes.form,
-      arguments: FormLaunch(
-        name: pending.name,
-        scope: pending.scope,
-        caption: pending.caption,
-        mode: FormMode.resend,
-        convId: null,
-        submissionId: d.id,
-        savedValues: pending.values,
-        errorDetails: pending.errors,
-        isDraft: pending.isDraft,
-      ),
-    );
+  Future<void> discard(FormCardData d) async {
+    final item = legacyOf(d);
+    if (item != null) await submissions.discardLegacy(item);
   }
-
-  Future<void> discard(FormCardData d) => submissions.discardPending(d.id);
 
   Future<void> edit(FormCardData d) async {
     final saved = submissions.submissionById(d.id);
@@ -977,8 +928,7 @@ class WorkspaceController extends GetxController {
     _submissionsWorker?.dispose();
     _definitionsWorker?.dispose();
     _loadedWorker?.dispose();
-    _failuresWorker?.dispose();
-    _draftsWorker?.dispose();
+    _legacyWorker?.dispose();
     _receivedWorker?.dispose();
     _workspaceStateWorker?.dispose();
     _connectivityWorker?.dispose();
@@ -991,7 +941,6 @@ class WorkspaceController extends GetxController {
     for (final c in _details.values) {
       c.onClose();
     }
-    _noticeWorker?.dispose();
     _noticeTimer?.cancel();
     for (final w in _noteWorkers) {
       w.dispose();

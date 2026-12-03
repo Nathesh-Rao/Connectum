@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import '../../core/debug/seed_ui.dart';
 import '../../features/chats/models/chat_person.dart';
 import 'package:connectum/core/log/log.dart';
+import 'package:connectum/core/network/ws_actions.dart';
 import 'package:connectum/data/models/models.dart';
 import 'package:connectum/data/socket/socket.dart';
 import '../session_store.dart';
@@ -58,7 +59,7 @@ class GroupRepository extends GetxService {
 
   Future<GroupPeoplePage> colleagues({String query = '', String? after}) async {
     if (SeedUi.isActive) return SeedUi.groupPeople(query);
-    final data = await _socket.sdCall('users.colleagues', {
+    final data = await _socket.sdCall(WsActions.usersColleagues, {
       if (query.isNotEmpty) 'q': query,
       'after': ?after,
       'limit': _pageSize,
@@ -76,7 +77,7 @@ class GroupRepository extends GetxService {
   /// People outside the colleagues list, for a typed query of 3 or more.
   Future<List<ChatPerson>> search(String query) async {
     if (SeedUi.isActive) return const [];
-    final data = await _socket.sdCall('users.search', {'q': query});
+    final data = await _socket.sdCall(WsActions.usersSearch, {'q': query});
     return [
       for (final u in (data['users'] as List? ?? []).whereType<Map>())
         if (idText(u['username']).isNotEmpty)
@@ -120,7 +121,7 @@ class GroupRepository extends GetxService {
     final Map<String, dynamic>? reply;
     try {
       reply = await _command(
-        '/creategroup $name',
+        '${WsCommands.createGroup} $name',
         (e) => e['type'] == 'group_created' && idText(e['name']) == name,
       );
     } on SocketCallError catch (e) {
@@ -148,7 +149,7 @@ class GroupRepository extends GetxService {
     final Map<String, dynamic>? reply;
     try {
       reply = await _command(
-        '/addmember $group ${person.username}',
+        '${WsCommands.addMember} $group ${person.username}',
         (e) =>
             (e['type'] == 'group_created' &&
                 idText(e['name']) == group &&
@@ -204,7 +205,7 @@ class GroupRepository extends GetxService {
     if (SeedUi.isActive) return false;
     final Map<String, dynamic>? reply;
     try {
-      reply = await _command('/groups', (e) => e['type'] == 'groups');
+      reply = await _command(WsCommands.groups, (e) => e['type'] == 'groups');
     } on SocketCallError catch (e) {
       AppLog.w('group_repository', 'socket ${e.code}');
       return null;

@@ -5,9 +5,10 @@ import 'package:connectum/core/theme/theme.dart';
 import 'package:connectum/core/widgets/widgets.dart';
 import 'package:connectum/data/repositories/repositories.dart';
 import '../form_controller.dart';
+import '../form_field_icons.dart';
 import '../form_rules.dart';
 import '../models/field_input.dart';
-import 'form_box.dart';
+import 'form_field_shell.dart';
 
 /// The files of a file field: each is uploaded as soon as it is chosen, and
 /// the record keeps the ids. One file, or up to ten when the field takes
@@ -31,39 +32,56 @@ class FormFileField extends StatelessWidget {
     return Obx(() {
       final items = input.files.toList();
       final canAdd = f.isMulti ? items.length < max : true;
-      final error = input.error.value;
+      final addLabel = items.isEmpty
+          ? 'Attach a file'
+          : f.isMulti
+          ? 'Attach another file'
+          : 'Replace file';
       return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final item in items)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-              child: _FileRow(
-                item: item,
-                onRetry: () => controller.retryFile(input, item),
-                onRemove: () => controller.removeFile(input, item),
+          FormFieldShell(
+            tile: FormIconTile(FormFieldIcons.of(f)),
+            error: input.error,
+            semanticLabel: f.caption,
+            onTap: canAdd ? () => _choose(context) : null,
+            trailing: [
+              if (canAdd)
+                AppCircleIconButton(
+                  icon: !f.isMulti && items.isNotEmpty
+                      ? Icons.swap_horiz
+                      : Icons.add,
+                  label: addLabel,
+                  onPressed: () => _choose(context),
+                ),
+            ],
+            below: items.isEmpty
+                ? null
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final item in items)
+                        Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.xxs),
+                          child: _FileChip(
+                            item: item,
+                            onRetry: () => controller.retryFile(input, item),
+                            onRemove: () => controller.removeFile(input, item),
+                          ),
+                        ),
+                    ],
+                  ),
+            child: Text(
+              items.isEmpty
+                  ? 'Attach a file'
+                  : items.length == 1
+                  ? '1 file'
+                  : '${items.length} files',
+              style: AppText.input.copyWith(
+                color: items.isEmpty ? AppColors.muted : AppColors.ink,
               ),
             ),
-          if (canAdd)
-            FormBox(
-              onTap: () => _choose(context),
-              trailing: const Icon(
-                Icons.attach_file,
-                size: 18,
-                color: AppColors.muted,
-              ),
-              error: input.error,
-              child: Text(
-                !f.isMulti && items.isNotEmpty
-                    ? 'Replace file'
-                    : f.isMulti && items.isNotEmpty
-                    ? 'Attach another file'
-                    : 'Attach a file',
-                style: AppText.input.copyWith(color: AppColors.muted),
-              ),
-            )
-          else if (error != null && error.isNotEmpty)
-            Text(error, style: AppText.error),
+          ),
           const Padding(
             padding: EdgeInsets.only(top: AppSpacing.xxs),
             child: Text(_limitNote, style: AppText.caption),
@@ -118,8 +136,8 @@ class FormFileField extends StatelessWidget {
   );
 }
 
-class _FileRow extends StatelessWidget {
-  const _FileRow({
+class _FileChip extends StatelessWidget {
+  const _FileChip({
     required this.item,
     required this.onRetry,
     required this.onRemove,
@@ -139,68 +157,60 @@ class _FileRow extends StatelessWidget {
   Widget build(BuildContext context) => Obx(() {
     final state = item.state.value;
     final error = item.error.value;
+    final size = _size(item.size);
+    final isFailed = state == FormFileState.failed;
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: AppSpacing.xs,
-      ),
+      padding: const EdgeInsetsDirectional.only(start: AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.surfaceSubtle,
         borderRadius: AppRadius.controlAll,
-        border: Border.all(
-          color: state == FormFileState.failed
-              ? AppColors.error
-              : AppColors.inputBorder,
-        ),
+        border: Border.all(color: isFailed ? AppColors.error : AppColors.line),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.description_outlined,
-                size: 18,
-                color: AppColors.muted,
-              ),
-              const SizedBox(width: AppSpacing.xs),
               Expanded(
-                child: Text(
-                  item.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppText.readable,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.readable.copyWith(color: AppColors.ink),
+                    ),
+                    if (size.isNotEmpty) Text(size, style: AppText.caption),
+                  ],
                 ),
               ),
-              if (_size(item.size).isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(left: AppSpacing.xs),
-                  child: Text(_size(item.size), style: AppText.caption),
-                ),
-              if (state == FormFileState.failed)
-                IconButton(
-                  tooltip: 'Retry',
-                  visualDensity: VisualDensity.compact,
+              if (isFailed)
+                AppCircleIconButton(
+                  icon: Icons.refresh,
+                  label: 'Retry',
                   onPressed: onRetry,
-                  icon: const Icon(Icons.refresh, size: 18),
                 ),
-              IconButton(
-                tooltip: 'Remove file',
-                visualDensity: VisualDensity.compact,
+              AppCircleIconButton(
+                icon: Icons.close,
+                label: 'Remove file',
+                tone: AppTones.slate,
                 onPressed: onRemove,
-                icon: const Icon(Icons.close, size: 18),
               ),
             ],
           ),
           if (state == FormFileState.uploading)
             Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.xxs),
+              padding: const EdgeInsetsDirectional.only(
+                end: AppSpacing.sm,
+                bottom: AppSpacing.xs,
+              ),
               child: AppProgressBar(value: item.progress.value),
             ),
-          if (state == FormFileState.failed && error != null)
+          if (isFailed && error != null)
             Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.xxs),
-              child: Text(error, style: AppText.error),
+              padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+              child: AppFieldError(error),
             ),
         ],
       ),

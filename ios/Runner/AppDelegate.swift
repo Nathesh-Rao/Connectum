@@ -1,4 +1,6 @@
 import Flutter
+import GoogleMaps
+import Photos
 import UIKit
 import os.log
 
@@ -8,6 +10,9 @@ import os.log
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    if let key = AppDelegate.mapsKey {
+      GMSServices.provideAPIKey(key)
+    }
     GeneratedPluginRegistrant.register(with: self)
     if let controller = window?.rootViewController as? FlutterViewController {
       FlutterMethodChannel(name: "connectum/device", binaryMessenger: controller.binaryMessenger)
@@ -24,6 +29,21 @@ import os.log
             guard let url = URL(string: UIApplication.openSettingsURLString) else { return result(false) }
             UIApplication.shared.open(url)
             result(true)
+          case "savePhoto":
+            guard let args = call.arguments as? [String: Any],
+              let path = args["path"] as? String, let name = args["name"] as? String
+            else { return result("failed") }
+            AppDelegate.savePhoto(path: path, name: name, result: result)
+          case "openPhotos":
+            guard let url = URL(string: "photos-redirect://") else { return result(false) }
+            UIApplication.shared.open(url) { result($0) }
+          case "mapsKeyPresent":
+            result(AppDelegate.mapsKey != nil)
+          case "mapsAccess":
+            result([
+              "key": AppDelegate.mapsKey ?? "",
+              "bundleId": Bundle.main.bundleIdentifier ?? "",
+            ])
           case "excludeFromBackup":
             guard let path = call.arguments as? String else { return result(false) }
             var url = URL(fileURLWithPath: path)
@@ -61,6 +81,32 @@ import os.log
         }
     }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  // "Save to device" for a picture, with the add-only permission: the app can
+  // put it into Photos and can't read the library. Photos copies the file
+  // itself.
+  private static func savePhoto(path: String, name: String, result: @escaping FlutterResult) {
+    func answer(_ value: String) { DispatchQueue.main.async { result(value) } }
+    PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+      guard status == .authorized || status == .limited else { return answer("denied") }
+      PHPhotoLibrary.shared().performChanges({
+        let options = PHAssetResourceCreationOptions()
+        options.originalFilename = name
+        PHAssetCreationRequest.forAsset()
+          .addResource(with: .photo, fileURL: URL(fileURLWithPath: path), options: options)
+      }) { isSaved, _ in
+        answer(isSaved ? "saved" : "failed")
+      }
+    }
+  }
+
+  // From ios/Flutter/Maps.xcconfig (git-ignored) through Info.plist. A map
+  // view without a key throws, so Dart asks before it builds one.
+  private static var mapsKey: String? {
+    let key = (Bundle.main.object(forInfoDictionaryKey: "GoogleMapsApiKey") as? String ?? "")
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+    return key.isEmpty || key.hasPrefix("$(") ? nil : key
   }
 
   // iOS opens Safari when this returns false for a web activity. app_links

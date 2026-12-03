@@ -1,11 +1,9 @@
 class AppSpacing {
   AppSpacing._();
 
-  /// The actions behind a swiped row: one button, its icon and the gap
-  /// between two buttons.
-  static const double swipeAction = 72;
-  static const double swipeActionIcon = 20;
-  static const double swipeActionGap = 2;
+  /// The actions behind a swiped row: one panel's width and its icon.
+  static const double swipeAction = 76;
+  static const double swipeActionIcon = 22;
   static const double divider = 1;
 
   static const double xxs = 4;
@@ -16,13 +14,12 @@ class AppSpacing {
   static const double xl = 24;
   static const double xxl = 32;
 
-  /// Gaps of the chip flow in the forms sheet.
-  static const double chipGap = 10;
-  static const double chipRunGap = 14;
-
   static const double page = 24;
   static const double controlHeight = 52;
   static const double joinListMaxHeight = 220;
+
+  /// The form's banner scrolls past this height.
+  static const double formBannerMaxHeight = 184;
   static const double controlPaddingX = 15;
   static const double sheetPaddingX = 22;
   static const double sheetPaddingTop = 10;
@@ -280,4 +277,51 @@ class AppSpacing {
   static const double approvalPillPad = 10;
   static const double approvalChipSlide = 0.15;
   static const int approvalStaggerMax = 6;
+
+  /// A location field: its still map and the icons of its empty and
+  /// no-map states. The picker: the fixed pin, and the share of the height
+  /// the search results and the bottom panel may take.
+  static const double mapPreviewHeight = 140;
+  static const double mapStateIcon = 28;
+  static const double mapPin = 44;
+  static const double mapPanelMaxFraction = 0.55;
+
+  /// The forms sheet: its handle and close icon, a list card with its badge
+  /// and chevron, a Recent chip, and the circle of its messages.
+  static const double formsHandleWidth = 40;
+  static const double formsClose = 24;
+  static const double formsRow = 62;
+  static const double formsTile = 40;
+  static const double formsTileIcon = 22;
+  static const double formsChevron = 20;
+  static const double formsChipTile = 32;
+  static const double formsChipIcon = 18;
+  static const double formsChipTextMax = 200;
+  static const double formsMessageCircle = 56;
+  static const double formsMessageIcon = 28;
+
+  /// The form field look: label gap, the icon tile and its glyph, the glyph at
+  /// the end, the padding inside the box, the focus and error border, and the
+  /// dashes of a field the system fills.
+  static const double formLabelGap = 6;
+  static const double formTile = 32;
+  static const double formTileIcon = 18;
+  static const double formTrailingIcon = 20;
+  static const double formPaddingX = 11;
+  static const double formActiveBorder = 1.5;
+  static const double formDash = 5;
+  static const double formDashGap = 4;
+  static const double formDot = 10;
+  static const double formErrorIcon = 14;
+
+  /// The tonal circle of an icon-only action (its target is [minTapTarget]).
+  static const double circleButton = 40;
+  static const double circleButtonIcon = 20;
+
+  /// A location field narrower than this puts its actions under the address.
+  static const double locationActionsBelow = 300;
+
+  /// How far the picker's pin lifts while the map moves, and its shadow.
+  static const double mapPinLift = 10;
+  static const double mapPinShadow = 8;
 }

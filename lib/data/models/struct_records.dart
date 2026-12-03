@@ -33,17 +33,11 @@ class StructRecordsSchema {
     final raw = def.raw;
     final seesHidden = isCreator || isAdmin;
     final system = idText(raw['system']);
-    final fields = raw['fields'];
     final source = SvSource.tryParse({
       ...raw,
       'name': def.name,
       'caption': def.caption,
-      'fields': [
-        if (fields is List)
-          for (final f in fields)
-            if (f is Map && (seesHidden || f['hidden'] != true)) f,
-      ],
-    });
+    }, keepHidden: seesHidden);
     return StructRecordsSchema(
       name: def.name,
       scope: def.scope,

@@ -56,6 +56,7 @@ class AppRoutes {
   static const debugPhotoCrop = '/debug/photo-crop';
   static const debugRefresh = '/debug/refresh';
   static const debugCrashTest = '/debug/crashtest';
+  static const debugFormJson = '/debug/form-json';
   static const debugScreenshots = '/debug/screenshots';
   static const debugScreenshotsScene = '/debug/screenshots/:scene';
   static const debugSmartView = '/debug/smartview';

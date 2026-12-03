@@ -150,19 +150,57 @@ void main() {
     expect(f.percent.value, 100);
   });
 
-  testWidgets('a non-final status caps the slider at 99, never closes', (
+  testWidgets('the slider reaches 100, which picks the closing status', (
     tester,
   ) async {
     final f = await show(tester);
-    f.setPercent(100);
-    await tester.pump();
-    expect(f.percent.value, 99);
-    expect(f.statusPick.value, 'In progress');
+    expect(f.maxPercent, 100);
     await tester.drag(find.byType(Slider), const Offset(900, 0));
     await tester.pump();
-    expect(f.percent.value, 99);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(f.percent.value, 100);
+    expect(f.statusPick.value, 'Done');
+    expect(f.statusInput.percent, 100);
+    expect(f.problem, isNull);
+    expect(find.text('Set to Done because completion is 100%'), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle_rounded), findsWidgets);
+    expect(find.byIcon(Icons.warning_amber_rounded), findsNothing);
+    // Not locked: moving back returns to the status picked before.
+    f.setPercent(60);
+    await tester.pump();
     expect(f.statusPick.value, 'In progress');
+    expect(f.percent.value, 60);
     expect(find.text(_warning), findsNothing);
+  });
+
+  testWidgets('every whole percent from the floor to 100 can be set', (
+    tester,
+  ) async {
+    final f = await show(tester, extra: {'isAdmin': true});
+    expect(tester.widget<Slider>(find.byType(Slider)).divisions, 100);
+    for (final v in [0, 1, 50, 99, 100]) {
+      f.setPercent(v);
+      expect(f.percent.value, v);
+      expect(f.problem, isNull, reason: '$v');
+    }
+    f.setPercent(120);
+    expect(f.percent.value, 100);
+    f.setPercent(-5);
+    expect(f.percent.value, 0);
+  });
+
+  testWidgets('100 never picks a dropping status while another closes', (
+    tester,
+  ) async {
+    final f = await show(
+      tester,
+      extra: {
+        'statuses': ['Open', 'In progress', 'Dropped', 'Closed'],
+        'finalStatuses': ['Dropped', 'Closed'],
+      },
+    );
+    f.setPercent(100);
+    expect(f.statusPick.value, 'Closed');
   });
 
   testWidgets('finalStatuses keep the form order, not sorted', (tester) async {
@@ -224,8 +262,11 @@ void main() {
     await pick(tester, f, 'Open');
     expect(f.percent.value, 40);
     f.setPercent(100);
-    expect(f.statusPick.value, 'Open');
-    expect(f.percent.value, 99);
+    expect(f.statusPick.value, 'Done');
+    expect(f.percent.value, 100);
+    await pick(tester, f, 'Open');
+    expect(f.percent.value, 40);
+    expect(f.closedByPercent.value, isNull);
   });
 
   testWidgets('final to non-final restores the previous completion', (

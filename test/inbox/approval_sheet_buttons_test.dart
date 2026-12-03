@@ -77,9 +77,9 @@ void main() {
   }
 
   const labels = {
-    ApprovalAction.accept: ('Approve', AppTones.green),
-    ApprovalAction.returnIt: ('Return', AppTones.amber),
-    ApprovalAction.reject: ('Decline', AppTones.red),
+    ApprovalAction.accept: ('Approve', AppTones.approve),
+    ApprovalAction.returnIt: ('Return', AppTones.sendBack),
+    ApprovalAction.reject: ('Decline', AppTones.decline),
   };
 
   Future<void> typeReason(WidgetTester tester) async {
@@ -118,11 +118,11 @@ void main() {
     testWidgets('disabled is a faded version of the same tone', (tester) async {
       await open(tester, ApprovalAction.reject);
       final faded = fillOf(tester, 'Decline');
-      expect(faded, isNot(AppTones.red.solidOnWhite));
+      expect(faded, isNot(AppTones.decline.solidOnWhite));
       expect(
         faded,
         Color.alphaBlend(
-          AppTones.red.solid.withValues(
+          AppTones.decline.solid.withValues(
             alpha: AppDistances.tonedDisabledOpacity,
           ),
           AppColors.white,
@@ -152,7 +152,7 @@ void main() {
       );
       expect(
         (fill.decoration as BoxDecoration).color,
-        AppTones.red.solidOnWhite,
+        AppTones.decline.solidOnWhite,
       );
       final spinner = tester.widget<AppSpinner>(
         find.descendant(of: button, matching: find.byType(AppSpinner)),
@@ -183,7 +183,11 @@ void main() {
         find.descendant(of: cancel, matching: find.text('Cancel')),
       );
       expect(text.style!.color, AppColors.ink);
-      for (final tone in [AppTones.green, AppTones.amber, AppTones.red]) {
+      for (final tone in [
+        AppTones.approve,
+        AppTones.sendBack,
+        AppTones.decline,
+      ]) {
         expect(decoration.color, isNot(tone.solidOnWhite));
       }
     });

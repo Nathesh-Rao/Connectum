@@ -5,6 +5,8 @@ import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
 import 'package:connectum/data/models/models.dart';
+import '../../../data/location/location_service.dart';
+import '../../../data/repositories/options_loader.dart';
 
 /// One field being filled: its value, its text editor (for the types that
 /// are typed) and its error. A row of a grid section has its own set.
@@ -21,14 +23,63 @@ class FieldInput {
   final error = RxnString();
   final key = GlobalKey();
 
-  /// The choices of a list that takes them from the organisation.
+  /// The list a dropdown offers, where it stands, and why it failed.
   final choices = Rxn<List<FormChoice>>();
-  final isLoadingChoices = false.obs;
-  final hasChoicesFailed = false.obs;
+  final phase = OptionsPhase.loading.obs;
+  final choicesError = RxnString();
+
+  /// The server cut the list short: a source from Connectum is then searched.
+  final isTruncated = false.obs;
+
+  /// The ask the list shown or on its way answers.
+  OptionsRequest? request;
+
+  /// The first ask made with every parent filled in: the held value belongs
+  /// to it, so only an answer for another one may drop it.
+  String? parentKey;
+
+  /// The held value must be checked against the next list whatever its ask.
+  bool mustRefit = false;
+
+  /// Choices the person took, and the words a saved record keeps per value.
+  final picked = <String, FormChoice>{};
+  final savedLabels = <String, String>{};
+
+  /// What [value] reads as, with or without its list.
+  String labelOf(String value, [List<FormChoice>? shown]) {
+    for (final c in shown ?? choices.value ?? const <FormChoice>[]) {
+      if (c.value == value) return c.label;
+    }
+    return picked[value]?.label ?? savedLabels[value] ?? value;
+  }
+
+  /// Keeps `labels[field]` of a saved record: a text, or one per value.
+  void keepLabels(Object? saved, Object? held) {
+    final values = held is List ? held : [held];
+    final labels = saved is List ? saved : [saved];
+    if (values.length != labels.length) return;
+    for (var i = 0; i < values.length; i++) {
+      final value = idText(values[i]);
+      final label = idText(labels[i]);
+      if (value.isNotEmpty && label.isNotEmpty) savedLabels[value] = label;
+    }
+  }
 
   /// The source is waiting for the fields it takes its parameters from; these
   /// are their captions.
   final waitingFor = <String>[].obs;
+
+  /// A location field: the position is being read, and why it could not be.
+  final isLocating = false.obs;
+  final locationProblem = Rxn<LocationStatus>();
+
+  /// The field started from the form's own defaults, not from a saved record.
+  bool isNew = false;
+
+  /// A "here" field: the quiet read at the opening, and whether the person
+  /// has already been asked for it.
+  Future<void>? hereRead;
+  bool isHereAsked = false;
 
   /// Where the choices came from: false for the definition's own copy used
   /// because the server could not be asked.
@@ -79,6 +130,8 @@ class FieldInput {
   }
 
   void dispose() {
+    choicesRun++;
+    fetchRun++;
     choicesTimer?.cancel();
     fetchTimer?.cancel();
     for (final f in files) {

@@ -5,13 +5,22 @@ import 'package:connectum/core/widgets/app_avatar.dart';
 import 'package:connectum/core/widgets/app_unread_badge.dart';
 import 'package:connectum/data/models/conversation.dart';
 import 'package:connectum/data/profile/presence.dart';
+import 'package:connectum/data/repositories/people_avatars.dart';
 import 'package:connectum/features/chats/chats_controller.dart';
 import 'package:connectum/features/chats/widgets/conversation_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
+class _NoAvatars extends Fake implements PeopleAvatars {
+  @override
+  String? urlOf(String? username) => null;
+}
+
 class _FakeChats extends Fake implements ChatsController {
+  @override
+  final PeopleAvatars avatars = _NoAvatars();
+
   @override
   final designationTick = 0.obs;
 

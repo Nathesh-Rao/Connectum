@@ -79,6 +79,7 @@ class GalleryView extends GetView<GalleryController> {
     'debug/photo-crop': AppRoutes.debugPhotoCrop,
     'debug/refresh': AppRoutes.debugRefresh,
     'debug/crashtest': AppRoutes.debugCrashTest,
+    'debug/form-json': AppRoutes.debugFormJson,
   };
 
   @override

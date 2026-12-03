@@ -8,6 +8,7 @@ import 'package:quickjs_engine/quickjs_engine.dart';
 import '../../core/debug/seed_ui.dart';
 import '../session_store.dart';
 import 'package:connectum/core/log/log.dart';
+import 'package:connectum/core/network/ws_actions.dart';
 import 'package:connectum/data/socket/socket.dart';
 import 'form_logic_assets.dart';
 
@@ -88,7 +89,7 @@ class FormLogicService extends GetxService {
   Future<void> _loadPerson(String key) async {
     if (SeedUi.isActive || !_socket.isOnline) return;
     try {
-      final listed = await _socket.sdCall('globals.list', {});
+      final listed = await _socket.sdCall(WsActions.globalsList, {});
       final values = listed['values'];
       if (key != _personKey || values is! Map) return;
       await _setGlobals(key, values.cast<String, dynamic>());
@@ -100,7 +101,7 @@ class FormLogicService extends GetxService {
 
   Future<void> _resolvePerson(String key) async {
     try {
-      final resolved = await _socket.sdCall('globals.resolve', {});
+      final resolved = await _socket.sdCall(WsActions.globalsResolve, {});
       final values = resolved['values'];
       if (key != _personKey || values is! Map) return;
       await _setGlobals(key, {...?_globals, ...values.cast<String, dynamic>()});
@@ -149,11 +150,27 @@ class FormLogicService extends GetxService {
     });
   }
 
+  /// [put] is what the editable calculations worked out the last time; it is
+  /// updated. A value of theirs that differs from it is the person's own and
+  /// is kept.
   Future<FormLogicResult<Map<String, dynamic>>> applyFormCalcs(
     List<Map<String, dynamic>> fields,
     List<Map<String, dynamic>> grids,
-    Map<String, dynamic> values,
-  ) => _map('applyFormCalcs', [fields, grids, values]);
+    Map<String, dynamic> values, {
+    Map<String, dynamic>? put,
+  }) async {
+    final r = await _map('applyFormCalcs', [fields, grids, values, put ?? {}]);
+    if (!r.isOk) return r;
+    final out = r.value!['values'];
+    final kept = r.value!['put'];
+    if (out is! Map) return const FormLogicResult.failed('unexpected answer');
+    if (put != null && kept is Map) {
+      put
+        ..clear()
+        ..addAll(kept.cast<String, dynamic>());
+    }
+    return FormLogicResult.ok(out.cast<String, dynamic>());
+  }
 
   Future<FormLogicResult<String?>> fieldRuleError(
     Map<String, dynamic> field,
@@ -330,7 +347,9 @@ var __call = function (op, argsJson) {
   var L = ConnectumFormLogic, a = JSON.parse(argsJson), r;
   var idOf = function (f) { return f.name; };
   switch (op) {
-    case 'applyFormCalcs': r = L.applyFormCalcs(a[0], a[1], a[2], idOf); break;
+    case 'applyFormCalcs':
+      r = { values: L.applyFormCalcs(a[0], a[1], a[2], idOf, a[3]), put: a[3] };
+      break;
     case 'fieldRuleError': r = L.fieldRuleError(a[0], a[1], a[2]); break;
     case 'evaluateExpression': r = L.evaluateExpression(a[0], a[1]); break;
     case 'withBlanks': r = L.withBlanks(a[0], a[1]); break;

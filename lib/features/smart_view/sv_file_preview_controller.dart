@@ -13,6 +13,7 @@ import 'package:connectum/data/repositories/repositories.dart';
 import '../../data/attachment_cache.dart';
 import '../../data/smart_view/preview/sv_preview_parsers.dart';
 import '../../data/smart_view/preview/sv_xlsx_parser.dart';
+import '../../data/device_save/device_save_service.dart';
 import '../../data/smart_view/sv_file.dart';
 
 enum SvFilePhase { idle, loading, ready, error }
@@ -297,6 +298,29 @@ class SvFilePreviewController extends GetxController {
       }
       return SvDownload.failed;
     }
+  }
+
+  /// The current file as "Save to device" takes it: the copy on the phone
+  /// when there is one (so it works offline), else fetched.
+  SaveSource get saveSource {
+    final l = current;
+    return SaveSource(
+      key: 'sv-${l.file.id}',
+      name: l.file.name,
+      mime: l.file.mime,
+      isImage: l.file.viewer == SvViewer.image,
+      local: () async {
+        final shown = l.local;
+        return shown != null && shown.existsSync()
+            ? shown
+            : repo.keptCopy(l.file);
+      },
+      download: (onProgress, cancel) async => (await repo.fetch(
+        l.file,
+        onProgress: onProgress,
+        cancel: cancel,
+      )).file,
+    );
   }
 
   Future<void> openWith() async {

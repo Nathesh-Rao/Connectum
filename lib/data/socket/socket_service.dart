@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:connectum/core/network/ws_actions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
@@ -15,6 +16,7 @@ import '../api/api_client.dart';
 import '../redact.dart';
 import '../session_store.dart';
 import 'connectivity_service.dart';
+import 'frame_capture.dart';
 import '../../core/log/safe.dart';
 import '../../core/log/api_log.dart';
 import '../../core/log/app_log.dart';
@@ -158,7 +160,7 @@ class SocketService extends GetxService with WidgetsBindingObserver {
   Future<void> stop() async {
     _wantConnected = false;
     _retryTimer?.cancel();
-    if (isOnline) _channel?.sink.add('/quit');
+    if (isOnline) _channel?.sink.add(WsCommands.quit);
     _drop(SocketState.offline);
   }
 
@@ -293,6 +295,7 @@ class SocketService extends GetxService with WidgetsBindingObserver {
     if (decoded is! Map) return;
     final event = decoded.cast<String, dynamic>();
     _log('<- ${Redact.event(event)}');
+    if (!kReleaseMode) FrameCapture.received(event);
     final type = event['type'];
     if (type == 'welcome') {
       _hasWelcome = true;
@@ -488,14 +491,17 @@ class SocketService extends GetxService with WidgetsBindingObserver {
     final channel = _channel;
     if (!isOnline || channel == null) return false;
     final words = line.split(' ');
-    _log('-> ${words.take(line.startsWith('/c ') ? 3 : 1).join(' ')}');
-    if (kDebugMode && line.startsWith('/react ')) {
+    _log(
+      '-> ${words.take(line.startsWith('${WsCommands.cid} ') ? 3 : 1).join(' ')}',
+    );
+    if (kDebugMode && line.startsWith('${WsCommands.react} ')) {
       final emoji = line.split(' ').last;
       debugPrint(
         'REACT frame: $line  codepoints=${emoji.runes.map((r) => 'U+${r.toRadixString(16).toUpperCase()}').join(' ')}',
       );
     }
     channel.sink.add(line);
+    if (!kReleaseMode) FrameCapture.sent(line);
     return true;
   }
 
@@ -508,7 +514,7 @@ class SocketService extends GetxService with WidgetsBindingObserver {
     final watch = Stopwatch()..start();
     return _call(
       id,
-      '/sd $action ${jsonEncode({...args, 'reqId': id})}',
+      '${WsCommands.sd} $action ${jsonEncode({...args, 'reqId': id})}',
       timeout,
       action: action,
       request: args,

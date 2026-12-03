@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
 import 'package:connectum/core/log/log.dart';
+import 'package:connectum/core/network/ws_actions.dart';
 import 'package:connectum/data/db/db.dart';
 import 'package:connectum/data/models/models.dart';
 import 'package:connectum/data/socket/socket.dart';
@@ -282,7 +283,7 @@ class E2eRepository extends GetxService with WidgetsBindingObserver {
     await keys();
     if (!_socket.isOnline) return false;
     try {
-      final data = await _call('e2e.status', statusArgs(_keys?.id));
+      final data = await _call(WsActions.e2eStatus, statusArgs(_keys?.id));
       mode.value = idText(data['mode']);
       maxDevices.value = intOf(data['maxDevices']);
       final all = _devices(data['devices']);
@@ -447,7 +448,7 @@ class E2eRepository extends GetxService with WidgetsBindingObserver {
   Future<void> refreshPending() async {
     if (!_socket.isOnline || !isLate.value) return;
     try {
-      final data = await _socket.sdCall('e2e.sync.pending', {});
+      final data = await _socket.sdCall(WsActions.e2eSyncPending, {});
       helpers.assignAll(_devices(data['helpers']));
       isHelpersKnown.value = true;
     } on SocketCallError catch (e) {
@@ -522,7 +523,7 @@ class E2eRepository extends GetxService with WidgetsBindingObserver {
     Completer<Map<String, dynamic>> done,
   ) async {
     try {
-      final data = await _call('e2e.devices', {'users': names});
+      final data = await _call(WsActions.e2eDevices, {'users': names});
       final listed = (data['users'] as Map?) ?? {};
       for (final name in names) {
         if (!identical(_lookups[name], done.future)) continue;
@@ -717,7 +718,9 @@ class E2eRepository extends GetxService with WidgetsBindingObserver {
   /// the server every time. It also refreshes the per-person directory, so a
   /// sender's signing key is found for reading. Throws [SocketCallError].
   Future<Map<String, List<E2eDevicePublic>>> groupDevices(String group) async {
-    final data = await _socket.sdCall('e2e.group_devices', {'group': group});
+    final data = await _socket.sdCall(WsActions.e2eGroupDevices, {
+      'group': group,
+    });
     final members = (data['members'] as Map?) ?? {};
     final out = {
       for (final e in members.entries)
@@ -856,7 +859,7 @@ class E2eRepository extends GetxService with WidgetsBindingObserver {
     }
     await _writeState('pending');
     try {
-      await _socket.sdCall('e2e.register', {
+      await _socket.sdCall(WsActions.e2eRegister, {
         'id': fresh.id,
         'ecdh': fresh.ecdhPub,
         'sign': fresh.signPub,
@@ -966,7 +969,7 @@ class E2eRepository extends GetxService with WidgetsBindingObserver {
       return isOk;
     }
     try {
-      await _socket.sdCall('e2e.remove', {'id': id});
+      await _socket.sdCall(WsActions.e2eRemove, {'id': id});
     } on SocketCallError catch (e) {
       if (e.code != 'not_found') {
         lastError.value = 'e2e.remove: ${e.code}';
@@ -1014,7 +1017,7 @@ class E2eRepository extends GetxService with WidgetsBindingObserver {
     }
     try {
       final clean = label.replaceAll(RegExp(r'[\u0000-\u001f]'), '').trim();
-      await _socket.sdCall('e2e.register', {
+      await _socket.sdCall(WsActions.e2eRegister, {
         'id': keys.id,
         'ecdh': keys.ecdhPub,
         'sign': keys.signPub,
@@ -1052,7 +1055,7 @@ class E2eRepository extends GetxService with WidgetsBindingObserver {
     if (org == null || user == null || keys == null) return false;
     try {
       if (isRegistered || !isStatusKnown.value) {
-        await _socket.sdCall('e2e.remove', {'id': keys.id});
+        await _socket.sdCall(WsActions.e2eRemove, {'id': keys.id});
       }
     } on SocketCallError catch (e) {
       if (e.code != 'not_found') {

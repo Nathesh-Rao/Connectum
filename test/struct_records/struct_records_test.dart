@@ -34,6 +34,8 @@ Map<String, dynamic> _sub(
   'byName': by == 'alex' ? 'Alex Morgan' : 'Maya Iyer',
   'ts': ts == 0 ? 1000000 - id : ts,
   'status': ?status,
+  // What `submissions.list` says with details: mine and not locked.
+  'canEdit': by.toLowerCase() == 'alex' && status != 'pending',
   'values': values ?? {'kind': 'Casual $id', 'days': id, 'secret': 'S-$id'},
 };
 
@@ -188,6 +190,7 @@ void main() {
         'tstruct': 'leave',
         'recordsOnly': true,
         'limit': 50,
+        'withDetails': true,
       });
       expect(rig.asked[1].containsKey('recordsOnly'), isFalse);
       expect(c.total.value, 2);
@@ -238,10 +241,10 @@ void main() {
       expect(can(1), isTrue);
       expect(can(2), isFalse, reason: "someone else's record");
       expect(can(3), isFalse, reason: 'waiting for approval');
-      expect(can(4), isTrue, reason: 'declined is not pending');
+      expect(can(4), isFalse, reason: 'a declined record is never edited');
       expect(find.bySemanticsLabel('Edit record 1'), findsOneWidget);
       expect(find.bySemanticsLabel('Delete record 1'), findsOneWidget);
-      expect(find.bySemanticsLabel('Edit record 4'), findsOneWidget);
+      expect(find.bySemanticsLabel('Edit record 4'), findsNothing);
       expect(find.bySemanticsLabel('Edit record 2'), findsNothing);
       expect(find.bySemanticsLabel('Delete record 2'), findsNothing);
       expect(find.bySemanticsLabel('Edit record 3'), findsNothing);

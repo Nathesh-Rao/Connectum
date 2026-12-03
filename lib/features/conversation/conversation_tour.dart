@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../core/selection/selection_rules.dart';
+import '../../data/device_save/device_save_texts.dart';
 import 'package:connectum/core/theme/theme.dart';
 import 'package:connectum/core/tour/tour.dart';
 import 'package:connectum/core/widgets/widgets.dart';
@@ -235,6 +236,7 @@ class ConversationTour {
     SelectionAction.delete => 'Delete',
     SelectionAction.forward => 'Forward',
     SelectionAction.copy => 'Copy',
+    SelectionAction.save => DeviceSaveTexts.save,
     SelectionAction.formMenu => 'Form actions',
     SelectionAction.star => 'Save',
     SelectionAction.pin => 'Pin',

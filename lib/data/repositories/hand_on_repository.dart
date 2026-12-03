@@ -8,6 +8,7 @@ import '../e2e/e2e_models.dart';
 import '../e2e/hand_on.dart';
 import '../e2e/hand_on_job.dart';
 import 'package:connectum/core/log/log.dart';
+import 'package:connectum/core/network/ws_actions.dart';
 import 'package:connectum/data/models/models.dart';
 import 'package:connectum/data/socket/socket.dart';
 import '../session_store.dart';
@@ -241,7 +242,7 @@ class HandOnRepository extends GetxService with WidgetsBindingObserver {
   /// `waiting` from `e2e.sync.pending`, or null when it cannot be read.
   Future<List<E2eDevicePublic>?> _waiting() async {
     try {
-      final data = await _call('e2e.sync.pending', {});
+      final data = await _call(WsActions.e2eSyncPending, {});
       return [
         for (final d in (data['waiting'] as List? ?? []).whereType<Map>())
           E2eDevicePublic(
@@ -263,10 +264,10 @@ class HandOnRepository extends GetxService with WidgetsBindingObserver {
   Future<bool> _hasHistoryToGive(String targetId, String deviceId) async {
     Object? cursor;
     for (var i = 0; i < HandOnLimits.probePages; i++) {
-      await _pace('e2e.sync.page');
+      await _pace(WsActions.e2eSyncPage);
       final Map<String, dynamic> page;
       try {
-        page = await _call('e2e.sync.page', {'cursor': ?cursor});
+        page = await _call(WsActions.e2eSyncPage, {'cursor': ?cursor});
       } on SocketCallError {
         return false;
       }
@@ -313,7 +314,7 @@ class HandOnRepository extends GetxService with WidgetsBindingObserver {
     final status = _e2e.myDevices.where((d) => d.id == id).firstOrNull;
     if (status == null) throw HandOnFailure.fromCode('not_found');
     if (!status.isLate) throw HandOnFailure.fromCode('not_waiting');
-    await _pace('e2e.devices');
+    await _pace(WsActions.e2eDevices);
     final Map<String, List<E2eDevicePublic>> lookup;
     try {
       lookup = await _e2e.devicesOf([me], isForced: true);
@@ -415,8 +416,8 @@ class HandOnRepository extends GetxService with WidgetsBindingObserver {
   /// Its errors are ignored.
   Future<void> _approved(String id) async {
     try {
-      await _pace('e2e.sync.approved');
-      await _call('e2e.sync.approved', {'device': id});
+      await _pace(WsActions.e2eSyncApproved);
+      await _call(WsActions.e2eSyncApproved, {'device': id});
     } on SocketCallError {
       // optional
     }

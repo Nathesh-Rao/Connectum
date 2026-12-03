@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:dio/dio.dart';
@@ -72,13 +73,25 @@ class CachedAvatarImage extends ImageProvider<CachedAvatarImage> {
       url: url,
       type: 'image/png',
     );
-    final file =
-        await store.cached(tag) ??
-        await store.fetch(tag, onProgress: (_) {}, cancel: CancelToken());
+    final file = await store.cached(tag) ?? await _download(tag);
     final bytes = await file.readAsBytes();
     return decode(await ui.ImmutableBuffer.fromUint8List(bytes));
   }
 
+  static final _downloads = <String, Future<File>>{};
+
+  /// One download per picture: a new one is asked for by the chat list, the
+  /// header and the bubbles at once, and two downloads of one file would
+  /// spoil each other's, leaving one of them on the initials.
+  Future<File> _download(AttachmentTag tag) => _downloads[url] ??= store
+      .fetch(tag, onProgress: (_) {}, cancel: CancelToken())
+      .whenComplete(() {
+        _downloads.remove(url);
+      });
+
+  /// The address is the picture's version: the server names every upload at
+  /// random, so a changed picture is a new key here, in Flutter's image cache
+  /// and on disk.
   @override
   bool operator ==(Object other) =>
       other is CachedAvatarImage && other.url == url;

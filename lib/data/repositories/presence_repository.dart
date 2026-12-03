@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
 import 'package:connectum/core/log/log.dart';
+import 'package:connectum/core/network/ws_actions.dart';
 import 'package:connectum/data/models/models.dart';
 import 'package:connectum/data/socket/socket.dart';
 
@@ -44,7 +45,7 @@ class PresenceRepository extends GetxService with WidgetsBindingObserver {
   }
 
   Future<void> refresh() async {
-    if (_socket.isOnline) await _socket.sendCommand('/list');
+    if (_socket.isOnline) await _socket.sendCommand(WsCommands.list);
   }
 
   /// Reads the Rx values it depends on, so call it inside an Obx.

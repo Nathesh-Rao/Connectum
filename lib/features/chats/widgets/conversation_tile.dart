@@ -178,6 +178,7 @@ class _Avatar extends StatelessWidget {
         c,
         presence: controller.presenceFor(c),
         mood: controller.moodFor(c),
+        learned: controller.avatars.urlOf(c.peer),
       ),
     );
   }

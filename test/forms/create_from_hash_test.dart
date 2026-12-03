@@ -30,6 +30,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
 import '../support/fake_socket.dart';
+import '../support/form_harness.dart' show idleLoader;
 
 /// A form_definitions table in memory: the smallest stand-in for sqflite
 /// that `openStructure` and `reload` touch. Everything else answers empty.
@@ -128,6 +129,7 @@ FormCardData _card({
   status: status,
   canResubmit: canResubmit,
   forwardedBy: forwardedBy,
+  isServerEditable: true,
 );
 
 void main() {
@@ -301,6 +303,7 @@ void main() {
       launch: launch,
       submissions: repo,
       options: _Options(),
+      loader: idleLoader(),
       store: store,
       connectivity: FakeConnectivity(),
       logic: _Logic(),
@@ -414,18 +417,24 @@ void main() {
     });
 
     test(
-      'submission_locked is told in plain words and the row stays',
+      "submission_locked is told in the server's words and the row stays",
       () async {
         socket.answers['submissions.delete'] = const SocketCallError(
           'submission_locked',
-          'raw server text',
+          'Locked, said the server.',
         );
         final problem = await repo.deleteSubmission('12');
-        expect(problem, contains("can't be deleted"));
-        expect(problem, isNot(contains('raw server text')));
+        expect(problem, 'Locked, said the server.');
         expect(repo.submissions, hasLength(1));
       },
     );
+
+    test('submission_locked with no words is told in plain words', () async {
+      socket.answers['submissions.delete'] = const SocketCallError(
+        'submission_locked',
+      );
+      expect(await repo.deleteSubmission('12'), contains("can't be deleted"));
+    });
 
     test('forbidden is told in plain words', () async {
       socket.answers['submissions.delete'] = const SocketCallError('forbidden');
@@ -473,6 +482,7 @@ void main() {
         launch: FormLaunch(name: 'help_ticket', scope: 'user', caption: 'T'),
         submissions: repo,
         options: _Options(),
+        loader: idleLoader(),
         store: store,
         connectivity: FakeConnectivity(),
         logic: _Logic(),

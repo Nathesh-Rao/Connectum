@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 
+import 'package:connectum/core/log/log.dart';
 import 'package:connectum/core/theme/theme.dart';
 import 'package:connectum/core/widgets/widgets.dart';
 import 'package:connectum/data/models/models.dart';
+import 'package:connectum/features/forms/forms.dart';
 import 'package:connectum/features/tickets/tickets.dart';
 import '../../submission_detail/submission_detail_view.dart'
     show confirmDeleteSubmission;
 import '../conversation_controller.dart';
 
 /// The menu of a form message, opened from "Form actions" in the selection
-/// bar: retry or edit for one that failed, and the web's card menu (see
-/// [CardMenu]) for one that reached the server. It is the record flow, not
+/// bar: review or discard for one an older version left unsent, and the web's
+/// card menu (see [CardMenu]) for one that reached the server. It is the record flow, not
 /// the message menu the selection bar replaced.
 class FormMessageSheet extends StatelessWidget {
   const FormMessageSheet({
@@ -39,55 +41,45 @@ class FormMessageSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = controller;
     final m = message;
-    final isSettled = !m.isLocalTemp && m.status != MessageStatus.failed;
-    final isFailedForm = m.status == MessageStatus.failed;
+    final isSettled = !m.isLocalTemp;
+    final isLegacy = c.isLegacyForm(m);
     final settledCard = isSettled ? c.formCardOf(m) : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (isFailedForm) ...[
-          if (c.isNotPostedFailure(m))
-            AppListRow(
-              title: 'Save without posting',
-              minHeight: AppSpacing.settingRowHeight,
-              leading: const Icon(
-                Icons.save_outlined,
-                size: 20,
-                color: AppColors.muted,
-              ),
-              onTap: () {
-                Navigator.of(context).pop();
-                c.saveWithoutPosting(m);
-              },
-            )
-          else if (c.isInvalidFailure(m))
-            AppListRow(
-              title: 'Edit and resend',
-              minHeight: AppSpacing.settingRowHeight,
-              leading: const Icon(
-                Icons.edit_outlined,
-                size: 20,
-                color: AppColors.muted,
-              ),
-              onTap: () {
-                Navigator.of(context).pop();
-                c.editAndResend(m);
-              },
-            )
-          else
-            AppListRow(
-              title: 'Retry',
-              minHeight: AppSpacing.settingRowHeight,
-              leading: const Icon(
-                Icons.refresh,
-                size: 20,
-                color: AppColors.muted,
-              ),
-              onTap: () {
-                Navigator.of(context).pop();
-                c.retryForm(m);
-              },
+        if (isLegacy) ...[
+          AppListRow(
+            title: 'Review',
+            minHeight: AppSpacing.settingRowHeight,
+            leading: const Icon(
+              Icons.edit_outlined,
+              size: 20,
+              color: AppColors.muted,
             ),
+            onTap: () {
+              Navigator.of(context).pop();
+              fireAndLog('form_message_sheet', () => c.reviewForm(m));
+            },
+          ),
+          AppListRow(
+            title: 'Discard',
+            minHeight: AppSpacing.settingRowHeight,
+            titleStyle: AppText.rowTitle.copyWith(color: AppColors.error),
+            leading: const Icon(
+              Icons.delete_outline,
+              size: 20,
+              color: AppColors.error,
+            ),
+            onTap: () {
+              final root = Navigator.of(context, rootNavigator: true).context;
+              Navigator.of(context).pop();
+              fireAndLog('form_message_sheet', () async {
+                if (await LegacyFormActions.confirmDiscard(root)) {
+                  await c.discardForm(m);
+                }
+              });
+            },
+          ),
         ],
         if (settledCard != null) _cardMenu(context, settledCard),
       ],

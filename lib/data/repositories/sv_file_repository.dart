@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'package:connectum/core/log/log.dart';
 import '../attachment_cache.dart';
+import '../device_save/device_save_service.dart';
 import '../session_store.dart';
 import '../smart_view/sv_file.dart';
 import 'share_repository.dart';
@@ -147,6 +148,7 @@ class SvFileRepository {
     Future<Directory> Function()? tempDir,
     SvFileSaver? saver,
     this.connectumShare,
+    this.deviceSave,
   }) : _token = token,
        _origin = origin.replaceAll(RegExp(r'/+$'), ''),
        _tempDir = tempDir ?? _defaultTemp,
@@ -170,6 +172,9 @@ class SvFileRepository {
   /// "Share to Connectum"; null where sharing is not set up (the button is
   /// then not shown).
   final ShareRepository? connectumShare;
+
+  /// "Save to device"; null where it is not set up.
+  final DeviceSaveService? deviceSave;
   final int cacheLimit;
   final int cacheFiles;
   final AttachmentCache cache;
@@ -228,6 +233,9 @@ class SvFileRepository {
       return null;
     }
   }
+
+  /// The kept copy of [file] without asking the server, or null.
+  Future<File?> keptCopy(SvFile file) async => (await _held(file.id))?.file;
 
   /// The file on the device. Always asks the server first (with
   /// `If-None-Match` when a copy is kept); two reads of the same file at once

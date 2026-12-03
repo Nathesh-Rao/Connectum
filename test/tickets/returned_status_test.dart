@@ -1,3 +1,4 @@
+import 'package:connectum/data/repositories/form_submitter.dart';
 import 'package:connectum/data/db/app_database.dart';
 import 'package:connectum/data/models/approval.dart';
 import 'package:connectum/data/models/form_card.dart';
@@ -411,19 +412,19 @@ void main() {
     );
 
     test('the refusals of a resend and an edit are told in words', () {
+      for (final code in ['not_resubmittable', 'submission_locked']) {
+        expect(
+          FormSubmitter.wordsOf(SocketCallError(code, 'As said.')),
+          'As said.',
+        );
+      }
       expect(
-        SubmissionRepository.plainReason(
-          const SocketCallError('not_resubmittable', 'raw'),
-          isEdit: true,
-        ),
+        FormSubmitter.wordsOf(const SocketCallError('not_resubmittable')),
         contains('decline is final'),
       );
       expect(
-        SubmissionRepository.plainReason(
-          const SocketCallError('submission_locked', 'raw'),
-          isEdit: true,
-        ),
-        contains('declined'),
+        FormSubmitter.wordsOf(const SocketCallError('submission_locked')),
+        contains('approved'),
       );
     });
   });

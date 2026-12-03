@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:connectum/core/network/ws_actions.dart';
 import 'package:flutter/services.dart';
 
 import 'package:connectum/data/models/models.dart';
@@ -98,7 +99,7 @@ class SampleForms {
   /// The definition as the server returned it (`tstruct`).
   Future<Map<String, dynamic>> definition(FormOption o) async {
     final data = await _socket.sdCall(
-      o.targetScope == 'user' ? 'tstruct.user.get' : 'tstruct.get',
+      o.targetScope == 'user' ? WsActions.tstructUserGet : WsActions.tstructGet,
       {'name': o.target},
     );
     return (data['tstruct'] as Map).cast<String, dynamic>();

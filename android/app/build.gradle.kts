@@ -15,6 +15,20 @@ if (keyPropertiesFile.exists()) {
     keyPropertiesFile.inputStream().use { keyProperties.load(it) }
 }
 
+// The Google Maps key, never in git: android/local.properties, a Gradle
+// property or the environment, as MAPS_API_KEY. Without one the app builds and
+// says the map is unavailable.
+val localProperties = Properties()
+val localPropertiesFile = rootProject.file("local.properties")
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.inputStream().use { localProperties.load(it) }
+}
+val mapsApiKey: String =
+    localProperties.getProperty("MAPS_API_KEY")
+        ?: providers.gradleProperty("MAPS_API_KEY").orNull
+        ?: System.getenv("MAPS_API_KEY")
+        ?: ""
+
 android {
     namespace = "com.agile.connectum"
     compileSdk = flutter.compileSdkVersion
@@ -39,6 +53,7 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey.trim()
     }
 
     signingConfigs {

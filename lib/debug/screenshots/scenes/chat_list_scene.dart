@@ -7,7 +7,7 @@ import '../data/studio_chats.dart';
 import '../studio_scope_binding.dart';
 import '../widgets/studio_home.dart';
 
-/// The real chat list with the end actions of the record conversation open.
+/// The real chat list with the actions of the record conversation open.
 class ChatListScene extends StatelessWidget {
   const ChatListScene({super.key});
 
@@ -16,7 +16,7 @@ class ChatListScene extends StatelessWidget {
     create: () => StudioChatsRig.create().controller,
     afterPut: (c) => WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!c.isClosed) {
-        c.swipe.open('group:rec-purchase-1042', isStart: false);
+        c.swipe.open('group:rec-purchase-1042');
       }
     }),
     builder: (context, _) =>

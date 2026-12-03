@@ -3,6 +3,8 @@ import 'package:connectum/core/utils/utils.dart';
 import 'package:connectum/core/widgets/widgets.dart';
 import 'package:connectum/data/models/models.dart';
 import 'package:connectum/data/socket/socket.dart';
+import 'package:connectum/features/forms/forms.dart';
+import 'package:connectum/core/log/log.dart';
 import 'package:connectum/features/tickets/tickets.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -89,6 +91,7 @@ class ConversationView extends GetView<ConversationController> {
                         conv,
                         presence: c.presenceDot,
                         mood: c.mood,
+                        learned: c.isDirect ? c.pictureOf(c.target) : null,
                       ),
                       isEncrypted: c.isLocked.value || c.isBlocked.value,
                       onInfoTap: () => Get.toNamed(
@@ -402,8 +405,25 @@ Widget _message(
                 ? c.formProblemOf(m)
                 : null,
             isHighlighted: c.highlighted.contains(m.msgId),
-            stripLabel: c.recordMarkerOf(card),
-            actions: c.recordIdOf(card) != null
+            stripLabel: c.isLegacyForm(m) ? 'Not sent' : c.recordMarkerOf(card),
+            actions: c.isLegacyForm(m)
+                ? Builder(
+                    builder: (context) => LegacyFormActions(
+                      onReview: () => fireAndLog(
+                        'conversation_view',
+                        () => c.reviewForm(m),
+                      ),
+                      onDiscard: () => fireAndLog(
+                        'conversation_view',
+                        () async {
+                          if (await LegacyFormActions.confirmDiscard(context)) {
+                            await c.discardForm(m);
+                          }
+                        },
+                      ),
+                    ),
+                  )
+                : c.recordIdOf(card) != null
                 ? RecordCardActions(
                     recordId: c.recordIdOf(card)!,
                     tickets: c.tickets,

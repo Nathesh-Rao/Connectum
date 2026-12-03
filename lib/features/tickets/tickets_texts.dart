@@ -136,6 +136,12 @@ class TicketsTexts {
   static const unknownState = '—';
   static const unknownStateSemantics = 'Status loading';
   static const reopenHint = 'Reopening sets completion to 99%';
+
+  /// A file a history line names by its stored id only.
+  static const fileUnnamed = 'File (name not available)';
+  static const noFile = 'No file';
+  static String closedByPercentHint(String status) =>
+      'Set to $status because completion is 100%';
   static const closingWarning =
       'Closing this ticket sets completion to 100%. After it is closed, only an administrator can change it.';
 

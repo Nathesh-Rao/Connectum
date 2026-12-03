@@ -4,6 +4,7 @@ import 'package:connectum/core/theme/theme.dart';
 import 'package:connectum/core/utils/utils.dart';
 import 'package:connectum/core/widgets/widgets.dart';
 import 'package:connectum/data/models/models.dart';
+import '../../../data/smart_view/sv_file.dart';
 import '../models/ticket_text.dart';
 import '../tickets_texts.dart';
 import 'history_parts.dart';
@@ -18,6 +19,7 @@ class HistoryFeed {
     required this.ticket,
     this.first,
     this.pictureOf,
+    this.knownFiles = const {},
     List<RecordEvent>? events,
     DateTime? now,
   }) : now = now ?? DateTime.now(),
@@ -34,6 +36,55 @@ class HistoryFeed {
   final RecordHistory history;
   final String Function(String user) nameOf;
   final Ticket ticket;
+
+  /// File names by id from the record itself and its card, for the ids the
+  /// history reply names no file for.
+  final Map<String, String> knownFiles;
+
+  /// A file's name, never its stored id.
+  String fileName(String id) {
+    final said = history.files[id]?.name;
+    if (said != null && said != id) return said;
+    final known = ticket.files[id]?.name ?? knownFiles[id] ?? '';
+    return known.isEmpty ? TicketsTexts.fileUnnamed : known;
+  }
+
+  /// A change as it reads. A file field's change carries its stored ids
+  /// ("id, id", cut with an ellipsis when long): those read as the names.
+  (String, String, String) changeOf(RecordChange c) {
+    final from = _fileIds(c.from);
+    final to = _fileIds(c.to);
+    final isFile =
+        (from != null || to != null) &&
+        (from != null || c.from.isEmpty) &&
+        (to != null || c.to.isEmpty);
+    String named(String raw, List<String>? ids) => ids == null
+        ? (isFile ? TicketsTexts.noFile : raw)
+        : [
+            for (final id in ids) fileName(id),
+            if (raw.endsWith(_cut)) _cut,
+          ].join(', ');
+    return (
+      history.fields[c.field] ?? c.field,
+      named(c.from, from),
+      named(c.to, to),
+    );
+  }
+
+  static const _cut = '\u2026';
+
+  static List<String>? _fileIds(String value) {
+    final isCut = value.endsWith(_cut);
+    final parts = [
+      for (final p in value.replaceAll(_cut, '').split(','))
+        if (p.trim().isNotEmpty) p.trim(),
+    ];
+    // The last id of a cut list may be only a piece of one.
+    if (isCut && parts.length > 1 && !SvFile.isFileId(parts.last)) {
+      parts.removeLast();
+    }
+    return parts.isNotEmpty && parts.every(SvFile.isFileId) ? parts : null;
+  }
 
   /// The status a record starts at, for the tone of a status pill.
   final String? first;
@@ -59,6 +110,8 @@ class HistoryKind {
 
   final IconData? icon;
   final AppTone tone;
+
+  static const done = HistoryKind(AppDoneMark.icon, AppDoneMark.tone);
 
   static HistoryKind of(String op) => switch (op) {
     'created' => const HistoryKind(Icons.add, AppTones.primary),
@@ -130,7 +183,16 @@ class TicketHistoryItem extends StatelessWidget {
     final e = feed.events[index];
     final isNewest = index == 0;
     final isLast = index == feed.events.length - 1;
-    final kind = HistoryKind.of(e.op);
+    final isDone =
+        (e.toStatus.isNotEmpty || e.completion.isNotEmpty) &&
+        RecordCompletionRule.isDone(
+          status: e.toStatus,
+          completion: int.tryParse(e.completion),
+          isFinal: e.isFinal,
+        );
+    final kind = isDone && (e.op == 'status' || e.op == 'sent')
+        ? HistoryKind.done
+        : HistoryKind.of(e.op);
     final who = feed.who;
 
     final to = [for (final u in e.to) who(u)];
@@ -146,13 +208,8 @@ class TicketHistoryItem extends StatelessWidget {
     final hasPeople = to.isNotEmpty && (e.op == 'sent' || e.op == 'reassigned');
     final percent = int.tryParse(e.completion);
     final before = feed.previousCompletion(e);
-    final fileNames = [
-      for (final id in e.files) feed.history.files[id]?.name ?? id,
-    ];
-    final changes = [
-      for (final c in e.changes)
-        (feed.history.fields[c.field] ?? c.field, c.from, c.to),
-    ];
+    final fileNames = [for (final id in e.files) feed.fileName(id)];
+    final changes = [for (final c in e.changes) feed.changeOf(c)];
     final ago = TicketText.ago(e.ts, feed.now);
     final exact = e.ts <= 0
         ? ''
@@ -237,6 +294,7 @@ class TicketHistoryItem extends StatelessWidget {
                         first: feed.first,
                       ),
                       isFinal: e.isFinal,
+                      isDone: isDone,
                     ),
                 ],
               ),
@@ -321,6 +379,7 @@ class TicketHistoryItem extends StatelessWidget {
         percent: percent,
         who: who,
         to: to,
+        changes: changes,
       ),
       child: _FadeIn(isFresh: isFresh, child: item),
     );
@@ -335,6 +394,7 @@ class TicketHistoryItem extends StatelessWidget {
     required int? percent,
     required String Function(String) who,
     required List<String> to,
+    List<(String, String, String)>? changes,
   }) {
     final spoken = ago
         .replaceFirst(' h ago', ' hours ago')
@@ -351,7 +411,9 @@ class TicketHistoryItem extends StatelessWidget {
       if (e.hours.isNotEmpty) 'hours ${e.hours}',
       if (e.reason.isNotEmpty) '${TicketsTexts.reasonLabel} ${e.reason}',
       if (e.remarks.isNotEmpty) 'remark ${e.remarks}',
-      for (final c in e.changes) '${c.field} ${c.from} to ${c.to}',
+      for (final (field, from, to)
+          in changes ?? [for (final c in e.changes) (c.field, c.from, c.to)])
+        '$field $from to $to',
     ].join(', ');
   }
 }

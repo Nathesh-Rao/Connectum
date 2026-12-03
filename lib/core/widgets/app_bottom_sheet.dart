@@ -53,6 +53,37 @@ class AppBottomSheet {
     );
   }
 
+  /// A sheet over the whole screen below the status bar, for a map: a drag
+  /// moves what is in it and never closes it.
+  static Future<T?> showFull<T>(
+    BuildContext context, {
+    required Widget child,
+    VoidCallback? onDispose,
+  }) {
+    return showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      enableDrag: false,
+      backgroundColor: AppColors.white,
+      barrierColor: AppColors.sheetBackdrop,
+      elevation: 0,
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheetTop),
+      clipBehavior: Clip.antiAlias,
+      constraints: const BoxConstraints(maxWidth: AppSpacing.contentMaxWidth),
+      sheetAnimationStyle: AnimationStyle(
+        duration: AppDurations.slow,
+        reverseDuration: AppDurations.base,
+        curve: AppCurves.sheet,
+        reverseCurve: AppCurves.out,
+      ),
+      builder: (context) => _SheetLifetime(
+        onDispose: onDispose,
+        child: SizedBox.expand(child: child),
+      ),
+    );
+  }
+
   /// A sheet that wraps its content up to [maxHeightFraction] of the screen:
   /// handle, then [child], which lays itself out in a bounded column (a
   /// scrolling middle, a pinned bar). The keyboard lifts the whole sheet.
@@ -60,6 +91,8 @@ class AppBottomSheet {
     BuildContext context, {
     required Widget child,
     double maxHeightFraction = 0.85,
+    double radius = AppRadius.sheet,
+    double handleWidth = AppSpacing.handleWidth,
   }) {
     return showModalBottomSheet<T>(
       context: context,
@@ -68,7 +101,9 @@ class AppBottomSheet {
       backgroundColor: AppColors.white,
       barrierColor: AppColors.sheetBackdrop,
       elevation: 0,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheetTop),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(radius)),
+      ),
       clipBehavior: Clip.antiAlias,
       constraints: BoxConstraints(
         maxWidth: AppSpacing.contentMaxWidth,
@@ -88,17 +123,7 @@ class AppBottomSheet {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SizedBox(height: AppSpacing.sheetPaddingTop),
-            Center(
-              child: Container(
-                width: AppSpacing.handleWidth,
-                height: AppSpacing.handleHeight,
-                decoration: const BoxDecoration(
-                  color: AppColors.sheetHandle,
-                  borderRadius: BorderRadius.all(Radius.circular(4)),
-                ),
-              ),
-            ),
+            AppSheetHandle(width: handleWidth),
             Flexible(child: child),
           ],
         ),
@@ -144,6 +169,28 @@ class AppBottomSheet {
       ),
     );
   }
+}
+
+/// The drag handle at the top of a pinned sheet, with the space over it.
+class AppSheetHandle extends StatelessWidget {
+  const AppSheetHandle({super.key, this.width = AppSpacing.handleWidth});
+
+  final double width;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: AppSpacing.sheetPaddingTop),
+    child: Center(
+      child: Container(
+        width: width,
+        height: AppSpacing.handleHeight,
+        decoration: const BoxDecoration(
+          color: AppColors.sheetHandle,
+          borderRadius: AppRadius.pillAll,
+        ),
+      ),
+    ),
+  );
 }
 
 /// Runs [onDispose] when the sheet's widgets are removed, after the closing

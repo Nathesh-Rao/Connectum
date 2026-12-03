@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import 'package:connectum/core/log/log.dart';
 import 'package:connectum/core/theme/theme.dart';
 import 'package:connectum/core/widgets/widgets.dart';
 import 'package:connectum/data/models/models.dart';
@@ -46,24 +49,42 @@ class FormView extends GetView<FormController> {
             ),
             child: ClipRRect(
               borderRadius: AppRadius.sheetTop,
-              child: Column(
-                children: [
-                  _Header(launch: launch, onClose: () => _close(context, c)),
-                  if (c.isEncryptedChat) const _EncryptionNote(),
-                  Obx(() {
-                    final text = c.banner.value;
-                    return AnimatedSize(
-                      duration: AppDurations.fast,
-                      curve: AppCurves.out,
-                      alignment: Alignment.topCenter,
-                      child: text == null
-                          ? const SizedBox(width: double.infinity)
-                          : _Banner(text: text),
-                    );
-                  }),
-                  Expanded(child: _Body(controller: c)),
-                  _Footer(launch: launch, controller: c),
-                ],
+              child: LayoutBuilder(
+                builder: (context, box) => Column(
+                  children: [
+                    _Header(launch: launch, onClose: () => _close(context, c)),
+                    if (c.isEncryptedChat) const _EncryptionNote(),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: math.min(
+                          AppSpacing.formBannerMaxHeight,
+                          box.maxHeight / 3,
+                        ),
+                      ),
+                      child: Obx(() {
+                        final text = c.banner.value;
+                        return AnimatedSize(
+                          duration: AppDurations.fast,
+                          curve: AppCurves.out,
+                          alignment: Alignment.topCenter,
+                          child: text == null
+                              ? const SizedBox(width: double.infinity)
+                              : _Banner(text: text, controller: c),
+                        );
+                      }),
+                    ),
+                    // Nothing in the form can be changed while a save is out.
+                    Expanded(
+                      child: Obx(
+                        () => AbsorbPointer(
+                          absorbing: c.isSubmitting.value,
+                          child: _Body(controller: c),
+                        ),
+                      ),
+                    ),
+                    _Footer(launch: launch, controller: c),
+                  ],
+                ),
               ),
             ),
           ),
@@ -72,9 +93,13 @@ class FormView extends GetView<FormController> {
     );
   }
 
-  /// Closing with edits asks first; while a save is being written it waits.
+  /// Closing with edits asks first; while a save is out it waits, and says
+  /// so.
   Future<void> _close(BuildContext context, FormController c) async {
-    if (c.isSubmitting.value) return;
+    if (c.isSubmitting.value) {
+      AppNotices.info(FormController.submittingHint);
+      return;
+    }
     FocusManager.instance.primaryFocus?.unfocus();
     if (!c.isDirty) {
       Get.back<bool>(result: false);
@@ -83,11 +108,20 @@ class FormView extends GetView<FormController> {
     await AppBottomSheet.show<void>(
       context,
       title: 'Discard changes?',
-      child: _ConfirmDiscard(
-        onDiscard: () {
-          Navigator.of(context).pop();
-          Get.back<bool>(result: false);
-        },
+      child: Builder(
+        builder: (sheet) => _ConfirmDiscard(
+          onKeep: !c.canKeepAnswers
+              ? null
+              : () async {
+                  Navigator.of(sheet).pop();
+                  if (await c.keep()) Get.back<bool>(result: false);
+                },
+          onDiscard: () {
+            fireAndLog('form_view', c.discard);
+            Navigator.of(sheet).pop();
+            Get.back<bool>(result: false);
+          },
+        ),
       ),
     );
   }
@@ -154,32 +188,106 @@ class _EncryptionNote extends StatelessWidget {
   );
 }
 
+/// What stopped the save: a headline, the refused fields (a tap shows one) and
+/// what can be done about it.
 class _Banner extends StatelessWidget {
-  const _Banner({required this.text});
+  const _Banner({required this.text, required this.controller});
+
+  static const listed = 5;
 
   final String text;
+  final FormController controller;
 
   @override
   Widget build(BuildContext context) => Container(
+    width: double.infinity,
     margin: const EdgeInsets.fromLTRB(
       AppSpacing.sheetPaddingX,
       0,
       AppSpacing.sheetPaddingX,
       AppSpacing.xs,
     ),
-    padding: const EdgeInsets.all(AppSpacing.sm),
     decoration: BoxDecoration(
       color: AppColors.primarySoft,
       borderRadius: AppRadius.controlAll,
       border: Border.all(color: AppColors.primaryTintStrong),
     ),
-    child: Row(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.error_outline, size: 16, color: AppColors.error),
+          const SizedBox(width: AppSpacing.xs),
+          Expanded(child: Obx(_content)),
+        ],
+      ),
+    ),
+  );
+
+  Widget _content() {
+    final c = controller;
+    final problems = c.problems.toList();
+    final more = problems.length - listed;
+    final isBusy = c.isSubmitting.value;
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.error_outline, size: 16, color: AppColors.error),
-        const SizedBox(width: AppSpacing.xs),
-        Expanded(child: Text(text, style: AppText.readable)),
+        Text(text, style: AppText.readable),
+        for (final p in problems.take(listed))
+          _ProblemLine(
+            problem: p,
+            onTap: p.target == null ? null : () => c.scrollTo(p.target),
+          ),
+        if (more > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.xxs),
+            child: Text('and $more more', style: AppText.caption),
+          ),
+        if (c.canRetry.value || c.canSaveUnposted.value)
+          Wrap(
+            spacing: AppSpacing.sm,
+            children: [
+              if (c.canRetry.value)
+                AppButton.text(
+                  label: 'Retry',
+                  tone: AppTextButtonTone.accent,
+                  onPressed: isBusy ? null : c.done,
+                ),
+              if (c.canSaveUnposted.value)
+                AppButton.text(
+                  label: 'Save without posting',
+                  tone: AppTextButtonTone.accent,
+                  onPressed: isBusy ? null : c.saveWithoutPosting,
+                ),
+            ],
+          ),
       ],
+    );
+  }
+}
+
+class _ProblemLine extends StatelessWidget {
+  const _ProblemLine({required this.problem, required this.onTap});
+
+  final FormProblem problem;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: onTap != null,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.xs),
+        child: Text(
+          problem.text,
+          style: onTap == null
+              ? AppText.readable
+              : AppText.readable.copyWith(color: AppColors.primary),
+        ),
+      ),
     ),
   );
 }
@@ -220,7 +328,8 @@ class _Fields extends StatelessWidget {
 
   Widget _list(FormController c, FormDefinition def, List<String> sections) {
     {
-      return ListView(
+      // Every field is built, so a refused one far down can be scrolled to.
+      return SingleChildScrollView(
         controller: c.scroll,
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.fromLTRB(
@@ -229,28 +338,33 @@ class _Fields extends StatelessWidget {
           AppSpacing.sheetPaddingX,
           AppSpacing.lg,
         ),
-        children: [
-          for (final name in sections) ...[
-            if (name.isNotEmpty &&
-                (def.sectionOf(name)?.caption ?? '').isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(
-                  top: AppSpacing.xs,
-                  bottom: AppSpacing.sm,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final name in sections) ...[
+              if (name.isNotEmpty &&
+                  (def.sectionOf(name)?.caption ?? '').isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(
+                    top: AppSpacing.xs,
+                    bottom: AppSpacing.sm,
+                  ),
+                  child: Text(
+                    def.sectionOf(name)!.caption.toUpperCase(),
+                    style: AppText.eyebrow.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
-                child: Text(
-                  def.sectionOf(name)!.caption.toUpperCase(),
-                  style: AppText.eyebrow.copyWith(fontWeight: FontWeight.w600),
-                ),
-              ),
-            if (c.grids[name] != null)
-              FormGridEditor(controller: c, grid: c.grids[name]!)
-            else
-              for (final f in def.fieldsOf(name))
-                if (c.fields[f.name] != null)
-                  FormFieldRow(controller: c, input: c.fields[f.name]!),
+              if (c.grids[name] != null)
+                FormGridEditor(controller: c, grid: c.grids[name]!)
+              else
+                for (final f in def.fieldsOf(name))
+                  if (c.fields[f.name] != null)
+                    FormFieldRow(controller: c, input: c.fields[f.name]!),
+            ],
           ],
-        ],
+        ),
       );
     }
   }
@@ -277,41 +391,19 @@ class _Footer extends StatelessWidget {
       decoration: const BoxDecoration(
         border: Border(top: BorderSide(color: AppColors.line)),
       ),
-      child: Obx(() {
-        final isReady = c.viewState.value == AppViewState.content;
-        final waiting = c.waitingNames.toList();
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (waiting.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                child: Text(
-                  'Waiting for connection to fill ${waiting.join(', ')}',
-                  style: AppText.caption.copyWith(color: AppColors.muted),
-                ),
-              ),
-            AppButton.primary(
-              label: launch.buttonLabel,
-              isCentered: true,
-              isLoading: c.isSubmitting.value,
-              onPressed: isReady && !c.hasBlockingField.value && waiting.isEmpty
-                  ? c.done
-                  : null,
-            ),
-            if (c.canSaveDraft.value) ...[
-              const SizedBox(height: AppSpacing.xs),
-              AppButton.secondary(
-                label: 'Save as draft',
-                onPressed: isReady && !c.isSubmitting.value
-                    ? c.saveDraft
-                    : null,
-              ),
-            ],
-          ],
-        );
-      }),
+      child: Obx(
+        () => AppButton.primary(
+          label: launch.buttonLabel,
+          loadingLabel: 'Submitting...',
+          isCentered: true,
+          isLoading: c.isSubmitting.value,
+          onPressed:
+              c.viewState.value == AppViewState.content &&
+                  !c.hasBlockingField.value
+              ? c.done
+              : null,
+        ),
+      ),
     );
   }
 }
@@ -348,21 +440,43 @@ class _Skeleton extends StatelessWidget {
 }
 
 class _ConfirmDiscard extends StatelessWidget {
-  const _ConfirmDiscard({required this.onDiscard});
+  const _ConfirmDiscard({required this.onDiscard, this.onKeep});
 
   final VoidCallback onDiscard;
+
+  /// Offered after a save that failed.
+  final VoidCallback? onKeep;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const Text('What you filled in will be lost.', style: AppText.readable),
-      const SizedBox(height: AppSpacing.lg),
-      AppButton.primary(
-        label: 'Discard',
-        isCentered: true,
-        onPressed: onDiscard,
+      Text(
+        onKeep == null
+            ? 'What you filled in will be lost.'
+            : 'Keep your answers for the next time you open this form, or '
+                  'discard them. Nothing is sent by itself.',
+        style: AppText.readable,
       ),
+      const SizedBox(height: AppSpacing.lg),
+      if (onKeep != null) ...[
+        AppButton.primary(
+          label: 'Keep answers',
+          isCentered: true,
+          onPressed: onKeep,
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        AppButton.secondary(
+          label: 'Discard',
+          isDanger: true,
+          onPressed: onDiscard,
+        ),
+      ] else
+        AppButton.primary(
+          label: 'Discard',
+          isCentered: true,
+          onPressed: onDiscard,
+        ),
       const SizedBox(height: AppSpacing.xs),
       AppButton.secondary(
         label: 'Keep editing',

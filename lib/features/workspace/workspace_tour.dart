@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/selection/selection_rules.dart';
+import '../../data/device_save/device_save_texts.dart';
 import 'package:connectum/core/theme/theme.dart';
 import 'package:connectum/core/tour/tour.dart';
 import 'package:connectum/core/widgets/widgets.dart';
@@ -97,6 +98,7 @@ class WorkspaceTour {
     SelectionAction.star => 'Save',
     SelectionAction.delete => 'Delete',
     SelectionAction.copy => 'Copy',
+    SelectionAction.save => DeviceSaveTexts.save,
     SelectionAction.pin => 'Pin',
     SelectionAction.edit => 'Edit',
     SelectionAction.forward => 'Forward',

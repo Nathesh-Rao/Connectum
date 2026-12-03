@@ -10,6 +10,7 @@ export 'chat_palette.dart';
 export 'chat_time.dart';
 export 'connect_code.dart';
 export 'email_rule.dart';
+export 'form_icons.dart';
 export 'forwarded_text.dart';
 export 'install_referrer.dart';
 export 'jpeg_encoder.dart';

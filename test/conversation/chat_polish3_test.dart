@@ -473,7 +473,7 @@ void main() {
 
     for (final isMine in [true, false]) {
       final label = isMine ? 'mine' : 'theirs (group sender)';
-      testWidgets('$label: header, border, tail, divider, icon tile', (
+      testWidgets('$label: header, border, tail, divider; the form tile', (
         t,
       ) async {
         final chat = ChatPalette.forName('Team');
@@ -492,15 +492,17 @@ void main() {
         expect(shape.borderColor, side.recordBorderFor(isMine: isMine));
         expect(shape.borderWidth, kBubbleRecordBorderWidth);
         expect(shape.hasTail, isTrue);
-        final icon = t.widget<Icon>(find.byIcon(Icons.description_outlined));
-        expect(icon.color, strong);
+        // The tile is the form's own, the same on either side.
+        final form = FormIcons.of(id: 'help_ticket', caption: 'Help ticket');
+        final icon = t.widget<Icon>(find.byIcon(form.icon));
+        expect(icon.color, form.tone.strong);
         final tile = t
             .widgetList<Container>(find.byType(Container))
             .map((c) => c.decoration)
             .whereType<BoxDecoration>()
             .map((d) => d.color)
             .whereType<Color>();
-        expect(tile, contains(side.tileTint));
+        expect(tile, contains(form.tone.tint));
         final borders = t
             .widgetList<Container>(find.byType(Container))
             .map((c) => c.decoration)

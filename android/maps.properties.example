@@ -1,0 +1,3 @@
+# Add this line to android/local.properties (git-ignored) with the Android key.
+# See docs/release-build.md, "Google Maps keys".
+MAPS_API_KEY=

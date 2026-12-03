@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:connectum/core/network/ws_actions.dart';
+
 import '../smart_view/sv_saved_view.dart';
 import '../socket/socket_service.dart' show SocketCallError;
 
@@ -85,8 +87,8 @@ class SvSaveOutcome {
 class SvSavedViewsRepository {
   SvSavedViewsRepository({required this.call});
 
-  static const cmdViews = 'smartview.views';
-  static const cmdSave = 'smartview.views.save';
+  static const cmdViews = WsActions.smartViews;
+  static const cmdSave = WsActions.smartViewsSave;
   static const kind = 'structure';
   static const forbiddenCodes = {
     'forbidden',

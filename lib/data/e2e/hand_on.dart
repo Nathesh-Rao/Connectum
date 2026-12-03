@@ -7,6 +7,7 @@ import 'package:webcrypto/webcrypto.dart';
 import 'e2e_crypto.dart';
 import 'e2e_models.dart';
 import 'package:connectum/core/log/log.dart';
+import 'package:connectum/core/network/ws_actions.dart';
 
 /// The numbers of the older-device hand-on, from the backend docs
 /// (`E2E_NEW_DEVICE_AND_HISTORY.md` 3.2). Budgets are kept below the server's
@@ -26,10 +27,10 @@ class HandOnLimits {
   /// Calls per [window] this phone allows itself (server: put 400, page 600,
   /// devices 600, approved 60).
   static const budgets = {
-    'e2e.sync.put': 300,
-    'e2e.sync.page': 450,
-    'e2e.devices': 300,
-    'e2e.sync.approved': 30,
+    WsActions.e2eSyncPut: 300,
+    WsActions.e2eSyncPage: 450,
+    WsActions.e2eDevices: 300,
+    WsActions.e2eSyncApproved: 30,
   };
 
   /// `rate_limited` waits: 5 s, doubling, capped, and given up after

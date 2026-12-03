@@ -16,6 +16,20 @@ class AppSettings {
     }
   }
 
+  static Future<bool>? _mapsKey;
+
+  /// Was a Google Maps key built into the app? Asked once.
+  static Future<bool> hasMapsKey() => _mapsKey ??= _readMapsKey();
+
+  static Future<bool> _readMapsKey() async {
+    try {
+      return await _channel.invokeMethod<bool>('mapsKeyPresent') ?? false;
+    } catch (e, st) {
+      AppLog.e('app_settings', e, st);
+      return false;
+    }
+  }
+
   /// "0.1.0 (1)" from the installed app, or null when it cannot be read.
   static Future<String?> version() async {
     try {

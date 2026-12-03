@@ -62,9 +62,12 @@ class TaskDetailSheet extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: AppTag(
               label: TasksTexts.statusLabel(task.status),
-              tone: task.status == Task.inProgress
+              tone: task.status == Task.done
+                  ? AppTagTone.done
+                  : task.status == Task.inProgress
                   ? AppTagTone.accent
                   : AppTagTone.neutral,
+              icon: task.status == Task.done ? AppDoneMark.icon : null,
             ),
           ),
           const SizedBox(height: AppSpacing.sm),

@@ -153,7 +153,7 @@ class _Content extends StatelessWidget {
             child: RecordIdentity(
               name: c.nameOfUser(raiser),
               picture: c.pictureOf(raiser),
-              subject: t.title,
+              subject: c.subject,
               ts: c.card.value?.ts ?? t.ts,
             ),
           ),
@@ -184,7 +184,9 @@ class _Content extends StatelessWidget {
                     ),
                   if (hasWith && completion > 0)
                     RecordFieldLine(
-                      icon: Icons.donut_large_rounded,
+                      icon: completion == 100
+                          ? AppDoneMark.icon
+                          : Icons.donut_large_rounded,
                       tone: InboxCardStatus.completed.tone,
                       label: TicketsTexts.completion,
                       child: RecordCompletion(percent: completion),
@@ -229,6 +231,7 @@ class _Content extends StatelessWidget {
                   first: first,
                   nameOf: c.nameOfUser,
                   pictureOf: c.pictureOf,
+                  knownFiles: c.fileNames,
                   onRefresh: () => c.reload(isQuiet: false),
                 ),
               ),

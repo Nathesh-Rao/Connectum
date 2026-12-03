@@ -9,6 +9,7 @@ import '../../features/notifications/models/feed_reducer.dart';
 import '../e2e/e2e_models.dart';
 import '../e2e/e2e_texts.dart';
 import 'package:connectum/core/log/log.dart';
+import 'package:connectum/core/network/ws_actions.dart';
 import 'package:connectum/core/utils/utils.dart';
 import 'package:connectum/data/models/models.dart';
 import 'package:connectum/data/socket/socket.dart';
@@ -136,7 +137,7 @@ class FeedRepository extends GetxService with WidgetsBindingObserver {
       return;
     }
     try {
-      final summary = await _socket.sdCall('feed.summary', {});
+      final summary = await _socket.sdCall(WsActions.feedSummary, {});
       counts.value = FeedCounts.tryParse(summary) ?? counts.value;
       final page = await _fetch(
         priority: 'all',
@@ -173,10 +174,10 @@ class FeedRepository extends GetxService with WidgetsBindingObserver {
     };
     final Map<String, dynamic> data;
     try {
-      data = await _socket.sdCall('feed.list', args);
+      data = await _socket.sdCall(WsActions.feedList, args);
     } on SocketCallError catch (e) {
       RecordsLog.call(
-        'feed.list',
+        WsActions.feedList,
         args,
         org: _store.orgId ?? '-',
         user: _store.userId ?? '-',
@@ -185,7 +186,7 @@ class FeedRepository extends GetxService with WidgetsBindingObserver {
       rethrow;
     }
     RecordsLog.call(
-      'feed.list',
+      WsActions.feedList,
       args,
       org: _store.orgId ?? '-',
       user: _store.userId ?? '-',
@@ -296,7 +297,7 @@ class FeedRepository extends GetxService with WidgetsBindingObserver {
         _bumpUnread(isRead ? -delta : delta);
       },
       () async {
-        final data = await _socket.sdCall('feed.read', {
+        final data = await _socket.sdCall(WsActions.feedRead, {
           'ids': ids,
           if (!isRead) 'read': false,
         });
@@ -318,7 +319,7 @@ class FeedRepository extends GetxService with WidgetsBindingObserver {
       );
     },
     () async {
-      final data = await _socket.sdCall('feed.read', {'all': true});
+      final data = await _socket.sdCall(WsActions.feedRead, {'all': true});
       _setCounts(data['counts']);
     },
   );
@@ -336,7 +337,7 @@ class FeedRepository extends GetxService with WidgetsBindingObserver {
             : i,
     ]),
     () async {
-      final data = await _socket.sdCall('feed.resolve', {'id': id});
+      final data = await _socket.sdCall(WsActions.feedResolve, {'id': id});
       final item = FeedItem.tryParse(data['notification']);
       if (item != null) items.assignAll(FeedReducer.applyItem(items, item));
       _setCounts(data['counts']);
@@ -376,7 +377,7 @@ class FeedRepository extends GetxService with WidgetsBindingObserver {
         for (final i in items)
           if (i.isResolved) i.id,
       ];
-      final data = await _socket.sdCall('feed.resolve', {'all': true});
+      final data = await _socket.sdCall(WsActions.feedResolve, {'all': true});
       _setCounts(data['counts']);
       _goneController.add(open);
     },
@@ -385,7 +386,7 @@ class FeedRepository extends GetxService with WidgetsBindingObserver {
   Future<void> dismiss(String id) => _optimistic(
     () => items.assignAll(FeedReducer.applyRemoved(items, [id])),
     () async {
-      final data = await _socket.sdCall('feed.dismiss', {'id': id});
+      final data = await _socket.sdCall(WsActions.feedDismiss, {'id': id});
       _setCounts(data['counts']);
       _goneController.add([id]);
     },
@@ -399,7 +400,7 @@ class FeedRepository extends GetxService with WidgetsBindingObserver {
     return _optimistic(
       () => items.assignAll(FeedReducer.applyRemoved(items, gone)),
       () async {
-        final data = await _socket.sdCall('feed.clear', {});
+        final data = await _socket.sdCall(WsActions.feedClear, {});
         _setCounts(data['counts']);
         _goneController.add(gone);
       },

@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_socket.dart';
+import '../support/form_harness.dart' show idleLoader;
 
 class _Subs extends Fake implements SubmissionRepository {}
 
@@ -36,6 +37,7 @@ void main() {
     launch: FormLaunch(name: 'f', scope: 'user', caption: 'F'),
     submissions: _Subs(),
     options: _Options(),
+    loader: idleLoader(),
     store: _Store(),
     connectivity: FakeConnectivity(),
     logic: _Logic(),

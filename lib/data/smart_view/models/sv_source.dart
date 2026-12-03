@@ -98,12 +98,19 @@ class SvSource {
   /// "your structure" / "built-in structure".
   String get hint => isSystem ? 'built-in structure' : 'your structure';
 
-  static SvSource? tryParse(Object? raw) {
+  /// A hidden field (its own `hidden`, or named in `hiddenFields`) is left
+  /// out unless [keepHidden].
+  static SvSource? tryParse(Object? raw, {bool keepHidden = false}) {
     if (raw is! Map) return null;
     final name = idText(raw['name']);
     if (name.isEmpty) return null;
     final caption = idText(raw['caption']);
     final sections = raw['sections'];
+    final named = FormDefinition.nameSet(raw['hiddenFields']);
+    bool isShown(Object? f) =>
+        keepHidden ||
+        f is! Map ||
+        f['hidden'] != true && !named.contains(idText(f['name']));
     return SvSource(
       name: name,
       caption: caption.isEmpty ? name : caption,
@@ -120,7 +127,8 @@ class SvSource {
       table: TicketTable.tryParse(raw['status']),
       fields: [
         if (raw['fields'] is List)
-          for (final f in raw['fields'] as List) ?SvField.tryParse(f),
+          for (final f in raw['fields'] as List)
+            if (isShown(f)) ?SvField.tryParse(f),
       ],
       gridSections: {
         if (sections is List)

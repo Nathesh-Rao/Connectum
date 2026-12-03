@@ -8,9 +8,8 @@ import '../chats_controller.dart';
 import 'conversation_tile.dart';
 import 'record_rename_sheet.dart';
 
-/// A conversation row with its quick actions behind it: pin at the start;
-/// mute, and rename for a record conversation I saved the record of, at the
-/// end.
+/// A conversation row with its quick actions behind its end: pin, mute, and
+/// rename for a record conversation I saved the record of.
 class ConversationSwipeTile extends StatelessWidget {
   const ConversationSwipeTile({
     super.key,
@@ -43,26 +42,21 @@ class ConversationSwipeTile extends StatelessWidget {
       controller: controller.swipe,
       inset: AppSpacing.page,
       anchorKey: anchorKey,
-      startActions: [
+      actions: [
         AppSwipeAction(
           icon: c.isPinned ? Icons.push_pin_outlined : Icons.push_pin,
           label: c.isPinned ? 'Unpin' : 'Pin',
-          tone: AppTones.primary,
           onTap: () => _change(() => controller.togglePin(c)),
         ),
-      ],
-      endActions: [
         AppSwipeAction(
           icon: c.isMuted ? Icons.volume_up_outlined : Icons.volume_off,
           label: c.isMuted ? 'Unmute' : 'Mute',
-          tone: AppTones.slate,
           onTap: () => _change(() => controller.toggleMute(c)),
         ),
         if (c.canRename)
           AppSwipeAction(
             icon: Icons.edit_outlined,
             label: 'Rename',
-            tone: AppTones.primary,
             onTap: () =>
                 RecordRenameSheet.show(navigator.context, controller, c),
           ),

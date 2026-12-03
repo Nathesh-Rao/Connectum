@@ -124,9 +124,9 @@ void main() {
       expect(row.title, 'Swipe a chat for quick actions');
       expect(
         row.body,
-        'Swipe left or right on any conversation to pin, mute and more.',
+        'Swipe a chat to the left for quick actions like pin and mute.',
       );
-      expect(row.gesture, TourGesture.swipe);
+      expect(row.gesture, TourGesture.swipeLeft);
     });
 
     test('only the swipe step runs the nudge', () {

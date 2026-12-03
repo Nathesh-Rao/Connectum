@@ -83,6 +83,9 @@ class SubmissionDetailController extends GetxController {
         scope: submissions.definitions[c.structure]?.scope ?? '',
       ),
     );
+    // What was saved decides what may be done next: a record sent for
+    // approval is locked now.
+    if (!isClosed) await _read();
   }
 
   @override

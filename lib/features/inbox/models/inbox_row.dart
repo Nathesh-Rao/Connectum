@@ -43,7 +43,10 @@ class InboxForm {
         if (status is Map && status['final'] is List)
           for (final s in status['final'] as List) idText(s),
       ],
-      hiddenFields: hiddenNames(raw['hiddenFields']),
+      // The Send fields a form hides still show on a record, as on the web.
+      hiddenFields: hiddenNames(
+        raw['hiddenFields'],
+      ).difference(FormDefinition.keptNames('')),
     );
   }
 
@@ -223,6 +226,7 @@ class InboxRow {
     isDeclined: recordStatus == 'rejected',
     isReturned: recordStatus == 'returned',
     statusText: state,
+    completion: pct,
     holder: holder,
     via: via,
     me: me,

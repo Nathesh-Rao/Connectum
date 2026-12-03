@@ -158,7 +158,7 @@ class InputVectors {
       'place',
       '95, 10',
       shown: '95, 10',
-      message: 'Enter latitude and longitude, like 12.97, 77.59.',
+      message: 'Pick the location again.',
     ),
     InputVector('text', _big, shown: 'a' * 5000, sent: 'a' * 5000),
     InputVector('code', _big, shown: 'a' * 5000, sent: 'a' * 5000),

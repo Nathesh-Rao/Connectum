@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:connectum/core/network/ws_actions.dart';
+
 /// One request may be at most 256 KB (the server refuses a bigger one, and a
 /// connection may be closed instead of answering). A record with several very
 /// large texts can reach that, so the phone measures the request it is about
@@ -15,7 +17,9 @@ class RecordSize {
   /// The bytes of the text frame `/sd <action> <json>` the socket sends:
   /// the action, the arguments and the `reqId`, in UTF-8.
   static int requestBytes(String action, Map<String, dynamic> args) => utf8
-      .encode('/sd $action ${jsonEncode({...args, 'reqId': _reqIdSlack})}')
+      .encode(
+        '${WsCommands.sd} $action ${jsonEncode({...args, 'reqId': _reqIdSlack})}',
+      )
       .length;
 
   static bool isOver(String action, Map<String, dynamic> args) =>

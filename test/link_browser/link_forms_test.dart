@@ -4,7 +4,7 @@ import 'package:connectum/data/repositories/form_options_repository.dart';
 import 'package:connectum/data/socket/connectivity_service.dart';
 import 'package:connectum/core/utils/link_launcher.dart';
 import 'package:connectum/features/forms/forms_picker_controller.dart';
-import 'package:connectum/features/forms/widgets/form_chip.dart';
+import 'package:connectum/features/forms/widgets/form_option_tiles.dart';
 import 'package:connectum/features/forms/widgets/forms_picker_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -105,18 +105,18 @@ Future<(FormsPickerController, List<String>)> _open(
 }
 
 void main() {
-  testWidgets('a link option is a normal chip with the link icon', (
+  testWidgets('a link option is a normal card with the link icon', (
     tester,
   ) async {
     await _open(tester, _Options('https://example.org/x'));
-    final chip = tester.widget<FormChip>(
-      find.widgetWithText(FormChip, 'Test link'),
+    final card = tester.widget<FormListCard>(
+      find.widgetWithText(FormListCard, 'Test link'),
     );
-    expect(chip.onTap, isNotNull);
-    expect(chip.icon, Icons.link);
-    expect(find.text('Not available on mobile yet'), findsOneWidget);
-    final other = tester.widget<FormChip>(
-      find.widgetWithText(FormChip, 'Old screen'),
+    expect(card.onTap, isNotNull);
+    expect(card.picture.icon, Icons.link_rounded);
+    expect(find.text('NOT AVAILABLE ON MOBILE YET'), findsOneWidget);
+    final other = tester.widget<FormListCard>(
+      find.widgetWithText(FormListCard, 'Old screen'),
     );
     expect(other.onTap, isNull);
     expect(find.text('1 form'), findsOneWidget);

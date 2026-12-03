@@ -10,6 +10,7 @@ import '../commands/command_line.dart';
 import '../commands/command_menu.dart';
 import '../commands/command_reply.dart';
 import 'package:connectum/core/log/log.dart';
+import 'package:connectum/core/network/ws_actions.dart';
 import 'package:connectum/data/models/models.dart';
 import 'package:connectum/data/socket/socket.dart';
 import '../session_store.dart';
@@ -269,7 +270,7 @@ class CommandRepository extends GetxService {
 
   Future<void> _fetch(String org) async {
     final wait = _next((e) => e['type'] == 'cmd_catalog');
-    if (!await _socket.sendCommand('/cmds')) return;
+    if (!await _socket.sendCommand(WsCommands.cmds)) return;
     final event = await wait;
     if (event == null) return;
     final builtIn = [
@@ -279,7 +280,7 @@ class CommandRepository extends GetxService {
     if (builtIn.isEmpty) return;
     final custom = <HashCommand>[];
     try {
-      final data = await _socket.sdCall('cmd.list', {});
+      final data = await _socket.sdCall(WsActions.cmdList, {});
       for (final j in (data['commands'] as List? ?? const [])) {
         if (j is! Map) continue;
         final c = HashCommand.fromJson(
@@ -323,7 +324,8 @@ class CommandRepository extends GetxService {
     final seq = ++_permSeq;
     final org = _store.orgId;
     try {
-      Future<Map<String, dynamic>> read() => _socket.sdCall('perm.mine', {});
+      Future<Map<String, dynamic>> read() =>
+          _socket.sdCall(WsActions.permMine, {});
       final gate = _gate;
       final data = gate == null ? await read() : await gate.run(read);
       if (seq != _permSeq || org != _store.orgId) return;
@@ -357,7 +359,9 @@ class CommandRepository extends GetxService {
     final local = find(name);
     if (!isOnline || SeedUi.isActive) return local;
     final wait = _next((e) => e['type'] == 'cmd_help');
-    if (!await _socket.sendCommand('#help $name')) return local;
+    if (!await _socket.sendCommand('${WsCommands.hashHelp} $name')) {
+      return local;
+    }
     final event = await wait;
     final raw = event?['command'] ?? (event?['commands'] as List?)?.firstOrNull;
     if (raw is! Map) return local;
@@ -386,7 +390,9 @@ class CommandRepository extends GetxService {
       'pageSize': CommandSuggester.pageSize,
       'reqId': reqId,
     });
-    if (!await _socket.sendCommand('/cmdcomplete $body')) return null;
+    if (!await _socket.sendCommand('${WsCommands.cmdComplete} $body')) {
+      return null;
+    }
     final e = await wait;
     return e == null ? null : CommandSuggestions.fromFrame(e);
   }
@@ -614,7 +620,7 @@ class CommandRepository extends GetxService {
 
   Future<bool> _isRealPerson(String user) async {
     try {
-      final data = await _socket.sdCall('users.search', {'q': user});
+      final data = await _socket.sdCall(WsActions.usersSearch, {'q': user});
       return (data['users'] as List? ?? const []).whereType<Map>().any(
         (u) => idText(u['username']).toLowerCase() == user,
       );
@@ -653,7 +659,9 @@ class CommandRepository extends GetxService {
     bool withCid = false,
   }) async {
     var line = text;
-    if (withCid) line = '/c ${_cids.putIfAbsent(text, newCid)} $text';
+    if (withCid) {
+      line = '${WsCommands.cid} ${_cids.putIfAbsent(text, newCid)} $text';
+    }
     final reply = Completer<CommandReply>();
     final sub = _socket.events.listen((e) {
       final r = CommandReply.fromFrame(e, name: name, replies: replies);
@@ -842,7 +850,7 @@ class CommandRepository extends GetxService {
   /// The local `#connections` entry: the associates, asked for directly.
   Future<HashResult> _localList() async {
     try {
-      final data = await _socket.sdCall('assoc.list', {});
+      final data = await _socket.sdCall(WsActions.assocList, {});
       return HashResult(
         HashKind.rows,
         'Connections',
@@ -923,7 +931,7 @@ class CommandRepository extends GetxService {
   /// organisation's rules must let me message them.
   Future<HashResult?> _checkUser(String user) async {
     try {
-      final data = await _socket.sdCall('users.search', {'q': user});
+      final data = await _socket.sdCall(WsActions.usersSearch, {'q': user});
       final match = (data['users'] as List? ?? const [])
           .whereType<Map>()
           .where((u) => idText(u['username']).toLowerCase() == user)

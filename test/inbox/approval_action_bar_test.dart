@@ -107,9 +107,9 @@ void main() {
     final handle = tester.ensureSemantics();
     await pump(tester, all);
     final want = {
-      'Approve': (AppTones.green, Icons.check_rounded),
-      'Return': (AppTones.amber, Icons.undo_rounded),
-      'Decline': (AppTones.red, Icons.close_rounded),
+      'Approve': (AppTones.approve, Icons.check_rounded),
+      'Return': (AppTones.sendBack, Icons.undo_rounded),
+      'Decline': (AppTones.decline, Icons.close_rounded),
     };
     for (final e in want.entries) {
       expect(find.byTooltip(e.key), findsOneWidget);
@@ -267,9 +267,9 @@ void main() {
 
     test('approve, return, decline and pending are four clear hues', () {
       final tones = [
-        AppTones.green,
-        AppTones.amber,
-        AppTones.red,
+        AppTones.approve,
+        AppTones.sendBack,
+        AppTones.decline,
         AppTones.violet,
       ];
       for (var i = 0; i < tones.length; i++) {

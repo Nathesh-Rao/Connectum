@@ -10,6 +10,7 @@ import 'package:get/get.dart';
 
 import '../../data/api/api_client.dart';
 import '../../data/attachment_cache.dart';
+import '../../data/device_save/device_save_service.dart';
 import '../config/app_config.dart';
 import '../crash/crash_identity_binder.dart';
 import '../crash/crash_service.dart';
@@ -26,6 +27,7 @@ import 'package:connectum/features/notifications/notifications.dart';
 import 'package:connectum/features/tickets/tickets.dart';
 import '../../data/e2e/e2e_key_store.dart';
 import '../../data/form_logic/form_logic_service.dart';
+import '../../data/location/google_lookup.dart';
 import '../../data/notifications/local_notification_service.dart';
 import '../../data/notifications/push/noop_push_service.dart';
 import '../../data/notifications/push/push_token_registry.dart';
@@ -173,6 +175,7 @@ class InitialBinding extends Bindings {
       FormOptionsRepository(db, store, socket),
       permanent: true,
     );
+    Get.put(OptionsLoader(formOptions, store, gate: readGate), permanent: true);
     Get.put(EmojiRecentsRepository(db, store), permanent: true);
     final submissions = Get.put(
       SubmissionRepository(db, store, socket, messages, formOptions),
@@ -288,6 +291,7 @@ class InitialBinding extends Bindings {
       permanent: true,
     );
     Get.put(FormFileRepository(attachments, store), permanent: true);
+    Get.put(GoogleLookup(), permanent: true);
     final attachmentCache = Get.put(
       AttachmentCache(attachments.dio),
       permanent: true,
@@ -303,6 +307,12 @@ class InitialBinding extends Bindings {
         store: store,
         fetcher: isDemo ? SeedSmartFiles.fetcher : null,
         connectumShare: shareToConnectum,
+        deviceSave: Get.put(
+          DeviceSaveService(
+            isOnline: () => connectivity.state.value == AppConnectivity.online,
+          ),
+          permanent: true,
+        ),
       ),
       permanent: true,
     );
@@ -341,6 +351,11 @@ class InitialBinding extends Bindings {
       permanent: true,
     );
     auth.attachSilentRelogin();
+    // A save the server refused as signed out takes the same way back in.
+    submissions.submitter.reauth = () async {
+      await session.handleAuthFailed(canRelogin: true);
+      return store.hasEnterpriseSession;
+    };
     links.claimResolver = auth.claimInvite;
     links.membershipStatus = auth.membershipStatus;
     links.scanner = (target) =>

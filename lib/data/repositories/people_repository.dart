@@ -1,3 +1,4 @@
+import 'package:connectum/core/network/ws_actions.dart';
 import 'package:get/get.dart';
 
 import '../../core/debug/seed_ui.dart';
@@ -59,7 +60,7 @@ class PeopleRepository extends GetxService {
   Future<GroupPeoplePage> colleagues({String query = '', String? after}) async {
     if (SeedUi.isActive) return SeedUi.groupPeople(query);
     final data = await _gate.run(
-      () => _socket.sdCall('users.colleagues', {
+      () => _socket.sdCall(WsActions.usersColleagues, {
         'q': query,
         'limit': pageSize,
         'after': ?after,
@@ -110,7 +111,7 @@ class PeopleRepository extends GetxService {
   Future<List<ChatPerson>> search(String query) async {
     if (SeedUi.isActive) return const [];
     final data = await _gate.run(
-      () => _socket.sdCall('users.search', {'q': query}),
+      () => _socket.sdCall(WsActions.usersSearch, {'q': query}),
     );
     return [
       for (final u in (data['users'] as List? ?? []).whereType<Map>())
@@ -128,7 +129,7 @@ class PeopleRepository extends GetxService {
   /// My connections (`assoc.list`).
   Future<List<ChatPerson>> connections() async {
     if (SeedUi.isActive) return const [];
-    final data = await _gate.run(() => _socket.sdCall('assoc.list', {}));
+    final data = await _gate.run(() => _socket.sdCall(WsActions.assocList, {}));
     return [
       for (final a in (data['associates'] as List? ?? []).whereType<Map>())
         if (a['user'] is Map &&
@@ -146,7 +147,7 @@ class PeopleRepository extends GetxService {
     var offset = 0;
     for (var page = 0; page < maxRequestPages; page++) {
       final data = await _gate.run(
-        () => _socket.sdCall('req.list', {
+        () => _socket.sdCall(WsActions.reqList, {
           'status': 'pending',
           'limit': 200,
           if (offset > 0) 'offset': offset,
@@ -171,7 +172,7 @@ class PeopleRepository extends GetxService {
   /// [SocketCallError]; see [explain].
   Future<void> invite(String username) async {
     if (SeedUi.isActive) return;
-    await _socket.sdCall('assoc.invite', {'to': username});
+    await _socket.sdCall(WsActions.assocInvite, {'to': username});
   }
 
   /// The words and the fix for a refused `assoc.invite`. The codes are the

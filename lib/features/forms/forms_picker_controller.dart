@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../core/routes/app_routes.dart';
+import 'package:connectum/core/theme/theme.dart';
 import 'package:connectum/core/utils/utils.dart';
 import 'package:connectum/core/widgets/widgets.dart';
 import 'package:connectum/data/models/models.dart';
@@ -10,7 +11,6 @@ import 'package:connectum/data/repositories/repositories.dart';
 import 'package:connectum/data/socket/socket.dart';
 import 'package:connectum/features/home_shell/home_shell.dart';
 import 'package:connectum/features/link_browser/link_browser.dart';
-import 'form_icon_dictionary.dart';
 import 'models/form_launch.dart';
 
 /// The sheet behind the forms button: search, the forms used lately, the
@@ -114,17 +114,16 @@ class FormsPickerController extends GetxController {
   /// unavailable here.
   bool isAvailable(FormOption o) => o.isForm || o.isLink;
 
-  /// The category's own icon when it names a specific one, else the label
-  /// dictionary, else the category default.
-  IconData iconOf(FormOption o) {
-    final name = options.categories[o.category]?.icon ?? '';
-    final isSpecific = FormIcons.isSpecific(name);
-    return FormIconDictionary.resolve(
-      o.caption,
-      explicit: isSpecific ? FormIcons.of(name) : null,
-      fallback: o.isLink && !isSpecific ? Icons.link : FormIcons.of(name),
-    );
-  }
+  /// The icon and colour of an option; one that can't be opened here is a
+  /// plain link.
+  FormPicture pictureOf(FormOption o) => !isAvailable(o)
+      ? const FormPicture(Icons.link_rounded, AppTones.slate)
+      : FormIcons.of(
+          id: o.isForm ? o.target : o.id,
+          caption: o.caption,
+          serverIcon: options.categories[o.category]?.icon ?? '',
+          fallback: o.isLink ? Icons.link_rounded : FormIcons.fallbackIcon,
+        );
 
   /// Opens a link option: the server gives its address, then [LinkOpenPolicy]
   /// picks the in-app page or the phone's browser. [closeSheet] runs just
@@ -216,26 +215,4 @@ class FormsPickerController extends GetxController {
     queryField.dispose();
     super.onClose();
   }
-}
-
-/// The category icons the server names, as Material icons.
-class FormIcons {
-  FormIcons._();
-
-  /// Known names other than the generic data-entry one every form shares.
-  static bool isSpecific(String name) =>
-      name.isNotEmpty &&
-      name != 'edit_note' &&
-      of(name) != Icons.description_outlined;
-
-  static IconData of(String name) => switch (name) {
-    'edit_note' => Icons.edit_note,
-    'download' => Icons.download_outlined,
-    'upload' => Icons.upload_outlined,
-    'query_stats' => Icons.query_stats,
-    'link' => Icons.link,
-    'bolt' => Icons.bolt,
-    'history' => Icons.history,
-    _ => Icons.description_outlined,
-  };
 }

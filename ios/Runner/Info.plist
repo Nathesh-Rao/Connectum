@@ -28,6 +28,8 @@
 	<string>$(CONNECTUM_APP_GROUP_ID)</string>
 	<key>FirebaseCrashlyticsCollectionEnabled</key>
 	<false/>
+	<key>GoogleMapsApiKey</key>
+	<string>$(GOOGLE_MAPS_API_KEY)</string>
 	<key>FlutterDeepLinkingEnabled</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
@@ -39,8 +41,15 @@
 	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>Connectum uses the camera to scan QR codes and to take photos for your chats and your profile picture.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Connectum uses your location to fill location fields in forms.</string>
+	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
+	<dict>
+		<key>FormLocation</key>
+		<string>Connectum needs your precise location once to fill this location field accurately.</string>
+	</dict>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Connectum adds an image to your photo library only when you choose to save it from the share menu.</string>
+	<string>Connectum adds a picture to your photo library only when you choose to save it to this device.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Connectum uses the photos you choose as your profile picture or to send them in a chat.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>

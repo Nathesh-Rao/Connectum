@@ -1,7 +1,7 @@
 import 'package:connectum/data/models/form_card.dart';
 import 'package:connectum/data/models/form_definition.dart';
 import 'package:connectum/data/models/ticket.dart';
-import 'package:connectum/data/repositories/submission_repository.dart';
+import 'package:connectum/data/repositories/form_submitter.dart';
 import 'package:connectum/data/smart_view/models/sv_source.dart';
 import 'package:connectum/data/socket/socket_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +17,7 @@ FormCardData _card(String by, {String? status, bool canResubmit = false}) =>
       entries: const [],
       status: status,
       canResubmit: canResubmit,
+      isServerEditable: true,
     );
 
 FormDefinition _form({
@@ -209,28 +210,16 @@ void main() {
         "Records of this form can't be edited by the person who "
         'created them.';
 
-    test('an edit or resubmit refused with forbidden', () {
+    test('forbidden with words shows them, for a new record too', () {
       expect(
-        SubmissionRepository.plainReason(
-          const SocketCallError('forbidden', words),
-          isEdit: true,
-        ),
+        FormSubmitter.wordsOf(const SocketCallError('forbidden', words)),
         words,
       );
     });
 
-    test('a new record keeps the plain sentence; no words keep it too', () {
+    test('no words keep the plain sentence', () {
       expect(
-        SubmissionRepository.plainReason(
-          const SocketCallError('forbidden', words),
-        ),
-        "You can't use this form.",
-      );
-      expect(
-        SubmissionRepository.plainReason(
-          const SocketCallError('forbidden'),
-          isEdit: true,
-        ),
+        FormSubmitter.wordsOf(const SocketCallError('forbidden')),
         "You can't use this form.",
       );
     });

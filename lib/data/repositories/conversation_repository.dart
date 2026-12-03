@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:get/get.dart';
 
 import 'package:connectum/core/log/log.dart';
+import 'package:connectum/core/network/ws_actions.dart';
 import 'package:connectum/data/db/db.dart';
 import 'package:connectum/data/models/models.dart';
 import 'package:connectum/data/socket/socket.dart';
@@ -138,9 +139,9 @@ class ConversationRepository extends GetxService {
     _syncGraceTimer = Timer(_syncGrace, () {
       if (!isSynced.value) hasSyncStalled.value = true;
     });
-    await _socket.sendCommand('/conversations');
-    await _socket.sendCommand('/groups');
-    await _socket.sendCommand('/hosts');
+    await _socket.sendCommand(WsCommands.conversations);
+    await _socket.sendCommand(WsCommands.groups);
+    await _socket.sendCommand(WsCommands.hosts);
     await _listsReady!.future.timeout(
       const Duration(seconds: 8),
       onTimeout: () {},
@@ -170,7 +171,7 @@ class ConversationRepository extends GetxService {
     if (org == null || user == null || !_socket.isOnline) return;
     final Map<String, dynamic> data;
     try {
-      data = await _socket.sdCall('conv.list', {'full': true});
+      data = await _socket.sdCall(WsActions.convList, {'full': true});
     } on SocketCallError catch (e) {
       AppLog.w('conversation_repository', 'socket ${e.code}');
       return;
@@ -261,7 +262,7 @@ class ConversationRepository extends GetxService {
     if (org == null || user == null || !_socket.isOnline) return;
     final Map<String, dynamic> data;
     try {
-      data = await _socket.sdCall('record.names', {});
+      data = await _socket.sdCall(WsActions.recordNames, {});
     } on SocketCallError catch (e) {
       AppLog.w('conversation_repository', 'socket ${e.code}');
       return;
@@ -314,14 +315,18 @@ class ConversationRepository extends GetxService {
     var names = const <String, String>{};
     var orgName = '';
     try {
-      orgName = CareNames.orgFromReply(await _socket.sdCall('org.name', {}));
+      orgName = CareNames.orgFromReply(
+        await _socket.sdCall(WsActions.orgName, {}),
+      );
     } on SocketCallError catch (e) {
       AppLog.w('conversation_repository', 'socket ${e.code}');
     } catch (e, st) {
       AppLog.e('conversation_repository', e, st);
     }
     try {
-      names = CareNames.fromReply(await _socket.sdCall('care.names', {}));
+      names = CareNames.fromReply(
+        await _socket.sdCall(WsActions.careNames, {}),
+      );
     } on SocketCallError catch (e) {
       AppLog.w('conversation_repository', 'socket ${e.code}');
     } catch (e, st) {
@@ -364,7 +369,10 @@ class ConversationRepository extends GetxService {
     final RecordRename done;
     try {
       done = RecordRename.fromReply(
-        await _socket.sdCall('record.rename', {'id': id, 'name': wanted}),
+        await _socket.sdCall(WsActions.recordRename, {
+          'id': id,
+          'name': wanted,
+        }),
       );
     } on SocketCallError {
       _setTitle(c.convId, c.title, onlyIf: shown);
@@ -423,10 +431,10 @@ class ConversationRepository extends GetxService {
 
   /// Pin, unpin, mute or unmute: kept on the server, so it needs a connection.
   Future<void> setPinned(String convId, {required bool isPinned}) =>
-      _toggle(convId, isPinned ? 'conv.pin' : 'conv.unpin');
+      _toggle(convId, isPinned ? WsActions.convPin : WsActions.convUnpin);
 
   Future<void> setMuted(String convId, {required bool isMuted}) =>
-      _toggle(convId, isMuted ? 'conv.mute' : 'conv.unmute');
+      _toggle(convId, isMuted ? WsActions.convMute : WsActions.convUnmute);
 
   Future<void> _toggle(String convId, String action) async {
     final org = _session.orgId;
@@ -497,7 +505,7 @@ class ConversationRepository extends GetxService {
     final up = rows.isEmpty ? null : numericId(rows.first['pending_read_id']);
     if (up == null) return;
     try {
-      final data = await _socket.sdCall('conv.read', {
+      final data = await _socket.sdCall(WsActions.convRead, {
         'id': convId,
         'upTo': up,
       });
@@ -578,7 +586,7 @@ class ConversationRepository extends GetxService {
         : numericId(rows.first['pending_delivered_id']);
     if (up == null) return;
     try {
-      final data = await _socket.sdCall('conv.delivered', {
+      final data = await _socket.sdCall(WsActions.convDelivered, {
         'id': convId,
         'upTo': up,
       });
@@ -618,7 +626,7 @@ class ConversationRepository extends GetxService {
   /// Who of a group has read my message (only its author may ask). On demand.
   Future<Map<String, dynamic>> readers(String convId, String messageId) {
     final id = numericId(messageId);
-    return _socket.sdCall('conv.readers', {
+    return _socket.sdCall(WsActions.convReaders, {
       'id': convId,
       'messageId': id ?? messageId,
     });
@@ -747,7 +755,7 @@ class ConversationRepository extends GetxService {
         // Not a stored message; the full member list comes from /groups.
         fireAndLog(
           'conversation_repository',
-          () => _socket.sendCommand('/groups'),
+          () => _socket.sendCommand(WsCommands.groups),
         );
         return;
       case 'left_group':

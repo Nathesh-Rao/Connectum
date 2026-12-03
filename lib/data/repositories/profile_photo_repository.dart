@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:connectum/core/network/ws_actions.dart';
 import 'package:dio/dio.dart';
 
 import '../../core/config/app_config.dart';
@@ -99,13 +100,15 @@ class ProfilePhotoRepositoryImpl implements ProfilePhotoRepository {
     } on DioException catch (e) {
       throw mapUploadError(e);
     }
-    if (!await _socket.sendCommand('/setavatar $url')) throw notConnected;
+    if (!await _socket.sendCommand('${WsCommands.setAvatar} $url')) {
+      throw notConnected;
+    }
     return url;
   }
 
   @override
   Future<void> remove() async {
-    if (!await _socket.sendCommand('/removeavatar')) throw notConnected;
+    if (!await _socket.sendCommand(WsCommands.removeAvatar)) throw notConnected;
   }
 
   /// The upload's refusals in words (`chat_web_upload.erl`: 400, 401, 413,
