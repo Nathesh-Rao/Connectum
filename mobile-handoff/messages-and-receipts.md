@@ -130,19 +130,19 @@ What the app does (`MessageRepository`):
 
 ## 9. Chat list swipe actions (mobile)
 
-A conversation row (chat list and search results) is swiped for its actions; long-press does nothing. Widget: `AppSwipeTile` + `AppSwipeController` (`lib/core/widgets/app_swipe_tile.dart`, no package); assignment: `ConversationSwipeTile`.
+A conversation row (chat list and search results) is swiped towards the start of the line (right to left; mirrored in RTL) for its actions. The other direction does nothing, and long-press does nothing. Widget: `AppSwipeTile` + `AppSwipeController` (`lib/core/widgets/app_swipe_tile.dart`, no package); assignment: `ConversationSwipeTile`.
 
-| Gesture (mirrored in RTL) | Actions | Rule |
+| Order (from the row to the screen edge) | Action | Rule |
 |---|---|---|
-| Swipe right (start) | Pin / Unpin | every conversation |
-| Swipe left (end) | Mute / Unmute | every conversation |
-| Swipe left (end) | Rename | only when `canRename` (`record.names`) |
+| 1 | Pin / Unpin | every conversation |
+| 2 | Mute / Unmute | every conversation |
+| 3 | Rename | only when `canRename` (`record.names`) |
 
 - My Work Space and message search hits have no actions and do not swipe.
 - Pin and mute are `conv.pin/unpin/mute/unmute`; offline or refused, a notice says why. Rename opens the rename sheet. The app has no mark read/unread, archive, hide, leave or delete for a conversation (the web keeps some of these in local prefs).
-- At most 3 buttons per side; with more, two and "More" (popup menu). No full-swipe trigger. A destructive action is drawn red and confirms in its own handler (none exists today).
+- At most 3 panels; with more actions, two and "More" (anchored popup menu). No full-swipe trigger. A destructive action is moved to the end, drawn in the red tint and confirms in its own handler (none exists today).
+- Style (all in `_Actions` / `_Button` of `app_swipe_tile.dart`): flat square panels, full row height, flush to the row and the screen edge, no margin or shadow, 1 dp `AppColors.slateLight` hairline between them. Background `AppTone.tint`, pressed `tintStrong` with the ripple, icon and label `strong`; `AppTones.slate`, destructive `AppTones.red`. Size tokens: `AppSpacing.swipeAction` (76), `swipeActionIcon` (22). The row stays opaque while it slides; the line under it stays put and ends at the panel.
 - One row open at a time. It closes on a tap, a list drag, another swipe, a filter, tab, search, enterprise or order change, a refresh, leaving the list, and before its action runs.
 - A drag that starts inside the system gesture insets is left to the system back gesture.
 - Every action is also a custom semantics action of the row.
-- Tour (`TourId.chatList`, version unchanged): the row step nudges the first row open and back (`TourStep.onShown`); with reduced motion the card shows a still swipe icon.
-
+- Tour (`TourId.chatList`, version unchanged): the row step ("Swipe a chat to the left for quick actions like pin and mute.") nudges the first row one panel open and back (`TourStep.onShown`); with reduced motion nothing slides and the card shows a still left-swipe icon.

@@ -1,0 +1,21 @@
+{
+  "_source": {
+    "kind": "SHAPE FROM CODE, no captured reply",
+    "basis": "lib/data/repositories/submission_repository.dart (_adopt); web repo origin/dev sd_cmds_forms.erl (submit_reply). Zeros and <...> are placeholders; a real reply carries more keys."
+  },
+  "type": "sd",
+  "action": "tstruct.submit",
+  "reqId": "m-2",
+  "ok": true,
+  "data": {
+    "submission": {
+      "id": 0,
+      "tstruct": "all_field_types",
+      "by": "<username>",
+      "ts": 0,
+      "values": {}
+    },
+    "recordStatus": "saved",
+    "cid": "m-00000000-0000-4000-8000-000000000000"
+  }
+}

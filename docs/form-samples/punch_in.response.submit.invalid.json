@@ -1,0 +1,19 @@
+{
+  "_source": {
+    "kind": "SHAPE FROM CODE, no captured reply",
+    "basis": "ACTUAL definition (no key field): the refusal of its punchInTime rule. lib/features/forms/form_rules.dart (serverErrors); web repo origin/dev sd_config.erl. "
+  },
+  "type": "sd",
+  "action": "tstruct.submit",
+  "reqId": "m-2",
+  "ok": false,
+  "error": {
+    "code": "invalid_values",
+    "message": "Some fields need attention.",
+    "details": {
+      "fields": {
+        "punchInTime": "Your last punch was an In. Please punch out or regularize your missing punch-out before punching in again."
+      }
+    }
+  }
+}

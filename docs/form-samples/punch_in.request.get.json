@@ -1,0 +1,12 @@
+{
+  "_source": {
+    "kind": "SHAPE FROM CODE for the ACTUAL definition",
+    "basis": "lib/data/socket/socket_service.dart (sdCall). tstruct.user.get for a person's own form."
+  },
+  "action": "tstruct.get",
+  "args": {
+    "name": "punch_in",
+    "reqId": "m-1"
+  },
+  "frame": "/sd tstruct.get {\"name\":\"punch_in\",\"reqId\":\"m-1\"}"
+}

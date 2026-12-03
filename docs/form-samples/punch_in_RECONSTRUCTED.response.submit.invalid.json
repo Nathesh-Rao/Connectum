@@ -1,0 +1,19 @@
+{
+  "_source": {
+    "kind": "RECONSTRUCTED, not actual data",
+    "basis": "The \"only one allowed\" refusal of the reconstructed key field. lib/features/forms/form_rules.dart (serverErrors); web repo origin/dev sd_config.erl. "
+  },
+  "type": "sd",
+  "action": "tstruct.submit",
+  "reqId": "m-2",
+  "ok": false,
+  "error": {
+    "code": "invalid_values",
+    "message": "Some fields need attention.",
+    "details": {
+      "fields": {
+        "punchKey": "Punch in already submitted for this date."
+      }
+    }
+  }
+}

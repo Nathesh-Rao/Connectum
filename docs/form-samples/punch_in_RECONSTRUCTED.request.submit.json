@@ -1,0 +1,26 @@
+{
+  "_source": {
+    "kind": "RECONSTRUCTED, not actual data",
+    "basis": "lib/data/repositories/submission_repository.dart (submitArgs), lib/features/forms/form_rules.dart (toSent). Values are placeholders that show each format."
+  },
+  "action": "tstruct.submit",
+  "args": {
+    "name": "punch_in",
+    "values": {
+      "employeeCode": "<employeeCode>",
+      "employeeName": "<employeeName>",
+      "punchDate": "2000-01-01",
+      "punchInTime": "00:00",
+      "note": "<note>",
+      "location": {
+        "lat": 0.5,
+        "lng": 0.5,
+        "address": "<address>"
+      },
+      "punchKey": "<employeeCode>-2000-01-01"
+    },
+    "cid": "m-00000000-0000-4000-8000-000000000000",
+    "reqId": "m-2"
+  },
+  "frame": "/sd tstruct.submit {\"name\":\"punch_in\",\"values\":{\"employeeCode\":\"<employeeCode>\",\"employeeName\":\"<employeeName>\",\"punchDate\":\"2000-01-01\",\"punchInTime\":\"00:00\",\"note\":\"<note>\",\"location\":{\"lat\":0.5,\"lng\":0.5,\"address\":\"<address>\"},\"punchKey\":\"<employeeCode>-2000-01-01\"},\"cid\":\"m-00000000-0000-4000-8000-000000000000\",\"reqId\":\"m-2\"}"
+}

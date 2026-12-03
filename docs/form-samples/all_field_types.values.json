@@ -1,0 +1,95 @@
+{
+  "action": "tstruct.submit",
+  "args": {
+    "name": "all_field_types",
+    "values": {
+      "title": "New laptop",
+      "details": "For the new joiner.",
+      "quantity": 2,
+      "rate": 450.5,
+      "total": 901,
+      "advance": 90.1,
+      "totalKey": 90100,
+      "needBy": "2026-12-15",
+      "needAt": "10:30",
+      "loggedOn": "2026-12-03",
+      "urgent": "Yes",
+      "contact": "someone@example.com",
+      "website": "https://example.com",
+      "phone": "+91 90000 00000",
+      "priority": "High",
+      "tags": [
+        "Hardware",
+        "Training"
+      ],
+      "branch": "Head Office",
+      "department": "Operations",
+      "designations": [
+        "All"
+      ],
+      "ticketCategory": "Employee",
+      "affiliate": "Sample Supplies",
+      "roles": "Reviewer",
+      "assignedTo": "sample.asha",
+      "helper": "sample.bala",
+      "reviewer": "sample.bala",
+      "asset": "A-100",
+      "customer": "Sample Customer",
+      "contactPerson": "Sample Contact",
+      "product": "SKU-1",
+      "postalArea": "AREA-1",
+      "colours": [
+        "Red",
+        "Green"
+      ],
+      "customerCode": "C-001",
+      "customerCity": "Pune",
+      "lastNote": "Call before visiting.",
+      "lockRegion": "No",
+      "region": "South",
+      "reason": "Starts on Monday.",
+      "escalation": "Operations lead",
+      "followUp": "2026-12-10",
+      "limitNote": "Within limit.",
+      "serial": "8900000000000",
+      "photo": "file-id-1",
+      "attachments": [
+        "file-id-2",
+        "file-id-3"
+      ],
+      "fee": {
+        "amount": 250,
+        "method": "UPI",
+        "status": "paid"
+      },
+      "appointment": "2026-12-16 11:00",
+      "site": {
+        "lat": 12.971599,
+        "lng": 77.594566,
+        "address": "Sample Road, Sample City"
+      },
+      "openedAt": {
+        "lat": 12.9716,
+        "lng": 77.5946
+      },
+      "meetAt": {
+        "lat": 18.52043,
+        "lng": 73.856743
+      },
+      "mode": "Road",
+      "travelDate": "2026-12-16",
+      "items": [
+        {
+          "itemType": "Part",
+          "description": "Charger",
+          "qty": 1,
+          "price": 35.5,
+          "amount": 35.5
+        },
+        {}
+      ]
+    },
+    "cid": "m-00000000-0000-4000-8000-000000000000",
+    "reqId": "m-2"
+  }
+}

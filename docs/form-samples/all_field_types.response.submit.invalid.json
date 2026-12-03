@@ -1,0 +1,21 @@
+{
+  "_source": {
+    "kind": "SHAPE FROM CODE, no captured reply",
+    "basis": "lib/features/forms/form_rules.dart (serverErrors); web repo origin/dev sd_config.erl. Messages: the definition's uniqueMessage and the server's required text."
+  },
+  "type": "sd",
+  "action": "tstruct.submit",
+  "reqId": "m-2",
+  "ok": false,
+  "error": {
+    "code": "invalid_values",
+    "message": "Some fields need attention.",
+    "details": {
+      "fields": {
+        "title": "This title is already used.",
+        "quantity": "This field is required.",
+        "items.1.qty": "This field is required."
+      }
+    }
+  }
+}

@@ -91,7 +91,7 @@ Definition level: `name, caption, description, allowForward, sections[], fields[
 | `hidden` | switched off for the person; server keeps default/saved | hides and never sends (`isVisible`). Web still sends a hidden `calc/fetch/autogenerate/fill` field |
 | `readOnly` | locked; new record gets `default`; edit keeps saved | yes (`form_field_row.dart:75`) |
 | `default` | fixed starting value for text, email, url, mobile, wholenumber, number, date, time, single list | yes (`startingValue`) |
-| `defaultNow` | `false` turns off today/now/location start | date, time yes; location start (GPS) no |
+| `defaultNow` | `false` turns off today/now/location start | yes (location only when permission is already granted) |
 | `rule` | `{expr, message}`, max 500/200 chars. Example `{"expr":"Length(phone)=10","message":"Ten digits please"}` | **missing** (field kept in `raw`, ignored) |
 | `calc` | `{expr}`. Example `IIF(age>18,"Adult","Minor")` | **missing**; only shown locked (`hasCalc`) |
 | `fetch` | `{type:"query"\|"api", form, valueField, labelField, where, sort, params:{p:{field}}}` | **missing** |
@@ -109,7 +109,7 @@ Definition level: `name, caption, description, allowForward, sections[], fields[
 | selection `api` / `source {type: datasource\|api\|query, name, params, valueColumn, labelColumn}`, `allowTyping`, `multi` | options from a data source/API/other form; server stores `labels[name]` | **missing** |
 | fill `fillFrom`, `sourceProp` | read-only copy from a selection or a profile key | **missing** |
 | mobile `countryPicker`, `defaultCountry`, `withCountryCode` | phone UI | no; validated only as 6-15 digits |
-| location | `{lat,lng,address?}`; start on GPS | typed "lat, lng" only, no capture/map |
+| location | `{lat,lng,address?}`; start on GPS | capture, map picker and `defaultNow` (`forms.md`, "Location field") |
 | toggle `default:"Yes"` | switch, saved `Yes`/`No` | **missing** |
 | file (`multi`), payment (`amount, currency, methods`), slot (`of`), barcode | upload, amount+method+status, booking slot, scan | **missing** |
 | autogenerate `prefix suffix digits start resetEvery` | never sent; server fills | yes (not sent) |
@@ -176,7 +176,7 @@ Definition level: `name, caption, description, allowForward, sections[], fields[
 | 9 | Types: selection (datasource/api/query), fill, `fetch` (`datasource.run`) | missing | large |
 | 10 | List `dependsOn`, `where`, `optionProps`, `optionLabels`, `prefill`, `allowAll` | missing (list sourced via other calls) | medium |
 | 11 | Types: file, payment, slot, barcode | missing | large each |
-| 12 | Location capture (GPS) and `defaultNow` start; address | partly (typed only) | medium |
+| 12 | Location capture (GPS) and `defaultNow` start; address | done (`forms.md`, "Location field") | medium |
 | 13 | Mobile phone validation (libphonenumber) and `countryPicker` | partly (digit count) | medium |
 | 14 | Required/range/type messages | done (wording differs from server; fine) | none |
 | 15 | Server error mapping `details.fields` incl. `items.1.item` | done | none |

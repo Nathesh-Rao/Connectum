@@ -6,7 +6,7 @@ A debug-only route that draws the real Connectum screens on fake, in-memory data
 
 - In the app (debug or profile build): navigate to `/debug/screenshots`, pick a scene.
 - Straight to a scene, with no sign-in: `flutter run --dart-define=START_ROUTE=/debug/screenshots/chat_group`
-- Scene ids: see [Scenes](#scenes) below. The gallery groups them by section (Chat, Notifications, Inbox, Smart View).
+- Scene ids: see [Scenes](#scenes) below. The gallery groups them by section (Chat, Notifications, Inbox, Smart View, Forms).
 
 The route is registered only when `!kReleaseMode` (`AppPages.build`), and `START_ROUTE` is ignored in release. `test/debug_screenshots/studio_release_guard_test.dart` checks both, and that nothing outside `lib/debug/` refers to the studio.
 
@@ -20,7 +20,7 @@ A floating toolbar sits under the frame, outside the capture.
 | Mock status bar | Draws 9:41, full signal, wifi and full battery over the top inset (no real status bar is ever captured) |
 | Clean | Hides the toolbar. A long press on the frame does the same and brings it back |
 | Export PNG | Captures the frame at the preset's pixel ratio, saves it in the temp folder as `<scene>_<preset>.png` (for example `chat_group_iphone69.png`) and opens the share sheet (AirDrop, Save Image, Files) |
-| Next scene / All scenes | Step through the scenes of the same section (it wraps inside Chat, Notifications, Inbox or Smart View), or go back to the list |
+| Next scene / All scenes | Step through the scenes of the same section (it wraps inside its section), or go back to the list |
 
 The frame is fixed: text scale 1.0, light theme only, reduced motion (no typing dots, cursor blink, shimmer or entrance), no debug banner. "Device size" uses the screen as it is and exports at the device pixel ratio.
 
@@ -38,7 +38,7 @@ App Store Connect takes 1290 x 2796 for the 6.9" iPhone and 2064 x 2752 for the 
 
 ### Chat
 
-`chat_group`, `chat_list_swipe` (the chat list with a row swiped open), `chat_approvals`, `chat_direct`, `chat_composer_tray`, `chat_composer_reply`, `chat_composer_edit`, `chat_composer_emoji_panel`, `chat_composer_emoji_suggestion`, `chat_selection`, `chat_states`.
+`chat_group`, `chat_list_swipe` (the chat list with a row swiped left: Pin, Mute, Rename), `chat_approvals`, `chat_direct`, `chat_composer_tray`, `chat_composer_reply`, `chat_composer_edit`, `chat_composer_emoji_panel`, `chat_composer_emoji_suggestion`, `chat_selection`, `chat_states`.
 
 ### Notifications
 
@@ -92,6 +92,17 @@ The real `SmartViewView` and `SmartViewController` over a socket that answers `a
 | `smartview_zip` | Zip listing |
 | `smartview_text` | Text preview |
 | `smartview_csv` | CSV as a sheet |
+
+### Forms
+
+| Id | Shows |
+| --- | --- |
+| `forms_sheet` | The forms sheet: nine sample forms, three used lately (`data/studio_forms_sheet.dart`) |
+| `forms_sheet_search` | The same with "re" typed in the search |
+| `form_all_fields` | The real form screen on the all-types sample (`docs/form-samples/all_field_types.json`, copied into `data/studio_all_fields.dart`), a few answers filled in. The controller is real; the server, logic and location are answered from memory (`data/studio_form.dart`) |
+| `form_read_only` | Read-only fields: the flat neutral look (no outline, no lock) beside the dashed generated field |
+| `form_location` | The location field: empty, filled with its still map, and read only. The map is drawn in code (`data/studio_places.dart`); no map or location plugin runs |
+| `form_location_picker` | "Pick on map": search, the fixed pin, the address and Confirm |
 
 The drawer lists structures only: the app has no folders or "recent items" there.
 

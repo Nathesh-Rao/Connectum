@@ -40,6 +40,35 @@ Without `--obfuscate`/`--split-debug-info` the same command still works; the app
 ## Size numbers (arm64)
 See the report in the task that added this file; in short: the Play download for an arm64 phone is about 22-23 MB (compressed arm64 split of the bundle), the installed APK for arm64 about 45 MB.
 
+## Google Maps keys
+
+Location fields use Google for maps, place search and address lookup. The keys are never in git. Without them every build still works, the map areas say "Map unavailable (missing key)" and search and addresses use the phone's geocoder. The same key serves the SDK and the REST calls; the app reads it from the native config, so no dart-define is needed (also in an Xcode archive).
+
+| Platform | Where to put it | Template | How it reaches the app |
+| --- | --- | --- | --- |
+| Android | `MAPS_API_KEY=...` in `android/local.properties` (or a Gradle property or environment variable of that name) | `android/maps.properties.example` | `build.gradle.kts` > manifest placeholder > `com.google.android.geo.API_KEY` |
+| iOS | `GOOGLE_MAPS_API_KEY=...` in `ios/Flutter/Maps.xcconfig` | `ios/Flutter/Maps.xcconfig.example` | `Debug.xcconfig` / `Release.xcconfig` > `Info.plist` `GoogleMapsApiKey` > `AppDelegate` (`GMSServices.provideAPIKey`) |
+
+A CI or archive machine needs its own copy of both. The App Clip uses `Clip.xcconfig`, links no pods and gets no key.
+
+### Google Cloud setup (manual)
+
+1. In the Google Cloud console pick (or create) the project and link a billing account.
+2. Enable **Maps SDK for Android**, **Maps SDK for iOS**, **Places API (New)** (not the legacy "Places API") and **Geocoding API**. The Routes API is not used; do not enable it.
+3. Create an Android key. Application restriction: Android apps, package `com.agile.connectum`, with the SHA-1 of the debug keystore, of the upload key and of the Play app signing key (Play Console > App integrity). API restriction: Maps SDK for Android, Places API (New), Geocoding API.
+4. Create an iOS key. Application restriction: iOS apps, bundle id `com.agile.connectum`. API restriction: Maps SDK for iOS, Places API (New), Geocoding API.
+5. Put the keys in the two files above and rebuild.
+6. Quotas and budget: set a per-day and per-minute quota on Places API (New) and Geocoding API (start low, for example a few thousand requests a day, and raise it from real use) and a budget alert with e-mail thresholds (50, 90, 100 %). A budget alert does not stop spending; a quota does. The app also limits itself per run (`mobile-handoff/forms.md`, "Location field").
+7. Update App Store privacy and Play Data safety (`mobile-handoff/forms.md`, "Location field").
+
+### Header-based restriction of the REST calls
+
+The app sends `X-Goog-Api-Key` (Geocoding: also the `key` parameter) with `X-Android-Package` and `X-Android-Cert` (SHA-1 of the installed app's signing certificate, upper-case hex without colons, read at run time) or `X-Ios-Bundle-Identifier`.
+
+- Google says app restrictions "may not be fully supported on older legacy" services (the Geocoding web service is one of them) and asks to test that a wrong package, certificate or bundle id is **rejected**: <https://developers.google.com/maps/api-security-best-practices>. Test both web APIs with each key before release.
+- If a restricted key is refused for an API, the app falls back to the phone's geocoder for that API and logs which one (`google_maps`: "places refused" or "geocoding refused"). If Geocoding cannot take app restrictions, the choices are to accept the fallback, or the proxy server Google recommends (a backend change). Removing the app restriction from a key shipped in the app is not advised.
+- These headers can be copied by anyone who extracts the key, so the quotas above are the real cost limit.
+
 ## iOS App Clip version
 
 The App Clip (`Connectum Clip`) takes its version from `ios/Flutter/Clip.xcconfig` (`CURRENT_PROJECT_VERSION = $(FLUTTER_BUILD_NUMBER)`, `MARKETING_VERSION = $(FLUTTER_BUILD_NAME)`), so it always equals Runner's. Bump only `version:` in `pubspec.yaml`; App Store and device installs reject a Clip whose `CFBundleVersion` differs from the app's.
@@ -52,3 +81,11 @@ App Store Connect needs iPad screenshots (portrait, PNG or JPEG, no alpha, 2 to 
 - iPad 13-inch display (required, since the app runs on iPad): 2064 x 2752 or 2048 x 2732.
 - iPad 11-inch display (optional; Apple scales the 13-inch set when it is missing): 1668 x 2420, 1668 x 2388, 1640 x 2360 or 1488 x 2266.
 - Simulators for the shots: iPad Pro 13-inch (M4) and iPad Pro 11-inch (M4). Take them with the app in portrait.
+
+## Save to device (3 Dec 2026): permissions and store forms
+
+- Android: `WRITE_EXTERNAL_STORAGE` with `maxSdkVersion="28"` (asked only on Android 9 and older, only when saving). Android 10 and newer save through MediaStore with no permission. Pictures go to `Pictures/Connectum`, other files to `Download/Connectum`.
+- iOS: `NSPhotoLibraryAddUsageDescription` (add-only): "Connectum adds a picture to your photo library only when you choose to save it to this device." Other files go through the share sheet (Save to Files).
+- App Store Connect > App Privacy: check the answers with Photos add-only in mind. Nothing is read from the library and nothing new is collected or sent.
+- Play Console > Data safety: no new data is collected or shared; saving writes a copy on the person's own device.
+

@@ -1,0 +1,120 @@
+{
+  "_source": {
+    "kind": "RECONSTRUCTED, not actual data",
+    "basis": "field captions seen on the Punch In form in the app; names, types, settings and expressions are guesses"
+  },
+  "type": "sd",
+  "action": "tstruct.get",
+  "reqId": "m-1",
+  "ok": true,
+  "data": {
+    "tstruct": {
+      "name": "punch_in",
+      "caption": "Punch In",
+      "description": "",
+      "owner": "sample.owner",
+      "saveToDb": true,
+      "allowForward": true,
+      "keyField": "punchKey",
+      "creatorCanEdit": false,
+      "sections": [],
+      "fields": [
+        {
+          "name": "employeeCode",
+          "type": "text",
+          "caption": "Employee Code",
+          "required": false,
+          "section": null,
+          "condition": null,
+          "calc": {
+            "expr": "login_employeeCode"
+          },
+          "multiline": false,
+          "rich": false
+        },
+        {
+          "name": "employeeName",
+          "type": "text",
+          "caption": "Employee Name",
+          "required": false,
+          "section": null,
+          "condition": null,
+          "calc": {
+            "expr": "login_fullName"
+          },
+          "multiline": false,
+          "rich": false
+        },
+        {
+          "name": "docId",
+          "type": "autogenerate",
+          "caption": "Doc ID",
+          "required": false,
+          "section": null,
+          "condition": null,
+          "prefix": "PI-",
+          "suffix": "",
+          "digits": 4,
+          "start": 1,
+          "resetEvery": "never"
+        },
+        {
+          "name": "punchDate",
+          "type": "date",
+          "caption": "Punch Date",
+          "required": false,
+          "section": null,
+          "condition": null,
+          "readOnly": true,
+          "defaultNow": true
+        },
+        {
+          "name": "punchInTime",
+          "type": "time",
+          "caption": "Punch In Time",
+          "required": false,
+          "section": null,
+          "condition": null,
+          "readOnly": true,
+          "defaultNow": true
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "caption": "Note",
+          "required": false,
+          "section": null,
+          "condition": null,
+          "multiline": true,
+          "rich": false
+        },
+        {
+          "name": "location",
+          "type": "location",
+          "caption": "Location",
+          "required": true,
+          "section": null,
+          "condition": null,
+          "readOnly": true,
+          "defaultNow": true
+        },
+        {
+          "name": "punchKey",
+          "type": "text",
+          "caption": "Punch in for today (only one allowed)",
+          "required": false,
+          "section": null,
+          "condition": null,
+          "calc": {
+            "expr": "employeeCode+\"-\"+punchDate"
+          },
+          "unique": true,
+          "uniqueMessage": "Punch in already submitted for this date.",
+          "multiline": false,
+          "rich": false
+        }
+      ]
+    },
+    "rev": "0000000000000000"
+  }
+}

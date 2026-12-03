@@ -1,0 +1,239 @@
+{
+  "_source": {
+    "kind": "actual form definition",
+    "repository": "Axi-apps (web), read only",
+    "path": "connectum/tests/frontend/fixtures/punch_in.json",
+    "ref": "origin/dev a9e9b22e",
+    "added": "commit d5fa7e02, 29 Oct 2026",
+    "changed": "owner and the designations under readableBy replaced with placeholders; wrapped in the tstruct.get reply envelope (the fixture has no rev)"
+  },
+  "type": "sd",
+  "action": "tstruct.get",
+  "reqId": "m-1",
+  "ok": true,
+  "data": {
+    "tstruct": {
+      "caption": "Punch In",
+      "createdTs": 1793002103521,
+      "description": "",
+      "fields": [
+        {
+          "calc": {
+            "expr": "login_employeeCode"
+          },
+          "caption": "Employee code",
+          "condition": null,
+          "multiline": false,
+          "name": "employeeCode",
+          "required": false,
+          "rich": false,
+          "section": null,
+          "type": "text"
+        },
+        {
+          "calc": {
+            "expr": "login_fullName"
+          },
+          "caption": "employee name",
+          "condition": null,
+          "multiline": false,
+          "name": "employeeName",
+          "required": false,
+          "rich": false,
+          "section": null,
+          "type": "text"
+        },
+        {
+          "caption": "Punch In date",
+          "condition": null,
+          "name": "punchInDate",
+          "readOnly": true,
+          "required": false,
+          "section": null,
+          "type": "date"
+        },
+        {
+          "caption": "Punch in time",
+          "condition": null,
+          "name": "punchInTime",
+          "readOnly": true,
+          "required": false,
+          "rule": {
+            "expr": "(lastPunchIn==\"\" && lastRegularizedIn==\"\") || ((Val(lastPunchOut)>=Val(lastPunchIn) || Val(lastRegularizedOut)>=Val(lastPunchIn)) && (Val(lastPunchOut)>=Val(lastRegularizedIn) || Val(lastRegularizedOut)>=Val(lastRegularizedIn)))",
+            "message": "Your last punch was an In. Please punch out or regularize your missing punch-out before punching in again."
+          },
+          "section": null,
+          "type": "time"
+        },
+        {
+          "caption": "Punch in location",
+          "condition": null,
+          "name": "punchInLocation",
+          "readOnly": true,
+          "required": true,
+          "section": null,
+          "type": "location"
+        },
+        {
+          "calc": {
+            "expr": "Val(SubStr(punchInDate,7,4)+SubStr(punchInDate,4,2)+SubStr(punchInDate,1,2))*10000+Val(SubStr(punchInTime,1,2))*100+Val(SubStr(punchInTime,4,2))"
+          },
+          "caption": "Punch Moment",
+          "condition": null,
+          "name": "punchMoment",
+          "required": false,
+          "section": null,
+          "type": "wholenumber"
+        },
+        {
+          "caption": "Last Regularized Out",
+          "condition": null,
+          "fetch": {
+            "form": "regularize_attendance",
+            "labelField": "punchOutMoment",
+            "limit": 500,
+            "params": {
+              "employeeCode": {
+                "field": "employeeCode"
+              }
+            },
+            "sort": {
+              "dir": "desc",
+              "field": "punchOutMoment"
+            },
+            "type": "query",
+            "valueField": "punchOutMoment",
+            "where": {
+              "all": [
+                {
+                  "field": "employeeCode",
+                  "op": "eq",
+                  "param": "employeeCode"
+                }
+              ]
+            }
+          },
+          "name": "lastRegularizedOut",
+          "readOnly": true,
+          "required": false,
+          "section": null,
+          "type": "wholenumber"
+        },
+        {
+          "caption": "Last Regularized In",
+          "condition": null,
+          "fetch": {
+            "form": "regularize_attendance",
+            "labelField": "punchInMoment",
+            "limit": 500,
+            "params": {
+              "employeeCode": {
+                "field": "employeeCode"
+              }
+            },
+            "sort": {
+              "dir": "desc",
+              "field": "punchInMoment"
+            },
+            "type": "query",
+            "valueField": "punchInMoment",
+            "where": {
+              "all": [
+                {
+                  "field": "employeeCode",
+                  "op": "eq",
+                  "param": "employeeCode"
+                }
+              ]
+            }
+          },
+          "name": "lastRegularizedIn",
+          "readOnly": true,
+          "required": false,
+          "section": null,
+          "type": "wholenumber"
+        },
+        {
+          "caption": "Last Punch In",
+          "condition": null,
+          "fetch": {
+            "form": "punch_in",
+            "labelField": "punchMoment",
+            "limit": 500,
+            "params": {
+              "employeeCode": {
+                "field": "employeeCode"
+              }
+            },
+            "sort": {
+              "dir": "desc",
+              "field": "punchMoment"
+            },
+            "type": "query",
+            "valueField": "punchMoment",
+            "where": {
+              "all": [
+                {
+                  "field": "employeeCode",
+                  "op": "eq",
+                  "param": "employeeCode"
+                }
+              ]
+            }
+          },
+          "name": "lastPunchIn",
+          "readOnly": true,
+          "required": false,
+          "section": null,
+          "type": "wholenumber"
+        },
+        {
+          "caption": "Last Punch Out",
+          "condition": null,
+          "fetch": {
+            "form": "punch_out",
+            "labelField": "punchMoment",
+            "limit": 500,
+            "params": {
+              "employeeCode": {
+                "field": "employeeCode"
+              }
+            },
+            "sort": {
+              "dir": "desc",
+              "field": "punchMoment"
+            },
+            "type": "query",
+            "valueField": "punchMoment",
+            "where": {
+              "all": [
+                {
+                  "field": "employeeCode",
+                  "op": "eq",
+                  "param": "employeeCode"
+                }
+              ]
+            }
+          },
+          "name": "lastPunchOut",
+          "readOnly": true,
+          "required": false,
+          "section": null,
+          "type": "wholenumber"
+        }
+      ],
+      "modifiedTs": 1793182329082,
+      "name": "punch_in",
+      "owner": "sample.owner",
+      "readableBy": {
+        "designations": [
+          "Designation A",
+          "Designation B"
+        ]
+      },
+      "registers": null,
+      "saveToDb": true,
+      "sections": []
+    }
+  }
+}

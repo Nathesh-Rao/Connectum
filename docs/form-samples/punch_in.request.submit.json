@@ -1,0 +1,25 @@
+{
+  "_source": {
+    "kind": "ACTUAL definition; frame SHAPE FROM CODE, not captured",
+    "basis": "lib/data/repositories/submission_repository.dart (submitArgs), lib/features/forms/form_rules.dart (toSent). Values are placeholders that show each format. The four fetch fields are empty on a first punch and so left out."
+  },
+  "action": "tstruct.submit",
+  "args": {
+    "name": "punch_in",
+    "values": {
+      "employeeCode": "<employeeCode>",
+      "employeeName": "<employeeName>",
+      "punchInDate": "2000-01-01",
+      "punchInTime": "00:00",
+      "punchInLocation": {
+        "lat": 0.5,
+        "lng": 0.5,
+        "address": "<address>"
+      },
+      "punchMoment": 200001010000
+    },
+    "cid": "m-00000000-0000-4000-8000-000000000000",
+    "reqId": "m-2"
+  },
+  "frame": "/sd tstruct.submit {\"name\":\"punch_in\",\"values\":{\"employeeCode\":\"<employeeCode>\",\"employeeName\":\"<employeeName>\",\"punchInDate\":\"2000-01-01\",\"punchInTime\":\"00:00\",\"punchInLocation\":{\"lat\":0.5,\"lng\":0.5,\"address\":\"<address>\"},\"punchMoment\":200001010000},\"cid\":\"m-00000000-0000-4000-8000-000000000000\",\"reqId\":\"m-2\"}"
+}
