@@ -107,7 +107,7 @@ class RecordFieldsCard extends StatelessWidget {
         pictureOf: pictureOf,
       );
     }
-    return Text(r.value, style: AppText.inboxValue);
+    return AppLongText(r.value, style: AppText.inboxValue);
   }
 
   static List<String> _peopleOf(String value) => [

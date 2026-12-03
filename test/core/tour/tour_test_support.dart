@@ -5,15 +5,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// A store that lives in memory. The intro dialog of user `u1` counts
-/// as seen unless [hasIntro] is true, so other tests never meet the dialog.
-TourStore memoryStore([Map<String, String>? data, bool hasIntro = false]) {
-  final map = data ?? <String, String>{};
-  if (!hasIntro) map.putIfAbsent(TourStore.introKeyOf('u1'), () => '1');
+/// The device file of a [memoryStore], shared by stores that stand for one
+/// install.
+class MemoryTourFile {
+  String? text;
+}
+
+/// A store that lives in memory. The intro dialog counts as seen unless
+/// [hasIntro] is true, so other tests never meet the dialog. [legacy] holds
+/// old per-user secure-storage keys.
+TourStore memoryStore([
+  MemoryTourFile? file,
+  bool hasIntro = false,
+  Map<String, String>? legacy,
+]) {
+  final f = file ?? MemoryTourFile();
+  if (!hasIntro && f.text == null) f.text = '{"intro":true}';
   return TourStore(
-    read: (k) async => map[k],
-    write: (k, v) async => map[k] = v,
-    delete: (k) async => map.remove(k),
+    readFile: () async => f.text,
+    writeFile: (t) async => f.text = t,
+    readLegacy: (k) async => legacy?[k],
   );
 }
 

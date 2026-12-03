@@ -327,13 +327,6 @@ void main() {
       expect(repo.canReplyToNote(note(all, '3')), isTrue);
     });
 
-    test('the rule is one constant; chats keep their 15 minutes', () {
-      expect(SelfConversation.hasEditWindow, isFalse);
-      final ancient = repo.clock() - const Duration(days: 40).inMilliseconds;
-      expect(SelfConversation.isInEditWindow(ancient, repo.clock()), isTrue);
-      expect(SelfConversation.editWindow, const Duration(minutes: 15));
-    });
-
     test(
       'a pending, failed or deleted note cannot be edited or quoted',
       () async {
@@ -413,7 +406,7 @@ void main() {
         });
         expect(note(await notes(), '111').text, 'old');
         expect(await count('outbox'), 0);
-        expect(notices, ["Can't edit this note yet"]);
+        expect(notices, [MessageRepository.editLimitReached]);
         final sentBefore = socket.sent.length;
         await repo.flush();
         await settle();
@@ -448,7 +441,7 @@ void main() {
         expect(m.isEditPending, isFalse);
         expect(m.editedTs, isNull);
         expect(await count('outbox'), 0);
-        expect(notices, [MessageRepository.cantEditYet]);
+        expect(notices, [MessageRepository.editLimitReached]);
         final sentBefore = socket.sent.length;
         await repo.flush();
         await settle();

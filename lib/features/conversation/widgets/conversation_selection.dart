@@ -222,7 +222,11 @@ class ConversationReactionOverlay extends StatelessWidget {
             onPick: c.reactSelected,
             onMore: () async {
               final id = m;
-              final emoji = await EmojiPickerSheet.show(context, mine: mine);
+              final emoji = await EmojiPickerSheet.show(
+                context,
+                mine: mine,
+                recents: c.emojiRecents,
+              );
               if (emoji != null && id != null) {
                 c.selection.clear();
                 await c.toggleReaction(id, emoji);

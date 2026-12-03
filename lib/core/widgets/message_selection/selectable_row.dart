@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../selection/message_selection.dart';
 import 'package:connectum/core/theme/theme.dart';
+import 'package:connectum/core/utils/utils.dart';
 import 'swipe_to_reply.dart';
 
 /// Wraps one message row of a thread: a tinted band across the full width
@@ -57,7 +58,7 @@ class SelectableRow extends StatelessWidget {
             child: AnimatedOpacity(
               duration: AppDurations.reduced,
               opacity: isSelected ? 1 : 0,
-              child: const ColoredBox(color: AppColors.selectionTint),
+              child: ColoredBox(color: ChatPalette.of(context).selection),
             ),
           ),
         ),

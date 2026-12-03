@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import '../../core/debug/seed_ui.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/routes/conversation_route.dart';
+import 'package:connectum/core/log/log.dart';
 import 'package:connectum/core/tour/tour.dart';
 import 'package:connectum/core/utils/utils.dart';
 import 'package:connectum/core/widgets/widgets.dart';
@@ -40,6 +41,8 @@ class ChatsController extends GetxController {
     required this.avatars,
     this.tour,
     this.profiles,
+    this.approvals,
+    this.inbox,
   });
 
   static const _searchDelay = Duration(milliseconds: 250);
@@ -50,6 +53,11 @@ class ChatsController extends GetxController {
 
   /// People's chosen presence; null where it is not set up.
   final PeopleProfiles? profiles;
+
+  /// The requests waiting for me (a chat with their sender shows them) and
+  /// the people cards (the job title under a row); null where not set up.
+  final ApprovalRepository? approvals;
+  final InboxRepository? inbox;
   final FeedRepository feed;
   final SessionStore store;
   final ConnectivityService connectivity;
@@ -70,6 +78,9 @@ class ChatsController extends GetxController {
   final unreadChats = 0.obs;
   final filter = ChatFilterKind.all.obs;
   final hasThreads = false.obs;
+
+  /// Bumps when people's cards were learned, so a row's job title redraws.
+  final designationTick = 0.obs;
   final threadUnread = 0.obs;
   final query = ''.obs;
   final searchConversations = <Conversation>[].obs;
@@ -78,6 +89,9 @@ class ChatsController extends GetxController {
   final minute = DateTime.now().obs;
   final isRefreshing = false.obs;
   final newChatButton = NewChatButtonState();
+
+  /// The swipe rows of the list and of the search results.
+  final swipe = AppSwipeController();
 
   final _rows = <String, Rx<Conversation>>{};
   final _all = <String, Conversation>{};
@@ -96,11 +110,21 @@ class ChatsController extends GetxController {
   void onInit() {
     super.onInit();
     ever(filter, (_) {
+      swipe.closeAll();
       showNewChat();
       _apply();
     });
     ever(viewState, (_) => showNewChat());
     ever(conversations.conversations, (_) => _apply());
+    final people = inbox;
+    if (people != null) {
+      ever(people.cardRevision, (_) => designationTick.value++);
+    }
+    final waiting = approvals;
+    if (waiting != null) {
+      ever(waiting.all, (_) => _apply());
+      fireAndLog('chats_controller', () => waiting.start(isKept: true));
+    }
     ever(conversations.isLoaded, (_) => _apply());
     ever(conversations.loadError, (_) => _apply());
     ever(conversations.isSynced, (_) => _apply());
@@ -108,6 +132,7 @@ class ChatsController extends GetxController {
     ever(connectivity.state, (_) => _apply());
     ever(viewState, (_) => _scheduleTour());
     ever(shell.tab, (tab) {
+      swipe.closeAll();
       if (tab == HomeTab.chats) {
         _scheduleTour();
       } else {
@@ -116,6 +141,7 @@ class ChatsController extends GetxController {
       }
     });
     ever(store.current, (_) {
+      swipe.closeAll();
       clearSearch();
       _rows.clear();
       _all.clear();
@@ -134,13 +160,71 @@ class ChatsController extends GetxController {
   Rx<Conversation> rowOf(String id) => _rows[id]!;
 
   /// Rows read for another organisation or person are never built into the
-  /// list, whatever the repository still holds.
+  /// list, whatever the repository still holds. A chat with a person whose
+  /// form waits for my answer shows the web's line and badge, and such a
+  /// person gets a row even with no chat yet (`waitingFormSenders`).
   List<Conversation> get _source {
     if (SeedUi.isActive) return SeedUi.conversations();
     if (conversations.listScope != '${store.orgId}/${store.userId}') {
       return const [];
     }
-    return conversations.conversations.toList();
+    final rows = conversations.conversations.toList();
+    final waiting = approvals;
+    if (waiting == null) return rows;
+    final senders = ApprovalChatCards.waitingSenders(waiting.all);
+    if (senders.isEmpty) return rows;
+    final have = <String>{};
+    final out = [
+      for (final c in rows)
+        if (c.kind == 'dm' && senders[_peerOf(c)] != null)
+          () {
+            have.add(_peerOf(c));
+            final w = senders[_peerOf(c)]!;
+            return c.withWaitingApproval(text: w.preview, count: w.count);
+          }()
+        else
+          c,
+    ];
+    for (final w in senders.values) {
+      if (have.contains(w.username)) continue;
+      out.add(
+        Conversation(
+          convId: 'dm:${w.username}',
+          kind: 'dm',
+          title: w.name,
+          lastText: w.preview,
+          lastKind: Conversation.kApprovalPreview,
+          lastTs: waiting.all
+              .where((a) => a.fromUser.toLowerCase() == w.username)
+              .fold(0, (n, a) => a.createdTs > n ? a.createdTs : n),
+          unread: w.count,
+        ),
+      );
+    }
+    return out;
+  }
+
+  static String _peerOf(Conversation c) =>
+      ConversationRepository.targetOf(c.convId).toLowerCase();
+
+  /// The job title of the person of a direct chat, once their card is known
+  /// ("Direct message · Manager"). Reads an Rx value: call it in Obx.
+  String designationOf(Conversation c) {
+    final people = inbox;
+    if (people == null || c.kind != 'dm') return '';
+    designationTick.value;
+    return people.cardOf(_peerOf(c))?.designation ?? '';
+  }
+
+  void _learnDesignations(List<Conversation> rows) {
+    final people = inbox;
+    if (people == null) return;
+    final names = [
+      for (final c in rows)
+        if (c.kind == 'dm') _peerOf(c),
+    ];
+    if (names.isEmpty) return;
+    fireAndLog('chats_controller', () => people.loadCards(names));
   }
 
   /// Called by the chips. The selection is the person's: only a tap changes
@@ -159,6 +243,7 @@ class ChatsController extends GetxController {
     _all
       ..clear()
       ..addEntries(source.map((c) => MapEntry(c.convId, c)));
+    _learnDesignations(source);
     // A muted conversation keeps its own count but is left out of the tab
     // dot.
     unreadChats.value = source.where((c) => c.unread > 0 && !c.isMuted).length;
@@ -177,7 +262,10 @@ class ChatsController extends GetxController {
       }
     }
     _rows.removeWhere((id, _) => !_all.containsKey(id));
-    if (!_sameIds(ids)) visibleIds.assignAll(ids);
+    if (!_sameIds(ids)) {
+      swipe.closeAll();
+      visibleIds.assignAll(ids);
+    }
     final state = _stateFor(source.isEmpty);
     viewState.value = state == AppViewState.content && shown.isEmpty
         ? AppViewState.empty
@@ -246,7 +334,12 @@ class ChatsController extends GetxController {
     showNewChat();
     await WidgetsBinding.instance.endOfFrame;
     if (isClosed) return TourStart.failed;
-    return tour.start(isEmpty: isEmpty);
+    return tour.start(isEmpty: isEmpty, onRowShown: _nudgeFirstRow);
+  }
+
+  void _nudgeFirstRow() {
+    final id = visibleIds.firstOrNull;
+    if (!isClosed && id != null) swipe.nudge(id);
   }
 
   // ---- header ----------------------------------------------------------------
@@ -266,9 +359,15 @@ class ChatsController extends GetxController {
     return store.userId ?? identity?.username ?? '';
   }
 
-  void openNotifications() => Get.toNamed(AppRoutes.notifications);
+  void openNotifications() {
+    swipe.closeAll();
+    Get.toNamed(AppRoutes.notifications);
+  }
 
-  void openProfile() => Get.toNamed(AppRoutes.profile);
+  void openProfile() {
+    swipe.closeAll();
+    Get.toNamed(AppRoutes.profile);
+  }
 
   /// The signed-in person's display name, the same as the Profile screen's.
   String get profileName {
@@ -285,7 +384,10 @@ class ChatsController extends GetxController {
         : store.identity.value?.username,
   );
 
-  void openWorkspace() => Get.toNamed(AppRoutes.workspace);
+  void openWorkspace() {
+    swipe.closeAll();
+    Get.toNamed(AppRoutes.workspace);
+  }
 
   static const needsConnection =
       'This needs a connection. Try again when you are online.';
@@ -327,6 +429,7 @@ class ChatsController extends GetxController {
   );
 
   void open(String convId) {
+    swipe.closeAll();
     ConversationRoute.open(convId);
   }
 
@@ -359,9 +462,21 @@ class ChatsController extends GetxController {
 
   void showNewChat() => newChatButton.show();
 
+  /// A drag that scrolls the list closes an open row; every scroll moves the
+  /// new chat button.
+  bool onListScroll(ScrollNotification n) {
+    if (n is ScrollStartNotification &&
+        n.dragDetails != null &&
+        n.metrics.axis == Axis.vertical) {
+      swipe.closeAll();
+    }
+    return newChatButton.onScroll(n);
+  }
+
   // ---- refresh -----------------------------------------------------------------
 
   Future<void> refreshList() async {
+    swipe.closeAll();
     if (isOffline) return;
     isRefreshing.value = true;
     try {
@@ -387,6 +502,7 @@ class ChatsController extends GetxController {
   // ---- search ------------------------------------------------------------------
 
   void onQueryChanged(String value) {
+    swipe.closeAll();
     query.value = value;
     hasSearched.value = false;
     _searchTimer?.cancel();
@@ -430,7 +546,7 @@ class ChatsController extends GetxController {
     final like =
         '%${q.replaceAll(r'\', r'\\').replaceAll('%', r'\%').replaceAll('_', r'\_')}%';
     final convRows = await db.query(
-      'SELECT conv_id FROM conversations WHERE org_id = ? AND user_id = ? AND is_archived = 0 '
+      'SELECT conv_id, title, last_text FROM conversations WHERE org_id = ? AND user_id = ? AND is_archived = 0 '
       "AND (title LIKE ? ESCAPE '\\' OR last_text LIKE ? ESCAPE '\\')",
       [org, user, like, like],
     );
@@ -439,22 +555,34 @@ class ChatsController extends GetxController {
       'JOIN conversations c ON c.org_id = m.org_id AND c.user_id = m.user_id AND c.conv_id = m.conv_id '
       "WHERE m.org_id = ? AND m.user_id = ? AND m.kind = 'chat' AND m.is_deleted = 0 "
       "AND m.is_encrypted_unsupported = 0 AND c.is_archived = 0 AND m.text LIKE ? ESCAPE '\\' "
-      'ORDER BY m.ts DESC LIMIT 40',
+      'ORDER BY m.ts DESC LIMIT 400',
       [org, user, like],
     );
     if (seq != _searchSeq) return;
+    // The text of a file message holds its tags and keys: only its words and
+    // file names are searched.
+    final lower = q.toLowerCase();
+    bool hasWords(Object? text) => AttachmentMessage.searchText(
+      idText(text),
+    ).toLowerCase().contains(lower);
+    final shownRows = [
+      for (final r in messageRows)
+        if (hasWords(r['text'])) r,
+    ].take(40);
     searchConversations.assignAll([
       for (final r in convRows)
-        if (_all[idText(r['conv_id'])] case final c?)
-          if (ChatFilter.matches(filter.value, c)) c,
+        if (idText(r['title']).toLowerCase().contains(lower) ||
+            hasWords(r['last_text']))
+          if (_all[idText(r['conv_id'])] case final c?)
+            if (ChatFilter.matches(filter.value, c)) c,
     ]);
     searchMessages.assignAll([
-      for (final r in messageRows)
+      for (final r in shownRows)
         MessageHit(
           convId: idText(r['conv_id']),
           title: idText(r['title']),
           snippet:
-              AttachmentTag.preview(idText(r['text'])) ??
+              AttachmentMessage.previewOf(idText(r['text'])) ??
               _snippet(idText(r['text']), q),
           ts: intOf(r['ts']),
         ),

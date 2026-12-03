@@ -4,9 +4,9 @@ Read from the web repo (read-only): `connectum-backend/src/security/sd_ident.erl
 
 ## Sign in
 
-`POST /api/sd/login/password` (no auth) `{email, password, deviceId}`. Plain password over TLS (the server hashes with salted PBKDF2-SHA256; nothing is derived on the client). `client:"mobile"` stays off.
+`POST /api/sd/login/password` (no auth) `{email, password, deviceId, remember?}`. Plain password over TLS (the server hashes with salted PBKDF2-SHA256; nothing is derived on the client). `remember: true` (a real boolean, only when the box "Remember my sign-in on this device" under the password field is ticked) makes the answer carry `trust`; see `sessions.md`, "Remember my sign-in". The `client:"mobile"` field belongs to `enter`, not to this call.
 
-Answer: the same object as `login/verify` (`token`, `expiresTs`, `identity`, `enterprises`, `trust`). `identity.hasPassword` tells whether the account has a password. No 2FA or password-change step follows (`totpDue` / `mustChangePassword` are not part of this path), so the app reuses `AuthRepository._finishLogin`: the trust token is saved, the identity stored, and the enterprise list opens, exactly as after the code.
+Answer: the same object as `login/verify` (`token`, `expiresTs`, `identity`, `enterprises`, `trust`). `identity.hasPassword` tells whether the account has a password. No 2FA or password-change step follows (`totpDue` / `mustChangePassword` are not part of this path), so the app reuses `AuthRepository._finishLogin`: the trust token is saved only when the box was ticked (a sign-in without the tick deletes the stored one), the identity stored, and the enterprise list opens, exactly as after the code.
 
 The password is 1 to 128 bytes. The email is not case sensitive; the password is.
 
@@ -14,8 +14,8 @@ The password is 1 to 128 bytes. The email is not case sensitive; the password is
 
 | Code | HTTP | When | Shown |
 |---|---|---|---|
-| `invalid_credentials` | 401 | wrong password, unknown email, account with no password, empty password, malformed email: all the same answer | "That email and password do not match. You can sign in with an emailed code instead." plus a "Use email code instead" link |
-| `rate_limited` | 429 | 8 wrong tries per email in 15 minutes (the correct password is refused too), or the per-IP limit | "Too many wrong passwords. Use an emailed code, or try again in a few minutes." plus the link |
+| `invalid_credentials` | 401 | wrong password, unknown email, account with no password, empty password, malformed email: all the same answer | the server's `error.message` ("That email and password do not match. You can sign in with an emailed code instead." when none) |
+| `rate_limited` | 429 | 8 wrong tries per email in 15 minutes (the correct password is refused too), or the per-IP limit | the server's `error.message` (static "Too many wrong passwords..." only if none), the wait from `error.retryAfter` on the button, plus "Use an emailed code instead" |
 | `network` / `bad_response` | – | no connection | "Can't reach the server..."; the form (email and password) is kept |
 
 A refusal clears the password field and keeps the email. The answer carries no retry time (no `retryAfter`, no `Retry-After` header was found); the app shows a countdown only if `ApiException.retryAfterSeconds` is present, which today it is not. The email code is never locked by the password lock.
@@ -48,3 +48,5 @@ No current password and no confirm field are asked (the emailed code is the proo
 1. Do the dev seed users have passwords? Nothing in `deploy/demo` or the tests seeds one; a password is only set through the emailed-code flow, so a seed user has none until it sets one (`CONNECTUM_DEV_OTP=1` returns the code).
 2. Could the 429 for a locked password carry `retryAfter` (the lock is a fixed 15 minute window per email)? The countdown is built but has nothing to show.
 3. `docs/LOGIN_INTEGRATION.md` still describes the older username/admin password and `mustChangePassword`; confirm it does not apply to `login/password`.
+
+Changing, setting, removing or resetting the password ends every remembered device on the server; the app deletes the stored trust token for the account's e-mail at the same moment.

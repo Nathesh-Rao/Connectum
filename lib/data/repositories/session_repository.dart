@@ -14,6 +14,7 @@ import '../attachment_cache.dart';
 import '../redact.dart';
 import 'e2e_repository.dart';
 import '../session_store.dart';
+import '../../core/network/api_endpoints.dart';
 
 class SessionRepository extends GetxService {
   SessionRepository(
@@ -41,6 +42,12 @@ class SessionRepository extends GetxService {
 
   final loginNotice = RxnString();
 
+  /// One silent try to enter the same enterprise again after a 401, with the
+  /// remembered-device token (set by `AuthRepository.attachSilentRelogin`).
+  Future<bool> Function(String enterprise)? silentRelogin;
+  DateTime? _lastSilentTry;
+  static const _silentRetryGap = Duration(minutes: 2);
+
   /// Set by a log out so the sign-in screen opens with the email filled in.
   final loginEmail = RxnString();
   final _ready = Completer<void>();
@@ -55,14 +62,17 @@ class SessionRepository extends GetxService {
   Future<void> onInit() async {
     super.onInit();
     _api.unauthorized.listen(
-      (_) => handleAuthFailed(),
+      (_) => handleAuthFailed(canRelogin: true),
       onError: streamOnError('session_repository'),
     );
     ever(_socket.connection, (state) {
       if (state == SocketState.sessionReplaced) handleSessionReplaced();
-      if (state == SocketState.authFailed) handleAuthFailed();
-      if (state == SocketState.expired) handleAuthFailed(expiredNotice);
-      if (state == SocketState.superseded) handleAuthFailed(supersededNotice);
+      if (state == SocketState.authFailed) {
+        handleAuthFailed(canRelogin: true);
+      }
+      if (state == SocketState.expired) handleAuthFailed(notice: expiredNotice);
+      if (state == SocketState.superseded)
+        handleAuthFailed(notice: supersededNotice);
     });
     await _store.load();
     final info = _store.current.value;
@@ -135,7 +145,7 @@ class SessionRepository extends GetxService {
     if (endOnServer && token != null) {
       fireAndLog(
         'session_repository',
-        () => _api.post('/logout', bearer: token),
+        () => _api.post(ApiEndpoints.logout, bearer: token),
       );
     }
     await _store.clear();
@@ -162,13 +172,37 @@ class SessionRepository extends GetxService {
 
   /// Expired token or handshake failure: the token goes, the cached rows and
   /// the outbox stay and flush after the next login to the same org and user.
-  Future<void> handleAuthFailed([String notice = endedNotice]) async {
-    if (_isHandling || _store.current.value == null) return;
+  ///
+  /// With [canRelogin] (a 401 or a handshake error, never a superseded or
+  /// replaced session) and a remembered-device token, one silent sign-in is
+  /// tried first, at most once in two minutes; if it works the person never
+  /// sees the sign-in screen.
+  Future<void> handleAuthFailed({
+    String notice = endedNotice,
+    bool canRelogin = false,
+  }) async {
+    final info = _store.current.value;
+    if (_isHandling || info == null) return;
     AppLog.w('session', 'auth failed or expired: token cleared, back to login');
     _isHandling = true;
     await _socket.stop();
     await _store.clear();
+    if (canRelogin && await _trySilentRelogin(info.orgId)) return;
     _goToLogin(notice);
+  }
+
+  Future<bool> _trySilentRelogin(String orgId) async {
+    final relogin = silentRelogin;
+    final last = _lastSilentTry;
+    final now = DateTime.now();
+    if (relogin == null ||
+        (last != null && now.difference(last) < _silentRetryGap)) {
+      return false;
+    }
+    _lastSilentTry = now;
+    final isBack = await relogin(orgId);
+    AppLog.i('session', 'silent re-login ${isBack ? 'ok' : 'not possible'}');
+    return isBack;
   }
 
   Future<void> signOut() async {
@@ -200,9 +234,9 @@ class SessionRepository extends GetxService {
 
   /// The person's own log out. Ends both server sessions (best effort, a
   /// failure never blocks), stops the socket, drops the organisation token and
-  /// the account session, and wipes every cached row and the outbox. Kept:
-  /// the encryption keys and key pins, the remember-this-device tokens and the
-  /// device id. The people and screens behind it read from the stores, which
+  /// the account session, and wipes every cached row and the outbox. The
+  /// remembered-device tokens stay (`SessionStore.shouldForgetDeviceOnSignOut`).
+  /// Kept: the encryption keys and key pins and the device id. The people and screens behind it read from the stores, which
   /// are emptied here, so nothing stale is left for the next sign-in.
   Future<void> logOut({required String notice}) async {
     AppLog.i('session', 'log out (account)');
@@ -220,7 +254,7 @@ class SessionRepository extends GetxService {
       for (final token in [orgToken, identityToken])
         if (token != null)
           _api
-              .post('/logout', bearer: token)
+              .post(ApiEndpoints.logout, bearer: token)
               .timeout(const Duration(seconds: 3))
               .then(
                 (_) {},
@@ -235,6 +269,7 @@ class SessionRepository extends GetxService {
     await _links.clear();
     await _store.clear();
     await _store.clearIdentity();
+    await _store.forgetDeviceOnSignOut();
     loginEmail.value = email;
     _goToLogin(notice);
   }

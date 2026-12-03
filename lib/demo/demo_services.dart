@@ -46,7 +46,10 @@ class DemoSessionStore extends SessionStore {
   Future<void> saveTrust(String email, String trust) async {}
 
   @override
-  Future<void> clearTrust(String email) async {}
+  Future<void> clearTrust(String email, String reason) async {}
+
+  @override
+  Future<void> clearAllTrust(String reason) async {}
 
   @override
   Future<String> deviceId() async => 'demo-device';

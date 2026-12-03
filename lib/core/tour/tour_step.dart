@@ -25,6 +25,7 @@ class TourStep {
     this.canScroll = false,
     this.actions = const [],
     this.side = TourSide.auto,
+    this.onShown,
   });
 
   final GlobalKey target;
@@ -47,4 +48,8 @@ class TourStep {
   /// target; undone when the person leaves the step or the tour ends.
   final List<TourAction> actions;
   final TourSide side;
+
+  /// Called once each time the step's card appears, with the target already
+  /// lit: for a demonstration on the screen itself. It must change no data.
+  final VoidCallback? onShown;
 }

@@ -6,6 +6,7 @@ import 'package:connectum/data/models/models.dart';
 import '../api/api_client.dart';
 import '../session_store.dart';
 import 'session_repository.dart';
+import '../../core/network/api_endpoints.dart';
 
 enum LoginStartKind { codeSent, trusted, throttled }
 
@@ -56,6 +57,10 @@ class AuthRepository extends GetxService {
   final SessionStore _store;
   final SessionRepository _session;
 
+  /// Hands the session repository the silent re-entry it may try once when a
+  /// session ends by itself (see [silentRelogin]).
+  void attachSilentRelogin() => _session.silentRelogin = silentRelogin;
+
   String _identityToken() {
     final token = _store.identity.value?.token;
     if (token == null) throw const ApiException('unauthenticated', '');
@@ -77,21 +82,47 @@ class AuthRepository extends GetxService {
         'bad_response',
       };
       if (trust == null || keep.contains(e.code)) rethrow;
-      // A trusted start that fails drops the stored token and asks for a code.
-      await _store.clearTrust(email);
+      // A trusted start the server refused goes on with a code. The token is
+      // only deleted when the server answers `sent:true`.
+      AppLog.d('trust', 'login/start with trust refused (${e.code})');
       return _startLogin(email, null);
     }
   }
 
+  /// True when a trust token is stored for this email (the sign-in screen's
+  /// "You're remembered on this device." hint). The token is never exposed.
+  Future<bool> isRemembered(String email) async {
+    final isHeld = (await _store.trustFor(email))?.isNotEmpty ?? false;
+    AppLog.d(
+      'trust',
+      'trust: stored for this e-mail: ${isHeld ? 'yes' : 'no'}',
+    );
+    return isHeld;
+  }
+
   Future<LoginStart> _startLogin(String email, String? trust) async {
+    AppLog.d(
+      'trust',
+      'login/start sent trust: ${trust == null ? 'no' : 'yes'}',
+    );
     final data = await _api.post(
-      '/login/start',
+      ApiEndpoints.loginStart,
       body: {'email': email, 'trust': ?trust},
       shouldRetry: true,
     );
     if (data['trusted'] == true && data['token'] != null) {
+      AppLog.d('trust', 'login/start answer: trusted: true');
       await _acceptIdentity(data, email);
       return const LoginStart(LoginStartKind.trusted);
+    }
+    AppLog.d(
+      'trust',
+      'login/start answer: ${data['sent'] == false ? 'sent: false' : 'sent: true'}',
+    );
+    // A token that did not sign in is no longer valid (expired, made up, the
+    // password changed): forget it and go on with the code. Not an error.
+    if (trust != null && data['sent'] != false) {
+      await _store.clearTrust(email, 'sent:true');
     }
     if (data['sent'] == false) {
       return LoginStart(
@@ -107,36 +138,59 @@ class AuthRepository extends GetxService {
     );
   }
 
-  Future<IdentityInfo> verifyLogin(String email, String otp) async {
+  /// [shouldRemember] is the "Remember my sign-in on this device" box: the
+  /// request carries `remember: true` only when it is ticked.
+  Future<IdentityInfo> verifyLogin(
+    String email,
+    String otp, {
+    bool shouldRemember = false,
+  }) async {
     final data = await _api.post(
-      '/login/verify',
-      body: {'email': email, 'otp': otp, 'deviceId': await _store.deviceId()},
+      ApiEndpoints.loginVerify,
+      body: {
+        'email': email,
+        'otp': otp,
+        'deviceId': await _store.deviceId(),
+        if (shouldRemember) 'remember': true,
+      },
     );
-    return _finishLogin(data, email);
+    return _finishLogin(data, email, shouldRemember: shouldRemember);
   }
 
   /// Password sign-in (`login/password`): the same answer, and the same path
   /// after it, as the code sign-in. A wrong or unset password is one
   /// `invalid_credentials` error; too many wrong tries is `rate_limited`.
-  Future<IdentityInfo> loginWithPassword(String email, String password) async {
+  Future<IdentityInfo> loginWithPassword(
+    String email,
+    String password, {
+    bool shouldRemember = false,
+  }) async {
     final data = await _api.post(
-      '/login/password',
+      ApiEndpoints.loginPassword,
       body: {
         'email': email,
         'password': password,
         'deviceId': await _store.deviceId(),
+        if (shouldRemember) 'remember': true,
       },
     );
-    return _finishLogin(data, email);
+    return _finishLogin(data, email, shouldRemember: shouldRemember);
   }
 
+  /// A sign-in keeps the `trust` token the server gave (only when the box was
+  /// ticked); a sign-in that did not tick it forgets any token held for the
+  /// address, like the web.
   Future<IdentityInfo> _finishLogin(
     Map<String, dynamic> data,
-    String email,
-  ) async {
+    String email, {
+    required bool shouldRemember,
+    String reason = 'signed in without tick',
+  }) async {
     final trust = data['trust'];
-    if (trust is String && trust.isNotEmpty) {
+    if (shouldRemember && trust is String && trust.isNotEmpty) {
       await _store.saveTrust(email, trust);
+    } else if (!shouldRemember) {
+      await _store.clearTrust(email, reason);
     }
     return _acceptIdentity(data, email);
   }
@@ -147,7 +201,7 @@ class AuthRepository extends GetxService {
   /// removing the password.
   Future<LoginStart> startPasswordChange() async {
     final data = await _api.post(
-      '/account/password/start',
+      ApiEndpoints.accountPasswordStart,
       bearer: _identityToken(),
     );
     if (data['sent'] == false) {
@@ -169,7 +223,7 @@ class AuthRepository extends GetxService {
   /// (no connection, a limit) throws.
   Future<PasswordCheck> passwordCheck(String password) async {
     try {
-      await _api.post('/password/check', body: {'password': password});
+      await _api.post(ApiEndpoints.passwordCheck, body: {'password': password});
       return const PasswordCheck(isOk: true);
     } on ApiException catch (e) {
       if (e.code == 'invalid') {
@@ -182,7 +236,7 @@ class AuthRepository extends GetxService {
   /// Emails a reset code. The answer is `{sent:true}` for every address, so
   /// the caller shows the same neutral message whatever happens on the server.
   Future<void> passwordForgot(String email) async {
-    await _api.post('/password/forgot', body: {'email': email});
+    await _api.post(ApiEndpoints.passwordForgot, body: {'email': email});
   }
 
   /// Sets a new password with the emailed code and signs the person in (the
@@ -194,7 +248,7 @@ class AuthRepository extends GetxService {
     String newPassword,
   ) async {
     final data = await _api.post(
-      '/password/reset',
+      ApiEndpoints.passwordReset,
       body: {
         'email': email,
         'otp': otp,
@@ -202,25 +256,42 @@ class AuthRepository extends GetxService {
         'deviceId': await _store.deviceId(),
       },
     );
-    return _finishLogin(data, email);
+    // Every device remembered before the reset is no longer trusted.
+    return _finishLogin(
+      data,
+      email,
+      shouldRemember: false,
+      reason: 'password changed',
+    );
   }
 
   Future<void> setPassword(String otp, String newPassword) async {
     await _api.post(
-      '/account/password/set',
+      ApiEndpoints.accountPasswordSet,
       body: {'otp': otp, 'newPassword': newPassword},
       bearer: _identityToken(),
     );
+    await _forgetOwnTrust();
     await _rememberHasPassword(true);
   }
 
   Future<void> removePassword(String otp) async {
     await _api.post(
-      '/account/password/remove',
+      ApiEndpoints.accountPasswordRemove,
       body: {'otp': otp},
       bearer: _identityToken(),
     );
+    await _forgetOwnTrust();
     await _rememberHasPassword(false);
+  }
+
+  /// A changed, set or removed password ends every remembered device on the
+  /// server; the token kept here for this account goes too.
+  Future<void> _forgetOwnTrust() async {
+    final email = _store.identity.value?.email;
+    if (email != null && email.isNotEmpty) {
+      await _store.clearTrust(email, 'password changed');
+    }
   }
 
   Future<void> _rememberHasPassword(bool value) async {
@@ -233,7 +304,11 @@ class AuthRepository extends GetxService {
   // ---- set up an enterprise -----------------------------------------------------
 
   Future<LoginStart> startSetup(Map<String, dynamic> body) async {
-    final data = await _api.post('/setup/start', body: body, shouldRetry: true);
+    final data = await _api.post(
+      ApiEndpoints.setupStart,
+      body: body,
+      shouldRetry: true,
+    );
     if (data['sent'] == false) {
       return LoginStart(
         LoginStartKind.throttled,
@@ -253,7 +328,7 @@ class AuthRepository extends GetxService {
   /// and enter flows do, and the socket starts.
   Future<SetupResult> verifySetup(String email, String otp) async {
     final data = await _api.post(
-      '/setup/verify',
+      ApiEndpoints.setupVerify,
       body: {'email': email, 'otp': otp, 'deviceId': await _store.deviceId()},
     );
     final session = ((data['session'] as Map?) ?? {}).cast<String, dynamic>();
@@ -286,12 +361,12 @@ class AuthRepository extends GetxService {
   // ---- create account -----------------------------------------------------------
 
   Future<void> startRegister(Map<String, dynamic> body) async {
-    await _api.post('/register/start', body: body, shouldRetry: true);
+    await _api.post(ApiEndpoints.registerStart, body: body, shouldRetry: true);
   }
 
   Future<IdentityInfo> verifyRegister(String email, String otp) async {
     final data = await _api.post(
-      '/register/verify',
+      ApiEndpoints.registerVerify,
       body: {'email': email, 'otp': otp, 'deviceId': await _store.deviceId()},
     );
     return _acceptIdentity(data, email);
@@ -321,12 +396,15 @@ class AuthRepository extends GetxService {
   }
 
   Future<List<String>> countries() async {
-    final data = await _api.get('/geo/countries');
+    final data = await _api.get(ApiEndpoints.geoCountries);
     return ((data['countries'] as List?) ?? []).map(idText).toList();
   }
 
   Future<List<String>> cities(String country) async {
-    final data = await _api.get('/geo/cities', query: {'country': country});
+    final data = await _api.get(
+      ApiEndpoints.geoCities,
+      query: {'country': country},
+    );
     return ((data['cities'] as List?) ?? []).map(idText).toList();
   }
 
@@ -335,7 +413,7 @@ class AuthRepository extends GetxService {
   Future<IdentityInfo?> refreshMe() async {
     final current = _store.identity.value;
     if (current == null) return null;
-    final data = await _api.get('/me', bearer: current.token);
+    final data = await _api.get(ApiEndpoints.me, bearer: current.token);
     final identity = ((data['identity'] as Map?) ?? {}).cast<String, dynamic>();
     final next = current.copyWith(
       enterprises: IdentityInfo.parseEnterprises(data['enterprises']),
@@ -370,7 +448,7 @@ class AuthRepository extends GetxService {
   }
 
   Future<List<EnterpriseHit>> search(String query) async {
-    final data = await _api.get('/enterprises', query: {'q': query});
+    final data = await _api.get(ApiEndpoints.enterprises, query: {'q': query});
     return ((data['enterprises'] as List?) ?? []).whereType<Map>().map((e) {
       return EnterpriseHit(
         idText(e['enterprise']),
@@ -383,7 +461,7 @@ class AuthRepository extends GetxService {
   /// A Connectum ID typed in the search box (the public page by ID).
   Future<EnterpriseHit?> byId(String id) async {
     try {
-      final data = await _api.get('/enterprise/$id');
+      final data = await _api.get(ApiEndpoints.enterprise(id));
       return EnterpriseHit(
         idText(data['enterprise']),
         idText(data['name']),
@@ -396,7 +474,7 @@ class AuthRepository extends GetxService {
   }
 
   Future<Map<String, dynamic>> publicPage(String id) =>
-      _api.get('/enterprise/$id');
+      _api.get(ApiEndpoints.enterprise(id));
 
   /// The organisation's public card for a scanned or typed code (no session).
   Future<ConnectCard> connectCard(ConnectCode link) async {
@@ -405,7 +483,7 @@ class AuthRepository extends GetxService {
       'branch': link.branch,
     });
     final data = await _api.get(
-      '/connect/${link.code}${query == null ? '' : '?$query'}',
+      '${ApiEndpoints.connectLookup(link.code)}${query == null ? '' : '?$query'}',
     );
     return ConnectCard.fromJson(data);
   }
@@ -414,9 +492,7 @@ class AuthRepository extends GetxService {
   /// good for 24 hours). Null when the token is used or expired.
   Future<ConnectCode?> claimInvite(String token) async {
     try {
-      final data = await _api.get(
-        '/connect/claim/${Uri.encodeComponent(token)}',
-      );
+      final data = await _api.get(ApiEndpoints.connectClaim(token));
       final org = idText(data['org']);
       final branch = idText(data['branch']);
       return ConnectLinkParser.parse(
@@ -434,7 +510,7 @@ class AuthRepository extends GetxService {
     String enterprise,
     Map<String, dynamic> fields,
   ) => _api.post(
-    '/join/check',
+    ApiEndpoints.joinCheck,
     body: {'enterprise': enterprise, ...fields},
     bearer: _identityToken(),
   );
@@ -444,7 +520,7 @@ class AuthRepository extends GetxService {
     Map<String, dynamic> fields, {
     String? branch,
   }) => _api.post(
-    '/join',
+    ApiEndpoints.join,
     body: {'enterprise': enterprise, ...fields, 'connectBranch': ?branch},
     bearer: _identityToken(),
   );
@@ -487,12 +563,38 @@ class AuthRepository extends GetxService {
     final token = _store.identity.value?.token;
     if (token != null) {
       try {
-        await _api.post('/logout', bearer: token);
+        await _api.post(ApiEndpoints.logout, bearer: token);
       } catch (e, st) {
         AppLog.e('auth_repository', e, st, 'logout');
       }
     }
     await _session.clearConnectTarget();
     await _store.clearIdentity();
+    await _store.forgetDeviceOnSignOut();
+  }
+
+  /// One silent try after a session ended by itself (401): with the trust
+  /// token kept for the stored email, `login/start` signs in without a code,
+  /// and the same enterprise is entered again. Anything else is a plain false
+  /// and the person sees the sign-in screen. Never throws.
+  Future<bool> silentRelogin(String enterprise) async {
+    final email = _store.identity.value?.email;
+    if (email == null || email.isEmpty) return false;
+    try {
+      final trust = await _store.trustFor(email);
+      if (trust == null || trust.isEmpty) return false;
+      final result = await _startLogin(email, trust);
+      if (result.kind != LoginStartKind.trusted) return false;
+      await enter(enterprise);
+      return true;
+    } on ApiException catch (e) {
+      AppLog.w('auth_repository', 'silent re-login ${e.code}');
+      return false;
+    } on UnsupportedStep {
+      return false;
+    } catch (e, st) {
+      AppLog.e('auth_repository', e, st, 'silent re-login');
+      return false;
+    }
   }
 }

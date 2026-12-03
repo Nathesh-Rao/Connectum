@@ -532,6 +532,8 @@ class TicketRepository extends GetxService with WidgetsBindingObserver {
     RecordEvents.assigned,
     RecordEvents.formMessage,
     RecordEvents.formMessageUpdated,
+    RecordEvents.rejected,
+    RecordEvents.resync,
   };
 
   /// Public so the debug page and tests can feed it events.
@@ -551,6 +553,25 @@ class TicketRepository extends GetxService with WidgetsBindingObserver {
         }
       }
       scheduleRefresh(isAll: assigned == null);
+      return;
+    }
+    if (name == RecordEvents.resync) {
+      scheduleRefresh();
+      return;
+    }
+    if (name == RecordEvents.rejected) {
+      final verdict = SubmissionVerdict.tryParse(data);
+      if (verdict != null) {
+        final t = _known[verdict.id];
+        if (t != null) {
+          _known[verdict.id] = t.copyWith(
+            recordStatus: verdict.status,
+            isResendable: verdict.isReturned,
+          );
+        }
+        _touch(verdict.id, action: verdict.status);
+      }
+      scheduleRefresh(isAll: verdict == null);
       return;
     }
     if (name == RecordEvents.changed) {

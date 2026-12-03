@@ -16,6 +16,7 @@ import 'package:connectum/features/onboarding/onboarding.dart';
 import 'package:connectum/features/person_profile/person_profile.dart';
 import 'package:connectum/features/profile/profile.dart';
 import 'package:connectum/features/profile_details/profile_details.dart';
+import 'package:connectum/features/photo_edit/photo_edit.dart';
 import 'package:connectum/features/profile_photo/profile_photo.dart';
 import 'package:connectum/features/profile_status/profile_status.dart';
 import 'package:connectum/features/security/security.dart';
@@ -28,6 +29,8 @@ import 'package:connectum/features/verification/verification.dart';
 import 'package:connectum/features/workspace/workspace.dart';
 import '../../features/debug_ai/debug_ai_binding.dart';
 import '../../features/debug_photo_crop/debug_photo_crop_binding.dart';
+import '../../debug/screenshots/studio_binding.dart';
+import '../../debug/screenshots/studio_view.dart';
 import '../../features/debug_crashtest/debug_crashtest_binding.dart';
 import '../../features/debug_crashtest/debug_crashtest_view.dart';
 import '../../features/debug_refresh/debug_refresh_binding.dart';
@@ -324,6 +327,24 @@ class AppPages {
       AppRoutes.debugCrashTest,
       () => const DebugCrashTestView(),
       DebugCrashTestBinding(),
+      AppTransitionKind.push,
+    ),
+    _page(
+      AppRoutes.debugScreenshots,
+      () => const StudioView(),
+      StudioBinding(),
+      AppTransitionKind.push,
+    ),
+    _page(
+      AppRoutes.debugScreenshotsScene,
+      () => const StudioView(),
+      StudioBinding(),
+      AppTransitionKind.push,
+    ),
+    _page(
+      AppRoutes.photoEdit,
+      () => const PhotoEditView(),
+      PhotoEditBinding(),
       AppTransitionKind.push,
     ),
     _page(

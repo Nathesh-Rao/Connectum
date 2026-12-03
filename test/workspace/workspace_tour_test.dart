@@ -209,7 +209,10 @@ void main() {
       expect(await go(tester, hasNote: false), TourStart.started);
       await pumpTour(tester);
       expect(find.text(TourTexts.sampleTag), findsOneWidget);
-      expect(find.text(TourTexts.sampleNote), findsOneWidget);
+      expect(
+        find.textContaining(TourTexts.sampleNote, findRichText: true),
+        findsOneWidget,
+      );
       expect(
         find.descendant(
           of: find.byType(WorkspaceSampleRow),
@@ -218,11 +221,19 @@ void main() {
         findsWidgets,
       );
       await next(tester); // composer
-      final restX = tester.getTopLeft(find.text(TourTexts.sampleNote)).dx;
+      final restX = tester
+          .getTopLeft(
+            find.textContaining(TourTexts.sampleNote, findRichText: true),
+          )
+          .dx;
       await next(tester); // swipe
       expect(find.text(TourTexts.wsSwipeTitle), findsOneWidget);
       expect(
-        tester.getTopLeft(find.text(TourTexts.sampleNote)).dx,
+        tester
+            .getTopLeft(
+              find.textContaining(TourTexts.sampleNote, findRichText: true),
+            )
+            .dx,
         greaterThan(restX + 20),
       );
       await next(tester); // hold

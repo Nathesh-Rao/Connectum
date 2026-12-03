@@ -15,6 +15,9 @@ class AttachmentTagVectors {
   static const _sealed =
       '[ATTACHMENT:{"kind":"file","name":"Report.pdf","size":"2.4 MB","url":"/uploads/9f3a00e1.e2e","type":"application/pdf","e2e":{"key":"S0VZ","iv":"SVY"}}]';
 
+  static AttachmentTag? _one(String text) =>
+      AttachmentMessage.parse(text).files.firstOrNull;
+
   /// (label, passed)
   static List<(String, bool)> run() {
     const sealed = AttachmentTag(
@@ -26,12 +29,12 @@ class AttachmentTagVectors {
       e2eKey: 'S0VZ',
       e2eIv: 'SVY',
     );
-    final parsedSealed = AttachmentTag.parse(_sealed);
-    final image = AttachmentTag.parse(_image);
-    final numeric = AttachmentTag.parse(
+    final parsedSealed = _one(_sealed);
+    final image = _one(_image);
+    final numeric = _one(
       '[ATTACHMENT:{"kind":"file","name":"a.pdf","size":2048,"url":"/uploads/x.pdf","type":"application/pdf"}]',
     );
-    final caption = AttachmentTag.parse('look $_image');
+    final caption = AttachmentMessage.parse('look $_image');
     const built = AttachmentTag(
       kind: 'image',
       name: 'IMG_0042.jpg',
@@ -76,7 +79,7 @@ class AttachmentTagVectors {
       ('plain tag has no key', image?.isEncrypted == false),
       (
         'key without iv is not encrypted',
-        AttachmentTag.parse(
+        _one(
               '[ATTACHMENT:{"kind":"file","name":"a.pdf","url":"/uploads/a.e2e","e2e":{"key":"S0VZ"}}]',
             )?.isUnreadable ==
             true,
@@ -87,49 +90,39 @@ class AttachmentTagVectors {
       ),
       (
         'encrypted preview shows the name only after decrypting',
-        AttachmentTag.preview(_sealed) == 'Report.pdf',
+        AttachmentMessage.previewOf(_sealed) == 'Report.pdf',
       ),
       ('image tag parses', image?.isImage == true && image?.size == '1.2 MB'),
       ('numeric size becomes text', numeric?.size == '2 KB'),
-      ('caption kept', caption?.caption == 'look'),
+      ('words kept', caption.words == 'look'),
       ('build matches the web', built.build() == _image),
-      (
-        'build then parse',
-        AttachmentTag.parse(built.build())?.name == built.name,
-      ),
+      ('build then parse', _one(built.build())?.name == built.name),
       ('empty url refused', emptyUrlRefused),
       ('long name fits 2000', long.length <= AttachmentTag.maxLength),
-      (
-        '}] in a name is parsed back',
-        AttachmentTag.parse(braces.build()) != null,
-      ),
+      ('}] in a name is parsed back', _one(braces.build()) != null),
       (
         'missing url is malformed',
-        AttachmentTag.parse('[ATTACHMENT:{"kind":"image","name":"a"}]') == null,
+        _one('[ATTACHMENT:{"kind":"image","name":"a"}]') == null,
       ),
       (
         'empty url is malformed',
-        AttachmentTag.parse('[ATTACHMENT:{"kind":"image","url":""}]') == null,
+        _one('[ATTACHMENT:{"kind":"image","url":""}]') == null,
       ),
       (
-        'unknown kind is malformed',
-        AttachmentTag.parse('[ATTACHMENT:{"kind":"zip","url":"/uploads/a"}]') ==
-            null,
+        'unknown kind is a file',
+        _one('[ATTACHMENT:{"kind":"zip","url":"/uploads/a"}]')?.kind == 'file',
       ),
-      (
-        'bad json is malformed',
-        AttachmentTag.parse('[ATTACHMENT:{"kind":}]') == null,
-      ),
-      ('plain text is not a tag', AttachmentTag.parse('hello') == null),
-      ('preview image', AttachmentTag.preview(_image) == 'Photo'),
+      ('bad json is malformed', _one('[ATTACHMENT:{"kind":}]') == null),
+      ('plain text is not a tag', _one('hello') == null),
+      ('preview image', AttachmentMessage.previewOf(_image) == 'Photo'),
       (
         'preview file',
-        AttachmentTag.preview(
+        AttachmentMessage.previewOf(
               '[ATTACHMENT:{"kind":"file","name":"a.pdf","url":"/uploads/a.pdf"}]',
             ) ==
             'a.pdf',
       ),
-      ('preview plain is null', AttachmentTag.preview('hi') == null),
+      ('preview plain is null', AttachmentMessage.previewOf('hi') == null),
       (
         'other host refused',
         const AttachmentTag(

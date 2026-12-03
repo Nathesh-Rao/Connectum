@@ -16,6 +16,9 @@ class AppMentionText extends StatelessWidget {
     required this.people,
     this.maxLines,
     this.overflow,
+    this.mentionColor,
+    this.mentionMeColor,
+    this.trailing,
   });
 
   final String text;
@@ -24,12 +27,39 @@ class AppMentionText extends StatelessWidget {
   final int? maxLines;
   final TextOverflow? overflow;
 
+  /// The colour of a tag, and of a tag of me; null keeps the app's blues. A
+  /// chat passes its palette's so a tag reads on the bubble it sits in.
+  final Color? mentionColor;
+  final Color? mentionMeColor;
+
+  /// A box at the end of the last line (the room for a bubble's time).
+  final Widget? trailing;
+
   @override
   Widget build(BuildContext context) {
     final runs = MentionText.split(text);
+    final end = trailing;
+    final endSpan = end == null
+        ? null
+        : WidgetSpan(alignment: PlaceholderAlignment.bottom, child: end);
     if (runs.every((r) => r.user == null || !people.isKnown(r.user!))) {
-      return Text(text, style: style, maxLines: maxLines, overflow: overflow);
+      if (endSpan == null) {
+        return Text(text, style: style, maxLines: maxLines, overflow: overflow);
+      }
+      return Text.rich(
+        TextSpan(
+          style: style,
+          children: [
+            TextSpan(text: text),
+            endSpan,
+          ],
+        ),
+        maxLines: maxLines,
+        overflow: overflow,
+      );
     }
+    final tag = mentionColor ?? AppColors.mention;
+    final me = mentionMeColor ?? AppColors.mentionMe;
     return Text.rich(
       TextSpan(
         style: style,
@@ -42,18 +72,16 @@ class AppMentionText extends StatelessWidget {
                 style: people.isMe(r.user!)
                     ? style.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: AppColors.mentionMe,
+                        color: me,
                         decoration: TextDecoration.underline,
-                        decorationColor: AppColors.mentionMe,
+                        decorationColor: me,
                         decorationThickness: 1,
                       )
-                    : style.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.mention,
-                      ),
+                    : style.copyWith(fontWeight: FontWeight.w600, color: tag),
               )
             else
               TextSpan(text: r.text),
+          ?endSpan,
         ],
       ),
       maxLines: maxLines,

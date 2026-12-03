@@ -1,4 +1,5 @@
 import 'package:connectum/core/theme/theme.dart';
+import 'package:connectum/core/utils/utils.dart';
 import 'package:connectum/data/models/models.dart';
 import '../../data/profile/presence.dart';
 import 'app_avatar.dart';
@@ -49,3 +50,8 @@ AppAvatar conversationAvatarFor(
     mood: mood,
   );
 }
+
+/// The colours of the chat of [c]: derived from the same name the avatar is
+/// drawn from, so the chat screen always matches the chat list.
+ChatPalette chatPaletteFor(Conversation c) =>
+    ChatPalette.forName(ConversationAvatarSpec.of(c).name);

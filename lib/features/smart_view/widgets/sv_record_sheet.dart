@@ -21,6 +21,7 @@ class SvRecordSheet {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      constraints: const BoxConstraints(maxWidth: AppSpacing.contentMaxWidth),
       backgroundColor: Colors.transparent,
       barrierColor: AppColors.sheetBackdrop,
       elevation: 0,
@@ -84,8 +85,11 @@ class SvRecordSheetBody extends StatelessWidget {
                   thickness: 1,
                   color: AppSv.hairline,
                 ),
-                itemBuilder: (context, i) =>
-                    SvPairRow(pair: pairs[i], onOpenFiles: onOpenFiles),
+                itemBuilder: (context, i) => SvPairRow(
+                  pair: pairs[i],
+                  onOpenFiles: onOpenFiles,
+                  isDetail: true,
+                ),
               ),
             ),
           ],

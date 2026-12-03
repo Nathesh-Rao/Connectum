@@ -159,9 +159,9 @@ class StructRecordsController extends GetxController {
     }
   }
 
-  bool canChange(SvRow row) {
+  bool canEdit(SvRow row) {
     final v = _view;
-    return v != null && repository.canChange(v, row);
+    return v != null && repository.canEdit(v, row);
   }
 
   bool canDelete(SvRow row) {
@@ -190,7 +190,7 @@ class StructRecordsController extends GetxController {
   /// server.
   Future<void> editRecord(SvRow row) async {
     final v = _view;
-    if (v == null || !canChange(row)) return;
+    if (v == null || !canEdit(row)) return;
     final result = await _openRoute(
       AppRoutes.form,
       FormLaunch(

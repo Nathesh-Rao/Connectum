@@ -48,6 +48,7 @@ class InboxBinding extends Bindings {
           tickets: tickets,
           files: files,
           connectivity: connectivity,
+          submissions: Get.find<SubmissionRepository>(),
         ),
       ),
     );

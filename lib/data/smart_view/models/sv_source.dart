@@ -47,6 +47,7 @@ class SvSource {
     this.canFetch = true,
     this.canAdd = true,
     this.creatorCanDelete = true,
+    this.creatorCanEdit = true,
     this.hasThread = false,
     this.table,
     this.fields = const [],
@@ -65,6 +66,9 @@ class SvSource {
 
   /// False when the form turned off the author's Delete (only [owner] may).
   final bool creatorCanDelete;
+
+  /// False when the form turned off the author's Edit (the owner is held too).
+  final bool creatorCanEdit;
   final bool hasThread;
   final TicketTable? table;
   final List<SvField> fields;
@@ -88,6 +92,7 @@ class SvSource {
     fields: {for (final f in fields) f.name: f.caption},
     hasThread: hasThread,
     table: table,
+    creatorCanEdit: creatorCanEdit,
   );
 
   /// "your structure" / "built-in structure".
@@ -110,6 +115,7 @@ class SvSource {
       canFetch: raw['canFetch'] != false,
       canAdd: raw['canAdd'] != false,
       creatorCanDelete: raw['creatorCanDelete'] != false,
+      creatorCanEdit: raw['creatorCanEdit'] != false,
       hasThread: raw['recordThread'] == true,
       table: TicketTable.tryParse(raw['status']),
       fields: [

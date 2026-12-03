@@ -6,6 +6,7 @@ import 'package:connectum/data/socket/socket.dart';
 import 'package:connectum/features/commands/commands.dart';
 import 'package:connectum/features/home_shell/home_shell.dart';
 import 'package:connectum/features/tickets/tickets.dart';
+import 'chat_approvals.dart';
 import 'conversation_tour.dart';
 
 import '../../core/routes/home_reload.dart';
@@ -24,6 +25,13 @@ class ConversationBinding extends Bindings {
     final tours = Get.isRegistered<TourService>()
         ? Get.find<TourService>()
         : null;
+    final tickets = Get.find<TicketRepository>();
+    final avatars = Get.find<PeopleAvatars>();
+    final store = Get.find<SessionStore>();
+    final connectivity = Get.find<ConnectivityService>();
+    final peer = ConversationRepository.kindOf(id) == 'dm'
+        ? ConversationRepository.targetOf(id).toLowerCase()
+        : '';
     late final ConversationController controller;
     controller = Get.put(
       ConversationController(
@@ -50,7 +58,18 @@ class ConversationBinding extends Bindings {
         aiRepository: Get.find<AiRepository>(),
         aiSetup: Get.find<AiSetupCache>(),
         avatars: Get.find<PeopleAvatars>(),
+        approvals: peer.isEmpty
+            ? null
+            : ChatApprovals(
+                approvals: Get.find<ApprovalRepository>(),
+                peer: peer,
+                me: () => (store.userId ?? '').toLowerCase(),
+                nameOf: tickets.nameOf,
+                pictureOf: avatars.urlOf,
+                isOnline: () => connectivity.hasNetwork.value,
+              ),
         tour: tours == null ? null : ConversationTour(service: tours),
+        emojiRecents: Get.find<EmojiRecentsRepository>(),
         commandsTour: tours == null
             ? null
             : CommandsTour(
@@ -63,6 +82,7 @@ class ConversationBinding extends Bindings {
           tickets: Get.find<TicketRepository>(),
           files: Get.find<FormFileRepository>(),
           connectivity: Get.find<ConnectivityService>(),
+          submissions: Get.find<SubmissionRepository>(),
         ),
       ),
       tag: id,

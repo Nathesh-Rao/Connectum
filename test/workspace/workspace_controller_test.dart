@@ -19,7 +19,9 @@ import 'package:connectum/data/socket/socket_service.dart';
 import 'package:connectum/features/home_shell/home_shell_controller.dart';
 import 'package:connectum/features/tickets/ticket_detail_controller.dart';
 import 'package:connectum/features/workspace/workspace_controller.dart';
-import 'package:connectum/features/workspace/widgets/workspace_context_bar.dart';
+import 'package:connectum/features/conversation/widgets/composer_context_cards.dart';
+import 'package:connectum/features/conversation/widgets/composer_surface.dart';
+import 'package:connectum/features/workspace/widgets/workspace_composer.dart';
 import 'package:connectum/features/workspace/widgets/workspace_message.dart';
 import 'package:connectum/features/workspace/widgets/workspace_selection.dart';
 import 'package:connectum/features/workspace/widgets/workspace_pinned_bar.dart';
@@ -784,30 +786,28 @@ void main() {
       },
     );
 
-    testWidgets('the edit bar and the reply bar do not overflow', (t) async {
+    testWidgets('the composer with an edit card and a reply card fits', (
+      t,
+    ) async {
       await t.runAsync(start);
-      await pump(
-        t,
-        Column(
-          children: [
-            WorkspaceContextBar(
-              message: sentNote('1'),
-              label: 'Editing note',
-              cancelLabel: 'Cancel edit',
-              onCancel: () {},
-            ),
-            WorkspaceContextBar(
-              message: sentNote('2'),
-              label: 'Replying to note',
-              cancelLabel: 'Cancel reply',
-              onCancel: () {},
-            ),
-          ],
-        ),
-      );
-      expect(find.text('Editing note'), findsOneWidget);
-      expect(find.text('Replying to note'), findsOneWidget);
+      c.editing.value = sentNote('1');
+      await pump(t, WorkspaceComposer(controller: c));
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.text('Edit note'), findsOneWidget);
+      expect(find.byType(ComposerEditCard), findsOneWidget);
+      expect(find.bySemanticsLabel('Cancel edit'), findsOneWidget);
+      c.editing.value = null;
+      c.replying.value = sentNote('2');
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.byType(ComposerReplyCard), findsOneWidget);
+      expect(find.bySemanticsLabel('Cancel reply'), findsOneWidget);
+      expect(find.byType(ComposerSurface), findsOneWidget);
       expect(t.takeException(), isNull);
+      c.replying.value = null;
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.byType(ComposerReplyCard), findsNothing);
     });
   });
 }

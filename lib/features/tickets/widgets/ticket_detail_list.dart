@@ -67,6 +67,8 @@ class _Row extends StatelessWidget {
                     const SizedBox(height: 2),
                     if (tone != null)
                       _PriorityPill(label: row.value, tone: tone)
+                    else if (row.isCopyable)
+                      SelectableText(row.value, style: AppText.body)
                     else
                       Text(row.value, style: AppText.body),
                   ],

@@ -1,5 +1,6 @@
 import 'package:connectum/data/models/approval.dart';
-import 'package:connectum/features/inbox/approval_reason_controller.dart';
+import 'package:connectum/data/socket/socket.dart';
+import 'package:connectum/features/inbox/approval_answer_controller.dart';
 import 'package:connectum/features/inbox/models/approval_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -8,31 +9,40 @@ Approval request({
   String status = Approval.pending,
   bool canRespond = true,
   String direction = Approval.incoming,
+  bool? canReturnToPrevious,
+  String previousApproverName = '',
+  bool previousApproverActive = true,
 }) => Approval(
   id: 1,
   type: type,
   status: status,
   canRespond: canRespond,
   direction: direction,
+  canReturnToPrevious: canReturnToPrevious,
+  previousApproverName: previousApproverName,
+  previousApproverActive: previousApproverActive,
 );
 
 void main() {
-  test('a submission offers accept, reject, return and ignore', () {
+  test('a form offers Approve, Return, Decline in that order, no Dismiss', () {
     expect(ApprovalRules.actionsFor(request()), [
       ApprovalAction.accept,
-      ApprovalAction.reject,
       ApprovalAction.returnIt,
-      ApprovalAction.ignore,
+      ApprovalAction.reject,
+    ]);
+    expect(ApprovalAction.values.map((a) => a.wire), [
+      'accept',
+      'return',
+      'reject',
     ]);
   });
 
-  test('only a submission can be returned', () {
+  test('only a form can be returned; the others get two', () {
     final actions = ApprovalRules.actionsFor(request(type: 'group_invite'));
-    expect(actions, isNot(contains(ApprovalAction.returnIt)));
-    expect(actions, contains(ApprovalAction.reject));
+    expect(actions, [ApprovalAction.accept, ApprovalAction.reject]);
   });
 
-  test('read-only when canRespond is false or it is not pending', () {
+  test('nothing without canRespond or once settled', () {
     expect(ApprovalRules.actionsFor(request(canRespond: false)), isEmpty);
     expect(
       ApprovalRules.actionsFor(request(status: Approval.accepted)),
@@ -40,95 +50,93 @@ void main() {
     );
   });
 
-  test('declining a form and returning one need a reason; the rest do not', () {
+  test('a form decline and a return need a reason; approve never does', () {
     final form = request();
     expect(ApprovalRules.needsReason(form, ApprovalAction.reject), isTrue);
     expect(ApprovalRules.needsReason(form, ApprovalAction.returnIt), isTrue);
     expect(ApprovalRules.needsReason(form, ApprovalAction.accept), isFalse);
-    expect(ApprovalRules.needsReason(form, ApprovalAction.ignore), isFalse);
-  });
-
-  test('a sign-up or a connection may be declined without a reason', () {
-    for (final type in ['onboarding', 'associate', 'membership']) {
-      final r = request(type: type);
+    for (final t in ['onboarding', 'associate', 'group_invite']) {
+      final r = request(type: t);
       expect(ApprovalRules.needsReason(r, ApprovalAction.reject), isFalse);
-      expect(ApprovalRules.opensSheet(r, ApprovalAction.reject), isFalse);
       expect(ApprovalRules.canSend(r, ApprovalAction.reject, ''), isTrue);
     }
-    expect(ApprovalRules.opensSheet(request(), ApprovalAction.reject), isTrue);
+    expect(ApprovalRules.canSend(form, ApprovalAction.reject, '  '), isFalse);
+    expect(ApprovalRules.canSend(form, ApprovalAction.returnIt, ''), isFalse);
+    expect(ApprovalRules.canSend(form, ApprovalAction.accept, ''), isTrue);
   });
 
-  test('send is allowed only with a non-empty reason when one is needed', () {
-    final s = request();
-    expect(ApprovalRules.canSend(s, ApprovalAction.reject, ''), isFalse);
-    expect(ApprovalRules.canSend(s, ApprovalAction.reject, '   '), isFalse);
-    expect(ApprovalRules.canSend(s, ApprovalAction.reject, 'Wrong'), isTrue);
-    expect(ApprovalRules.canSend(s, ApprovalAction.returnIt, ''), isFalse);
-    expect(ApprovalRules.canSend(s, ApprovalAction.accept, ''), isTrue);
-    expect(ApprovalRules.canSend(s, ApprovalAction.ignore, ''), isTrue);
-  });
-
-  test('the resubmit switch is only for declining a form', () {
-    final s = request();
-    expect(ApprovalRules.offersResubmit(s, ApprovalAction.reject), isTrue);
-    expect(ApprovalRules.offersResubmit(s, ApprovalAction.returnIt), isFalse);
-    expect(ApprovalRules.offersResubmit(s, ApprovalAction.accept), isFalse);
+  test('"to the previous approver" only when the server said so', () {
     expect(
-      ApprovalRules.offersResubmit(
-        request(type: 'group_invite'),
-        ApprovalAction.reject,
+      ApprovalRules.offersPrevious(request(), ApprovalAction.returnIt),
+      isFalse,
+    );
+    expect(
+      ApprovalRules.offersPrevious(
+        request(canReturnToPrevious: false),
+        ApprovalAction.returnIt,
       ),
+      isFalse,
+    );
+    final yes = request(canReturnToPrevious: true);
+    expect(ApprovalRules.offersPrevious(yes, ApprovalAction.returnIt), isTrue);
+    expect(ApprovalRules.offersPrevious(yes, ApprovalAction.reject), isFalse);
+  });
+
+  test('an inactive previous approver is told it falls back', () {
+    expect(
+      ApprovalRules.previousWillFallBack(
+        request(canReturnToPrevious: true, previousApproverActive: false),
+      ),
+      isTrue,
+    );
+    expect(
+      ApprovalRules.previousWillFallBack(request(canReturnToPrevious: true)),
       isFalse,
     );
   });
 
-  group('answerFor', () {
-    test('accept sends no reason and no resubmit flag', () {
+  group('the answer', () {
+    test('approve carries only a trimmed comment', () {
       final a = ApprovalRules.answerFor(
         request(),
         ApprovalAction.accept,
-        reason: 'ignored text',
-        allowResubmit: true,
+        reason: 'ignored',
+        comment: '  fine  ',
       )!;
       expect(a.reason, isNull);
-      expect(a.allowResubmit, isNull);
-      expect(a.comment, isNull);
+      expect(a.comment, 'fine');
+      expect(a.to, isNull);
     });
 
-    test('a form decline carries reason, comment and allowResubmit', () {
+    test('a decline carries the reason and never a target', () {
       final a = ApprovalRules.answerFor(
         request(),
         ApprovalAction.reject,
-        reason: '  No receipt ',
-        comment: ' Attach it ',
-        allowResubmit: true,
+        reason: ' Wrong ',
+        to: ReturnTarget.previous,
       )!;
-      expect(a.reason, 'No receipt');
-      expect(a.comment, 'Attach it');
-      expect(a.allowResubmit, isTrue);
+      expect(a.reason, 'Wrong');
+      expect(a.to, isNull);
     });
 
-    test('allowResubmit defaults to false on a form decline', () {
-      final a = ApprovalRules.answerFor(
-        request(),
-        ApprovalAction.reject,
-        reason: 'x',
-      )!;
-      expect(a.allowResubmit, isFalse);
-    });
-
-    test('a return carries a reason and never allowResubmit', () {
-      final a = ApprovalRules.answerFor(
+    test('a return goes to the initiator unless previous is on offer', () {
+      final plain = ApprovalRules.answerFor(
         request(),
         ApprovalAction.returnIt,
-        reason: 'Missing',
-        allowResubmit: true,
+        reason: 'Fix it',
+        to: ReturnTarget.previous,
       )!;
-      expect(a.reason, 'Missing');
-      expect(a.allowResubmit, isNull);
+      expect(plain.to, ReturnTarget.initiator);
+      final offered = ApprovalRules.answerFor(
+        request(canReturnToPrevious: true),
+        ApprovalAction.returnIt,
+        reason: 'Fix it',
+        to: ReturnTarget.previous,
+      )!;
+      expect(offered.to, ReturnTarget.previous);
     });
 
-    test('a missing reason on a form decline or return gives no answer', () {
+    test('nothing is built without a needed reason', () {
       expect(
         ApprovalRules.answerFor(request(), ApprovalAction.reject, reason: ' '),
         isNull,
@@ -139,20 +147,11 @@ void main() {
       );
     });
 
-    test('a sign-up decline is sent with no reason and no resubmit flag', () {
+    test('reason and comment are cut at 500', () {
       final a = ApprovalRules.answerFor(
-        request(type: 'onboarding'),
-        ApprovalAction.reject,
-      )!;
-      expect(a.reason, isNull);
-      expect(a.allowResubmit, isNull);
-    });
-
-    test('a comment alone is sent when filled; text is cut to 500', () {
-      final a = ApprovalRules.answerFor(
-        request(type: 'associate'),
+        request(),
         ApprovalAction.accept,
-        comment: 'x' * 600,
+        comment: 'x' * 700,
       )!;
       expect(a.comment, hasLength(ApprovalRules.maxText));
       final b = ApprovalRules.answerFor(
@@ -164,46 +163,130 @@ void main() {
     });
   });
 
-  test('the reason sheet will not send an empty reason for a form', () async {
-    var sent = 0;
-    String? sentReason;
-    bool? sentResubmit;
-    final form = ApprovalReasonController(
-      request: request(),
-      action: ApprovalAction.reject,
-      onSend: (reason, note, allow) async {
-        sent++;
-        sentReason = reason;
-        sentResubmit = allow;
-        return true;
-      },
-    );
-    expect(form.canSend, isFalse);
-    expect(await form.send(), isFalse);
-    form.reason.text = '  Wrong amount ';
-    form.onReasonChanged(form.reason.text);
-    expect(form.canSend, isTrue);
-    expect(form.allowResubmit.value, isFalse);
-    expect(await form.send(), isTrue);
-    expect(sent, 1);
-    expect(sentReason, 'Wrong amount');
-    expect(sentResubmit, isFalse);
+  group('how a refusal ends the sheet', () {
+    CallProblem problem(String code, [String message = '']) =>
+        CallProblem.of(SocketCallError(code, message));
+
+    test('a gone request closes it, anything retryable keeps it', () {
+      for (final c in ['forbidden', 'already_resolved', 'not_found']) {
+        expect(
+          ApprovalRules.resultOf(problem(c)),
+          AnswerResult.gone,
+          reason: c,
+        );
+      }
+      for (final c in ['busy', 'invalid', 'rate_limited', 'oops']) {
+        expect(
+          ApprovalRules.resultOf(problem(c)),
+          AnswerResult.failed,
+          reason: c,
+        );
+      }
+    });
+
+    test('busy has words even when the server sent none; invalid keeps '
+        "the server's", () {
+      const busy = SocketCallError('busy');
+      expect(
+        ApprovalRules.problemText(busy, CallProblem.of(busy)),
+        contains('Try again'),
+      );
+      const invalid = SocketCallError('invalid', 'to must be initiator');
+      expect(
+        ApprovalRules.problemText(invalid, CallProblem.of(invalid)),
+        'to must be initiator',
+      );
+    });
   });
 
-  test('a return sends no resubmit flag', () async {
-    bool? sentResubmit;
-    final form = ApprovalReasonController(
-      request: request(),
-      action: ApprovalAction.returnIt,
-      onSend: (reason, note, allow) async {
-        sentResubmit = allow;
-        return true;
+  group('the answer sheet controller', () {
+    test('a form decline will not send an empty reason', () async {
+      var sent = 0;
+      String? reason;
+      final form = ApprovalAnswerController(
+        request: request(),
+        action: ApprovalAction.reject,
+        onSend: (r, c, to) async {
+          sent++;
+          reason = r;
+          return AnswerResult.done;
+        },
+      );
+      expect(form.canSend, isFalse);
+      expect(await form.send(), AnswerResult.failed);
+      form.text.text = '  Wrong amount ';
+      form.onChanged(form.text.text);
+      expect(form.canSend, isTrue);
+      expect(await form.send(), AnswerResult.done);
+      expect(sent, 1);
+      expect(reason, 'Wrong amount');
+      form.dispose();
+    });
+
+    test('approve sends the comment, not a reason, and may be empty', () async {
+      String? reason;
+      String? comment;
+      final form = ApprovalAnswerController(
+        request: request(),
+        action: ApprovalAction.accept,
+        onSend: (r, c, to) async {
+          reason = r;
+          comment = c;
+          return AnswerResult.done;
+        },
+      );
+      expect(form.canSend, isTrue);
+      form.text.text = ' ok ';
+      await form.send();
+      expect(reason, '');
+      expect(comment, 'ok');
+      form.dispose();
+    });
+
+    test(
+      'a return starts at the initiator and sends the picked target',
+      () async {
+        final seen = <ReturnTarget>[];
+        final form = ApprovalAnswerController(
+          request: request(
+            canReturnToPrevious: true,
+            previousApproverName: 'Lee',
+          ),
+          action: ApprovalAction.returnIt,
+          onSend: (r, c, to) async {
+            seen.add(to);
+            return AnswerResult.done;
+          },
+        );
+        expect(form.hasChoice, isTrue);
+        expect(form.to.value, ReturnTarget.initiator);
+        form.text.text = 'Fix';
+        form.onChanged('Fix');
+        await form.send();
+        form.pick(ReturnTarget.previous);
+        await form.send();
+        expect(seen, [ReturnTarget.initiator, ReturnTarget.previous]);
+        form.dispose();
       },
     );
-    form.reason.text = 'Missing receipt';
-    form.onReasonChanged(form.reason.text);
-    form.allowResubmit.value = true;
-    await form.send();
-    expect(sentResubmit, isFalse);
+
+    test('a return with no choice always goes to the initiator', () async {
+      ReturnTarget? seen;
+      final form = ApprovalAnswerController(
+        request: request(canReturnToPrevious: false),
+        action: ApprovalAction.returnIt,
+        onSend: (r, c, to) async {
+          seen = to;
+          return AnswerResult.done;
+        },
+      );
+      expect(form.hasChoice, isFalse);
+      form.pick(ReturnTarget.previous);
+      form.text.text = 'Fix';
+      form.onChanged('Fix');
+      await form.send();
+      expect(seen, ReturnTarget.initiator);
+      form.dispose();
+    });
   });
 }

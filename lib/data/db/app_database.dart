@@ -26,7 +26,7 @@ class Sql {
 }
 
 class AppDatabase {
-  static const _version = 17;
+  static const _version = 18;
   static const couldNotConfirm = "couldn't confirm delivery";
 
   static const _migrations = <int, List<String>>{
@@ -174,6 +174,18 @@ class AppDatabase {
         pinned_ts INTEGER DEFAULT 0, saved_ts INTEGER DEFAULT 0, preview TEXT,
         PRIMARY KEY(org_id, user_id, conv_id, msg_id))''',
     ],
+    // The emoji panel: the emoji I used last (with how often) and the skin
+    // tone I chose per base emoji. Emoji only, never what I typed.
+    18: [
+      '''CREATE TABLE emoji_recents(
+        org_id TEXT NOT NULL, user_id TEXT NOT NULL, emoji TEXT NOT NULL,
+        use_count INTEGER DEFAULT 1, used_ts INTEGER DEFAULT 0,
+        PRIMARY KEY(org_id, user_id, emoji))''',
+      '''CREATE TABLE emoji_tones(
+        org_id TEXT NOT NULL, user_id TEXT NOT NULL, base TEXT NOT NULL,
+        tone INTEGER NOT NULL,
+        PRIMARY KEY(org_id, user_id, base))''',
+    ],
   };
 
   static const _scopedTables = [
@@ -189,6 +201,8 @@ class AppDatabase {
     'sync_cursor',
     'people_avatars',
     'message_marks',
+    'emoji_recents',
+    'emoji_tones',
   ];
 
   @visibleForTesting

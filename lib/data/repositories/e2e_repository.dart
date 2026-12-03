@@ -73,6 +73,10 @@ class E2eRepository extends GetxService with WidgetsBindingObserver {
   /// My devices without the recovery key.
   final myDevices = <E2eDevicePublic>[].obs;
   final isRecoveryOn = false.obs;
+
+  /// This phone has no recovery-code entry yet (no `e2e.recovery.*` call), so
+  /// no screen may send a person to one.
+  static const canUseRecoveryHere = false;
   final deviceId = ''.obs;
   final hasKeys = false.obs;
   final isStatusKnown = false.obs;

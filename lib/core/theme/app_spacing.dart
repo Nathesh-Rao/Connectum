@@ -1,6 +1,13 @@
 class AppSpacing {
   AppSpacing._();
 
+  /// The actions behind a swiped row: one button, its icon and the gap
+  /// between two buttons.
+  static const double swipeAction = 72;
+  static const double swipeActionIcon = 20;
+  static const double swipeActionGap = 2;
+  static const double divider = 1;
+
   static const double xxs = 4;
   static const double xs = 8;
   static const double sm = 12;
@@ -21,6 +28,9 @@ class AppSpacing {
   static const double sheetPaddingTop = 10;
   static const double sheetPaddingBottom = 30;
   static const double iconButton = 44;
+  static const double checkBox = 22;
+  static const double checkIcon = 16;
+  static const double checkBorder = 1.5;
   static const double fab = 56;
   static const double fabMargin = 16;
   static const double fabHideShift = 24;
@@ -51,6 +61,20 @@ class AppSpacing {
   static const double handleWidth = 34;
   static const double handleHeight = 4;
   static const double minTapTarget = 44;
+
+  /// The picture at the top of an encryption sheet.
+  static const double e2eIllustrationHeight = 170;
+
+  /// The notice at the top of an encrypted chat: its widest share of the row.
+  static const double e2eNoticeMaxFraction = 0.8;
+
+  /// The numbered circle of a step in a sheet.
+  static const double stepBadge = 24;
+
+  /// The clock circle of a message that waits for a key, and its glyph.
+  static const double placeholderIcon = 20;
+  static const double placeholderGlyph = 13;
+  static const double placeholderGlyphSmall = 14;
   static const double methodButtonHeight = 48;
   static const double agileLogoHeight = 15;
   static const double chipHeight = 40;
@@ -104,6 +128,10 @@ class AppSpacing {
   static const double inboxRingStroke = 2;
   static const double inboxRingGap = 2;
   static const double inboxChipHeight = 34;
+  static const double segmentedHeight = 36;
+  static const double segmentedPad = 3;
+  static const double segmentedIcon = 16;
+  static const double segmentedBadge = 18;
   static const double inboxChipMaxWidth = 260;
   static const double inboxPriorityDot = 10;
   static const double inboxMenuButton = 32;
@@ -144,11 +172,53 @@ class AppSpacing {
   static const double bubblePadX = 14;
   static const double bubblePadY = 12;
   static const double bubbleGap = 8;
+
+  /// How much of the thread's width a card in a chat may use (as a bubble).
+  static const double chatCardWidthFraction = 0.88;
   static const double bubbleRunGap = 2;
+
+  /// The vertical gaps of a chat thread (see `ChatGaps`): text to text in a
+  /// run, a large bubble in a run, between runs and sides, and around date
+  /// chips, the unread divider and system rows.
+  static const double chatGapText = 3;
+  static const double chatGapLarge = 8;
+  static const double chatGapRuns = 12;
+  static const double chatGapNotices = 12;
+
+  /// The chat bubble shell: padding, widest share of the thread, narrowest
+  /// bubble, and the tail (a gutter of [bubbleTailWidth] is reserved on the
+  /// tail side of every bubble so the edges of a run line up).
+  static const double chatBubblePadX = 10;
+  static const double chatBubblePadY = 7;
+  static const double chatBubbleMaxFraction = 0.78;
+  static const double chatBubbleMinWidth = 64;
+  static const double bubbleTailWidth = 6;
+  static const double bubbleTailHeight = 8;
+
+  /// The thread's side margin, and the end-to-end notice's.
+  static const double chatSidePad = 12;
+  static const double noticeBadge = 28;
+
+  /// The sender's avatar beside a group bubble, and the space before the bubble.
+  static const double bubbleAvatar = 32;
+  static const double bubbleAvatarGap = 6;
+
+  /// The large avatar of the photo viewer when a person has no picture.
+  static const double photoViewerAvatar = 160;
   static const double statusIcon = 14;
   static const double scrollButton = 40;
   static const double composerPad = 3;
   static const double composerButton = 44;
+  static const double composerMaxHeightFactor = 0.45;
+  static const double trayImage = 84;
+  static const double trayFileWidth = 150;
+  static const double trayRemove = 22;
+  static const double trayRemoveHit = 44;
+  static const double trayTile = 36;
+  static const double trayMaxTextScale = 1.3;
+  static const double trayThumb = 40;
+  static const double trayDecodeWidth = 200;
+  static const double replyBar = 3;
   static const double fileIcon = 28;
   static const double attachmentWidth = 240;
   static const double attachmentHeight = 180;
@@ -183,4 +253,31 @@ class AppSpacing {
   static const double pillTall = 34;
   static const double pillChevron = 16;
   static const double chipStripHeight = 40;
+
+  /// Widest a screen's content, a sheet or the bottom bar gets; on a tablet
+  /// the rest is empty margin. A phone is narrower, so it never reaches it.
+  static const double contentMaxWidth = 640;
+  static const double dialogMaxWidth = 560;
+
+  /// The round answer buttons of an approval (Approve, Return, Decline): the
+  /// visible circle, its touch target, the icon and the gap between circles;
+  /// the small set is for a narrow row.
+  static const double approvalCircle = 44;
+  static const double approvalHit = 48;
+  static const double approvalIcon = 22;
+  static const double approvalCircleSmall = 40;
+  static const double approvalIconSmall = 20;
+  static const double approvalCompactBelow = 300;
+
+  /// The one space around the answer buttons: card edge to the last button,
+  /// between the buttons (round or pill), button to the card's bottom edge and
+  /// the status chip to the card's left edge. Equal to the card's own padding.
+  static const double approvalFooterInset = 12;
+
+  /// The pill form of the answer buttons: the gap between icon and label, the side padding and how far the status chip
+  /// slides out (a fraction of its width).
+  static const double approvalPillIconGap = 6;
+  static const double approvalPillPad = 10;
+  static const double approvalChipSlide = 0.15;
+  static const int approvalStaggerMax = 6;
 }

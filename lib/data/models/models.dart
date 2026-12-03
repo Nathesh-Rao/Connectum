@@ -1,6 +1,8 @@
 // Barrel: data models. Export lines only.
 
 export 'approval.dart';
+export 'approval_chat_cards.dart';
+export 'attachment_tray.dart';
 export 'auth_flow.dart';
 export 'chat_thread.dart';
 export 'connect_card.dart';
@@ -21,6 +23,7 @@ export 'message.dart';
 export 'message_mark.dart';
 export 'outbox_entry.dart';
 export 'pending_upload.dart';
+export 'photo_edit_result.dart';
 export 'reaction.dart';
 export 'record_live.dart';
 export 'record_state.dart';
@@ -28,6 +31,7 @@ export 'self_conversation.dart';
 export 'session_info.dart';
 export 'slot_day.dart';
 export 'struct_records.dart';
+export 'submission_verdict.dart';
 export 'task.dart';
 export 'thread_names.dart';
 export 'ticket.dart';

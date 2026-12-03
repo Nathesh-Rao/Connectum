@@ -130,11 +130,17 @@ class AppAvatar extends StatelessWidget {
     );
   }
 
-  Widget _withPicture(Widget base) {
-    final provider = kind == null || kind == AppAvatarKind.person
+  Widget _withPicture(BuildContext context, Widget base) {
+    final full = kind == null || kind == AppAvatarKind.person
         ? AvatarImages.providerFor(picture)
         : null;
-    if (provider == null) return base;
+    if (full == null) return base;
+    // Decoded at the size it is drawn, never at the full picture size.
+    final provider = ResizeImage.resizeIfNeeded(
+      (size * MediaQuery.devicePixelRatioOf(context)).ceil(),
+      null,
+      full,
+    );
     final isRound = kind != null || !isSquare;
     final photo = Image(
       image: provider,
@@ -192,7 +198,7 @@ class AppAvatar extends StatelessWidget {
                     ),
             ),
           );
-    final shown = _withPicture(avatar);
+    final shown = _withPicture(context, avatar);
     if (presence == AppPresenceDot.none) return shown;
     final isRinged = presence == AppPresenceDot.online && mood != null;
     return SizedBox(

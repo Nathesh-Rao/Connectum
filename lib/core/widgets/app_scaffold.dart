@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'package:connectum/core/theme/theme.dart';
 import 'app_ambient_backdrop.dart';
+import 'app_content_width.dart';
 import 'app_offline_bar.dart';
 
 class AppScaffold extends StatelessWidget {
@@ -18,6 +19,7 @@ class AppScaffold extends StatelessWidget {
     this.isScrollable = true,
     this.ambient,
     this.hasOuterBottomBar = false,
+    this.hasWidthLimit = true,
   });
 
   final Widget body;
@@ -38,6 +40,13 @@ class AppScaffold extends StatelessWidget {
   /// True when a parent (the tab shell) draws the bottom bar and already
   /// keeps the content clear of the system inset.
   final bool hasOuterBottomBar;
+
+  /// True: the body is centred and at most [AppSpacing.contentMaxWidth] wide.
+  /// False for a screen that paints edge to edge and limits its own content.
+  final bool hasWidthLimit;
+
+  Widget _limit(Widget child) =>
+      hasWidthLimit ? AppContentWidth(child: child) : child;
 
   @override
   Widget build(BuildContext context) {
@@ -73,9 +82,11 @@ class AppScaffold extends StatelessWidget {
                       children: [
                         if (showOfflineBar) const AppOfflineBar(),
                         Expanded(
-                          child: isScrollable
-                              ? _PackedScroll(padding: padding, body: body)
-                              : Padding(padding: padding, child: body),
+                          child: _limit(
+                            isScrollable
+                                ? _PackedScroll(padding: padding, body: body)
+                                : Padding(padding: padding, child: body),
+                          ),
                         ),
                       ],
                     ),
@@ -88,7 +99,7 @@ class AppScaffold extends StatelessWidget {
                       padding: EdgeInsets.only(
                         bottom: MediaQuery.paddingOf(context).bottom,
                       ),
-                      child: bottomBar,
+                      child: _limit(bottomBar!),
                     ),
                   ),
               ],

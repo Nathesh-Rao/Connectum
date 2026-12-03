@@ -18,6 +18,7 @@ class FormLaunch {
     this.errorDetails,
     this.isEncryptedChat = false,
     this.isDraft = false,
+    this.savedFiles = const {},
   }) : tag = 'form-${newCid()}';
 
   /// An edit of a submission of mine, or its resubmit when it was declined
@@ -67,6 +68,11 @@ class FormLaunch {
 
   /// The saved answers an edit starts from.
   final Map<String, dynamic>? savedValues;
+
+  /// Names of the files the saved answers hold, by file id (`submission.get`
+  /// `files`), so an edit shows them by name, also files someone else
+  /// uploaded.
+  final Map<String, SavedFile> savedFiles;
 
   /// The server's complaint about a submission being fixed (`details`).
   final Object? errorDetails;

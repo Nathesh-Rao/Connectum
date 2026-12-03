@@ -1,4 +1,5 @@
 import 'package:connectum/data/models/models.dart';
+import '../approval_texts.dart';
 import 'approval_entries.dart';
 import 'approval_reducer.dart';
 
@@ -85,6 +86,7 @@ class ApprovalPane {
         has(a.subjectName) ||
         has(a.message) ||
         has(a.reason) ||
+        has(a.comment) ||
         has(tagOf(a)) ||
         has('${a.id}') ||
         a.lines.any((l) => has(l.caption) || has(l.value));
@@ -119,6 +121,13 @@ class ApprovalPane {
   /// a form, then who it is from and about and what it says.
   static List<(String, String)> detailRows(Approval a) {
     final out = <(String, String)>[];
+    final back = a.cameBack;
+    if (back != null && a.isPending) {
+      out.add((
+        ApprovalTexts.cameBackNote(back.label, ''),
+        back.reason.isEmpty ? '-' : back.reason,
+      ));
+    }
     if (a.isSubmission) {
       for (final l in a.lines) {
         if (l.caption.isNotEmpty || l.value.isNotEmpty) {
@@ -144,6 +153,7 @@ class ApprovalPane {
       out.add(('Answered by', a.resolvedByLabel));
     }
     if (a.reason.isNotEmpty) out.add(('Reason', a.reason));
+    if (a.comment.isNotEmpty) out.add(('Comment', a.comment));
     return out;
   }
 }

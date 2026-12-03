@@ -13,7 +13,11 @@ class ScriptedAuthRepository extends AuthRepository {
   PasswordOutcome outcome = PasswordOutcome.wrong;
 
   @override
-  Future<IdentityInfo> loginWithPassword(String email, String password) async {
+  Future<IdentityInfo> loginWithPassword(
+    String email,
+    String password, {
+    bool shouldRemember = false,
+  }) async {
     await Future<void>.delayed(const Duration(milliseconds: 400));
     throw switch (outcome) {
       PasswordOutcome.wrong => const ApiException(

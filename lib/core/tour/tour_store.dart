@@ -1,91 +1,177 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import 'package:connectum/core/log/log.dart';
 import 'tour_id.dart';
 
-/// Which tours a person has seen, kept per user, tour and tour version. The
-/// app has no plain preference store, so it rides on the secure storage the
-/// session already uses (never restored onto another device).
+/// Which tours this install has seen: one record for the whole phone, never
+/// per account. It is a small JSON file in the app's support directory (not
+/// the Keychain, which survives an uninstall, so tours would never replay
+/// after a reinstall). The file is read once into memory and written
+/// atomically; a missing or corrupt file counts as nothing seen.
+///
+/// Phones that ran the tours before keep old per-user flags in secure storage
+/// (`tour.<userId>.<tourId>.v<version>`, `tour.<userId>.intro.v1`). The first
+/// time a user is asked about, their old flags are copied into the device
+/// record once; the old keys are left alone.
 class TourStore {
   TourStore({
-    Future<String?> Function(String key)? read,
-    Future<void> Function(String key, String value)? write,
-    Future<void> Function(String key)? delete,
-  }) : _read = read ?? _readSecure,
-       _write = write ?? _writeSecure,
-       _delete = delete ?? _deleteSecure;
+    Future<String?> Function()? readFile,
+    Future<void> Function(String text)? writeFile,
+    Future<String?> Function(String key)? readLegacy,
+  }) : _readFile = readFile ?? _readDisk,
+       _writeFile = writeFile ?? _writeDisk,
+       _readLegacy = readLegacy ?? _readSecure;
 
+  static const _fileName = 'tour_seen.json';
   static const _storage = FlutterSecureStorage(
     iOptions: IOSOptions(
       accessibility: KeychainAccessibility.first_unlock_this_device,
     ),
   );
 
+  static Future<File> _file() async {
+    final dir = await getApplicationSupportDirectory();
+    return File(p.join(dir.path, _fileName));
+  }
+
+  static Future<String?> _readDisk() async {
+    final file = await _file();
+    return await file.exists() ? file.readAsString() : null;
+  }
+
+  /// Written to a temporary file and renamed over the real one.
+  static Future<void> _writeDisk(String text) async {
+    final file = await _file();
+    final temp = File('${file.path}.tmp');
+    await temp.writeAsString(text, flush: true);
+    await temp.rename(file.path);
+  }
+
   static Future<String?> _readSecure(String key) => _storage.read(key: key);
 
-  static Future<void> _writeSecure(String key, String value) =>
-      _storage.write(key: key, value: value);
+  final Future<String?> Function() _readFile;
+  final Future<void> Function(String text) _writeFile;
+  final Future<String?> Function(String key) _readLegacy;
 
-  static Future<void> _deleteSecure(String key) => _storage.delete(key: key);
+  Future<void>? _loading;
+  Future<void>? _saving;
+  bool _isIntroSeen = false;
+  final _versions = <String, int>{};
+  final _migrated = <String>{};
 
-  final Future<String?> Function(String key) _read;
-  final Future<void> Function(String key, String value) _write;
-  final Future<void> Function(String key) _delete;
-
-  final _cache = <String, bool>{};
-
-  static String keyOf(String userId, TourId id) =>
+  /// The old per-user keys, read only for the one-time copy.
+  static String legacyKeyOf(String userId, TourId id) =>
       'tour.$userId.${id.name}.v${id.version}';
 
-  static String introKeyOf(String userId) => 'tour.$userId.intro.v1';
+  static String legacyIntroKeyOf(String userId) => 'tour.$userId.intro.v1';
 
-  Future<bool> isIntroSeen(String userId) => _isSet(introKeyOf(userId));
+  Future<bool> isIntroSeen(String userId) async {
+    await _ready(userId);
+    return _isIntroSeen;
+  }
 
-  Future<void> markIntroSeen(String userId) => _set(introKeyOf(userId));
+  Future<void> markIntroSeen() async {
+    await _load();
+    _isIntroSeen = true;
+    await _save();
+  }
 
-  Future<void> resetIntro(String userId) async {
-    final key = introKeyOf(userId);
-    _cache[key] = false;
+  Future<bool> isSeen(String userId, TourId id) async {
+    await _ready(userId);
+    return _isSeen(id);
+  }
+
+  Future<void> markSeen(TourId id) async {
+    await _load();
+    _versions[id.name] = id.version;
+    await _save();
+  }
+
+  Future<void> reset(TourId id) async {
+    await _load();
+    _versions.remove(id.name);
+    await _save();
+  }
+
+  /// Every tour and the intro, for the whole install.
+  Future<void> resetAll() async {
+    await _load();
+    _versions.clear();
+    _isIntroSeen = false;
+    await _save();
+  }
+
+  bool _isSeen(TourId id) => (_versions[id.name] ?? 0) >= id.version;
+
+  Future<void> _load() => _loading ??= _loadFile();
+
+  Future<void> _loadFile() async {
     try {
-      await _delete(key);
+      final text = await _readFile();
+      if (text == null) return;
+      final json = jsonDecode(text);
+      if (json is! Map) return;
+      _isIntroSeen = json['intro'] == true;
+      final tours = json['tours'];
+      if (tours is Map) {
+        for (final e in tours.entries) {
+          final v = e.value;
+          if (e.key is String && v is int) _versions[e.key as String] = v;
+        }
+      }
+      final migrated = json['migrated'];
+      if (migrated is List) _migrated.addAll(migrated.whereType<String>());
     } catch (e, st) {
       AppLog.e('tour_store', e, st);
+      _isIntroSeen = false;
+      _versions.clear();
+      _migrated.clear();
     }
   }
 
-  Future<bool> isSeen(String userId, TourId id) => _isSet(keyOf(userId, id));
-
-  Future<void> markSeen(String userId, TourId id) => _set(keyOf(userId, id));
-
-  Future<bool> _isSet(String key) async {
-    final cached = _cache[key];
-    if (cached != null) return cached;
+  Future<void> _ready(String userId) async {
+    await _load();
+    if (_migrated.contains(userId)) return;
+    var isChanged = false;
     try {
-      final isSeen = await _read(key) == '1';
-      _cache[key] = isSeen;
-      return isSeen;
+      if (!_isIntroSeen && await _readLegacy(legacyIntroKeyOf(userId)) == '1') {
+        _isIntroSeen = true;
+        isChanged = true;
+      }
+      for (final id in TourId.values) {
+        if (_isSeen(id)) continue;
+        if (await _readLegacy(legacyKeyOf(userId, id)) == '1') {
+          _versions[id.name] = id.version;
+          isChanged = true;
+        }
+      }
     } catch (e, st) {
+      // Not marked as migrated: tried again on the next question.
       AppLog.e('tour_store', e, st);
-      return false;
+      if (isChanged) await _save();
+      return;
     }
+    _migrated.add(userId);
+    await _save();
   }
 
-  Future<void> _set(String key) async {
-    _cache[key] = true;
-    try {
-      await _write(key, '1');
-    } catch (e, st) {
-      AppLog.e('tour_store', e, st);
-    }
-  }
-
-  Future<void> reset(String userId, TourId id) async {
-    final key = keyOf(userId, id);
-    _cache[key] = false;
-    try {
-      await _delete(key);
-    } catch (e, st) {
-      AppLog.e('tour_store', e, st);
-    }
+  Future<void> _save() {
+    final text = jsonEncode({
+      'intro': _isIntroSeen,
+      'tours': _versions,
+      'migrated': _migrated.toList(),
+    });
+    return _saving = (_saving ?? Future<void>.value()).then((_) async {
+      try {
+        await _writeFile(text);
+      } catch (e, st) {
+        AppLog.e('tour_store', e, st);
+      }
+    });
   }
 }

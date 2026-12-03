@@ -8,6 +8,7 @@ import 'package:connectum/data/models/models.dart';
 import '../records/record_commands.dart';
 import '../session_store.dart';
 import 'attachment_repository.dart';
+import '../../core/network/api_endpoints.dart';
 
 /// A file the server holds for a form's file field.
 class FormUploadedFile {
@@ -57,7 +58,7 @@ class FormFileRepository {
     final origin = _origin.replaceAll(RegExp(r'/+$'), '');
     try {
       final response = await _attachments.dio.post<Object?>(
-        '$origin/api/sd/files',
+        '$origin${ApiEndpoints.formFilesFromOrigin}',
         queryParameters: {'name': file.name},
         data: File(file.path).openRead(),
         options: Options(

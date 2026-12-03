@@ -8,7 +8,7 @@ void main() {
   ).readAsStringSync();
 
   test('composer shows the Message placeholder and no lock in the field', () {
-    expect(src, contains("hint: 'Message'"));
+    expect(src, contains("hint = 'Message'"));
     expect(src, isNot(contains('for commands')));
     expect(src, isNot(contains('new message')));
     expect(src, isNot(contains('Icons.lock')));

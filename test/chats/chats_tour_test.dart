@@ -1,3 +1,4 @@
+import 'package:connectum/core/tour/tour_gesture.dart';
 import 'package:connectum/core/tour/tour_id.dart';
 import 'package:connectum/core/tour/tour_service.dart';
 import 'package:connectum/core/tour/tour_texts.dart';
@@ -105,7 +106,7 @@ void main() {
       expect(steps.map((s) => s.target), isNot(contains(tour.firstRowKey)));
     });
 
-    test('with chats the long-press step is kept and My Work Space added', () {
+    test('with chats the swipe step is kept and My Work Space added', () {
       final tour = _tour(GlobalKey());
       final steps = tour.steps(isEmpty: false);
       expect(steps.map((s) => s.title), [
@@ -120,6 +121,22 @@ void main() {
       final row = steps.firstWhere((s) => s.title == TourTexts.chatRowTitle);
       expect(row.target, tour.firstRowKey);
       expect(row.body, TourTexts.chatRowBody);
+      expect(row.title, 'Swipe a chat for quick actions');
+      expect(
+        row.body,
+        'Swipe left or right on any conversation to pin, mute and more.',
+      );
+      expect(row.gesture, TourGesture.swipe);
+    });
+
+    test('only the swipe step runs the nudge', () {
+      final tour = _tour(GlobalKey());
+      var nudges = 0;
+      final steps = tour.steps(isEmpty: false, onRowShown: () => nudges++);
+      final shown = [for (final s in steps) ?s.onShown];
+      expect(shown, hasLength(1));
+      shown.single();
+      expect(nudges, 1);
     });
 
     test('the header is two steps: the switcher, then the bell and avatar', () {

@@ -13,10 +13,14 @@ class ApiMessages {
       'Too many wrong passwords. Use an emailed code, or try again in a few minutes.';
 
   static String ofPasswordSignIn(ApiException e) => switch (e.code) {
-    'invalid_credentials' => wrongPassword,
-    'rate_limited' => passwordLocked,
+    'invalid_credentials' => _said(e, wrongPassword),
+    'rate_limited' => _said(e, passwordLocked),
     _ => of(e),
   };
+
+  /// The server's own words when it sent some.
+  static String _said(ApiException e, String fallback) =>
+      e.message.isNotEmpty ? e.message : fallback;
 
   static const passwordOtpInvalid = "That code isn't valid. Request a new one.";
   static const passwordWeak = 'Choose a stronger password (8–128 characters).';
@@ -52,11 +56,17 @@ class ApiMessages {
         'The server is restarting or busy. Wait a few seconds and try again.',
       'network' || 'bad_response' =>
         "Can't reach the server. Check your connection and try again.",
-      'no_account' => 'There is no account for that email. Create one first.',
+      'no_account' => _said(
+        error,
+        'There is no account for that email. Create one first.',
+      ),
       'otp_invalid' =>
         error.message.isNotEmpty ? error.message : "That code isn't right.",
       'otp_locked' => 'Too many wrong codes. Ask for a new code.',
-      'rate_limited' => 'Too many attempts. Wait a minute and try again.',
+      'rate_limited' => _said(
+        error,
+        'Too many attempts. Wait a minute and try again.',
+      ),
       'invalid' =>
         error.message.isNotEmpty ? error.message : 'Check what you entered.',
       'exists' => 'An account with that email already exists. Sign in instead.',

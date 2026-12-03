@@ -163,7 +163,7 @@ void main() {
   ) async {
     await _show(tester, [cases['locked']!, cases['opened']!]);
     expect(tester.takeException(), isNull);
-    expect(find.textContaining("can't be opened here"), findsOneWidget);
+    expect(find.textContaining('Waiting for this message'), findsOneWidget);
     expect(find.textContaining('edited'), findsOneWidget);
   });
 

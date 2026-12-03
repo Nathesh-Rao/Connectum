@@ -116,6 +116,8 @@ class WorkspaceRepository extends GetxService with WidgetsBindingObserver {
   static const _watched = {
     RecordEvents.changed,
     RecordEvents.assigned,
+    RecordEvents.rejected,
+    RecordEvents.resync,
     RecordEvents.feedItem,
   };
 

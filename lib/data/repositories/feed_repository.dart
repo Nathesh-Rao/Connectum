@@ -7,7 +7,9 @@ import 'package:get/get.dart';
 import '../../features/notifications/models/feed_item.dart';
 import '../../features/notifications/models/feed_reducer.dart';
 import '../e2e/e2e_models.dart';
+import '../e2e/e2e_texts.dart';
 import 'package:connectum/core/log/log.dart';
+import 'package:connectum/core/utils/utils.dart';
 import 'package:connectum/data/models/models.dart';
 import 'package:connectum/data/socket/socket.dart';
 import '../../core/debug/records_log.dart';
@@ -447,8 +449,13 @@ class FeedRepository extends GetxService with WidgetsBindingObserver {
     final conv = item.conversationId;
     if (conv == null || !item.message.startsWith('e2e1:')) return null;
     final reading = await _e2e.open(text: item.message, convId: conv);
-    if (reading.state != E2eReadState.ok) return null;
-    final text = reading.text ?? '';
+    if (reading.state != E2eReadState.ok) {
+      return reading.state == E2eReadState.cantDecrypt &&
+              UnreadableReason.of(reading.code) != null
+          ? E2eTexts.waitingShort
+          : null;
+    }
+    final text = AttachmentMessage.shortOf(reading.text ?? '');
     _readTexts['${item.id}@${item.ts}'] = text;
     return text;
   }

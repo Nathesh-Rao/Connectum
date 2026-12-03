@@ -34,7 +34,7 @@ class SubmissionDetailController extends GetxController {
 
   bool get canEdit {
     final c = card.value;
-    return c != null && (c.canEdit(me) || c.canFix(me));
+    return c != null && (c.canEdit(me, form: _formOf(c)) || c.canFix(me));
   }
 
   final isDeleting = false.obs;

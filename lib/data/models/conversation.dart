@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../e2e/e2e_texts.dart';
 import 'chat_thread.dart';
 import 'ids.dart';
 import 'message.dart';
@@ -20,6 +21,7 @@ class Conversation {
     this.lastIsMine = false,
     this.lastStatus,
     this.lastIsEncrypted = false,
+    this.lastIsWaiting = false,
     this.lastIsDeleted = false,
     this.lastId = '',
     this.readId = '',
@@ -51,6 +53,9 @@ class Conversation {
   final bool lastIsMine;
   final MessageStatus? lastStatus;
   final bool lastIsEncrypted;
+
+  /// The last message is encrypted and only waits for a key.
+  final bool lastIsWaiting;
   final bool lastIsDeleted;
   final String lastId;
   final String readId;
@@ -91,38 +96,63 @@ class Conversation {
 
   Conversation withTitle(String title) => _copy(title: title);
 
-  Conversation _copy({String? title, bool? isPinned, bool? isMuted}) =>
-      Conversation(
-        convId: convId,
-        kind: kind,
-        title: title ?? this.title,
-        lastText: lastText,
-        lastTs: lastTs,
-        lastFrom: lastFrom,
-        unread: unread,
-        isArchived: isArchived,
-        isEncrypted: isEncrypted,
-        lastKind: lastKind,
-        lastFormName: lastFormName,
-        lastIsMine: lastIsMine,
-        lastStatus: lastStatus,
-        lastIsEncrypted: lastIsEncrypted,
-        lastIsDeleted: lastIsDeleted,
-        lastId: lastId,
-        readId: readId,
-        unreadMore: unreadMore,
-        isPinned: isPinned ?? this.isPinned,
-        isMuted: isMuted ?? this.isMuted,
-        deliveredId: deliveredId,
-        peerReadId: peerReadId,
-        peerDeliveredId: peerDeliveredId,
-        avatar: avatar,
-        memberCount: memberCount,
-        members: members,
-        owner: owner,
-        isListHidden: isListHidden,
-        canRename: canRename,
-      );
+  /// The last line of a chat with a person whose form waits for my answer,
+  /// as the web writes it: [text] and the badge [count] (never below the
+  /// server's own unread number). A [kApprovalPreview] row is drawn with its
+  /// own icon.
+  Conversation withWaitingApproval({
+    required String text,
+    required int count,
+  }) => _copy(
+    lastText: text,
+    lastKind: kApprovalPreview,
+    unread: unread > count ? unread : count,
+    isLastPlain: true,
+  );
+
+  /// `lastKind` of a row whose preview is a waiting approval.
+  static const kApprovalPreview = 'approval';
+
+  Conversation _copy({
+    String? title,
+    bool? isPinned,
+    bool? isMuted,
+    String? lastText,
+    String? lastKind,
+    int? unread,
+    bool isLastPlain = false,
+  }) => Conversation(
+    convId: convId,
+    kind: kind,
+    title: title ?? this.title,
+    lastText: lastText ?? this.lastText,
+    lastTs: lastTs,
+    lastFrom: lastFrom,
+    unread: unread ?? this.unread,
+    isArchived: isArchived,
+    isEncrypted: isEncrypted,
+    lastKind: lastKind ?? this.lastKind,
+    lastFormName: lastFormName,
+    lastIsMine: isLastPlain ? false : lastIsMine,
+    lastStatus: isLastPlain ? null : lastStatus,
+    lastIsEncrypted: isLastPlain ? false : lastIsEncrypted,
+    lastIsWaiting: isLastPlain ? false : lastIsWaiting,
+    lastIsDeleted: isLastPlain ? false : lastIsDeleted,
+    lastId: lastId,
+    readId: readId,
+    unreadMore: unreadMore,
+    isPinned: isPinned ?? this.isPinned,
+    isMuted: isMuted ?? this.isMuted,
+    deliveredId: deliveredId,
+    peerReadId: peerReadId,
+    peerDeliveredId: peerDeliveredId,
+    avatar: avatar,
+    memberCount: memberCount,
+    members: members,
+    owner: owner,
+    isListHidden: isListHidden,
+    canRename: canRename,
+  );
 
   /// The other person's username for a direct message.
   String? get peer => kind == 'dm' ? convId.substring(3) : null;
@@ -156,6 +186,13 @@ class Conversation {
           (intOf(r['lm_e2e']) == 1 && r['lm_dstate'] != 'ok') ||
           (r['lm_kind'] == null &&
               idText(r['last_text']) == '[encrypted message]'),
+      lastIsWaiting:
+          intOf(r['lm_e2e']) == 1 &&
+          r['lm_dstate'] == 'cant_decrypt' &&
+          UnreadableReason.of(
+                r['lm_plain'] == null ? null : idText(r['lm_plain']),
+              ) !=
+              null,
       lastIsDeleted: intOf(r['lm_deleted']) == 1,
       lastId: idText(r['last_id']),
       readId: idText(r['read_id']),
@@ -240,6 +277,7 @@ class Conversation {
       other.lastIsMine == lastIsMine &&
       other.lastStatus == lastStatus &&
       other.lastIsEncrypted == lastIsEncrypted &&
+      other.lastIsWaiting == lastIsWaiting &&
       other.lastIsDeleted == lastIsDeleted &&
       other.lastId == lastId &&
       other.unreadMore == unreadMore &&
@@ -271,6 +309,7 @@ class Conversation {
     lastIsEncrypted,
     lastIsDeleted,
     Object.hash(
+      lastIsWaiting,
       lastId,
       unreadMore,
       isPinned,

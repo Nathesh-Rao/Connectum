@@ -16,6 +16,7 @@ class DebugOnboardingView extends GetView<DebugOnboardingController> {
     final slides = DebugOnboardingController.slides;
     return AppScaffold(
       isScrollable: false,
+      hasWidthLimit: false,
       // the artwork is full-bleed; everything else keeps the page padding
       padding: EdgeInsets.zero,
       body: Column(

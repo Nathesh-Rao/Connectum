@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:connectum/core/config/app_config.dart';
+import 'package:connectum/core/log/log.dart';
 import 'package:connectum/data/api/api_client.dart';
 import 'package:connectum/data/api/api_messages.dart';
 import 'package:connectum/data/session_store.dart';
@@ -155,5 +156,40 @@ void main() {
         isNull,
       );
     });
+
+    test('defaults without dart-define are production', () {
+      expect(AppConfig.baseUrl, 'https://connectum.app');
+      expect(AppConfig.wsUrl, 'wss://connectum.app/ws');
+      expect(AppConfig.isConfigured, isTrue);
+      expect(
+        AppConfig.validate(
+          isRelease: true,
+          base: AppConfig.baseUrl,
+          ws: AppConfig.wsUrl,
+        ),
+        isNull,
+      );
+    });
+
+    test(
+      'logActive logs the host only, and an error for cleartext release',
+      () {
+        final lines = <String>[];
+        final old = AppLog.sink;
+        AppLog.sink = lines.add;
+        addTearDown(() => AppLog.sink = old);
+        AppConfig.logActive(
+          isRelease: true,
+          base: 'http://10.0.2.113/secret',
+          ws: 'ws://10.0.2.113/ws',
+        );
+        expect(lines.any((l) => l.contains('server host: 10.0.2.113')), isTrue);
+        expect(lines.any((l) => l.contains('secret')), isFalse);
+        expect(
+          lines.any((l) => l.contains('cleartext url in release')),
+          isTrue,
+        );
+      },
+    );
   });
 }

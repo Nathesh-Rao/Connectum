@@ -7,6 +7,7 @@ import 'package:connectum/core/widgets/widgets.dart';
 import 'auth_validators.dart';
 import 'authentication_controller.dart';
 import 'code_cooldown.dart';
+import 'remember_sign_in.dart';
 import 'widgets/option_picker_sheet.dart';
 
 class AuthenticationView extends GetView<AuthenticationController> {
@@ -147,6 +148,17 @@ class _Fields extends StatelessWidget {
             child: Text(error, style: AppText.error),
           );
         }),
+        Obx(() {
+          if (!c.isPasswordLocked.value) return const SizedBox.shrink();
+          return Align(
+            alignment: Alignment.centerLeft,
+            child: AppButton.text(
+              label: 'Use an emailed code instead',
+              tone: AppTextButtonTone.accent,
+              onPressed: () => c.setPasswordMode(false),
+            ),
+          );
+        }),
         const SizedBox(height: AppSpacing.xl),
         Obx(() {
           final wait = c.retryIn.value;
@@ -181,6 +193,8 @@ class _Fields extends StatelessWidget {
             child: Text(
               c.mode.value == 0 && c.isPasswordMode.value
                   ? 'Forgot it? Sign in with an emailed code.'
+                  : c.mode.value == 0 && c.hasRememberedDevice.value
+                  ? RememberSignIn.hint
                   : "We'll email you a one-time verification code.",
               style: AppText.caption,
               textAlign: TextAlign.center,
@@ -340,9 +354,14 @@ class _SignInForm extends StatelessWidget {
           _EmailField(controller: c, isSignIn: true),
           Obx(() {
             if (!c.isPasswordMode.value) return const SizedBox.shrink();
-            return Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.md),
-              child: _PasswordField(controller: c),
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: AppSpacing.md),
+                _PasswordField(controller: c),
+                const SizedBox(height: AppSpacing.xs),
+                RememberSignInBox(isTicked: c.shouldRemember),
+              ],
             );
           }),
         ],

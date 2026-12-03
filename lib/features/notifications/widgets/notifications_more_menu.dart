@@ -27,40 +27,51 @@ class NotificationsMoreMenu extends StatelessWidget {
   final ValueChanged<NotificationsMenuItem> onSelected;
 
   @override
-  Widget build(BuildContext context) {
-    return AppPopupMenu(
-      tooltip: NotificationTexts.menu,
-      items: [
-        AppMenuItem(
-          icon: Icons.notifications_active_rounded,
-          label: NotificationTexts.notifyGroups,
-          switchValue: shouldNotifyGroups,
-          onTap: () => onSelected(NotificationsMenuItem.notifyGroups),
-        ),
-        AppMenuItem(
-          icon: Icons.mark_email_unread_rounded,
-          label: NotificationTexts.unreadOnly,
-          switchValue: isUnreadOnly,
-          onTap: () => onSelected(NotificationsMenuItem.unreadOnly),
-        ),
-        AppMenuItem(
-          icon: Icons.done_all_rounded,
-          label: NotificationTexts.markAllRead,
-          hasDividerBefore: true,
-          onTap: () => onSelected(NotificationsMenuItem.markAllRead),
-        ),
-        AppMenuItem(
-          icon: Icons.task_alt_rounded,
-          label: NotificationTexts.markAllResolved,
-          onTap: () => onSelected(NotificationsMenuItem.markAllResolved),
-        ),
-        AppMenuItem(
-          icon: Icons.delete_sweep_rounded,
-          label: NotificationTexts.clearResolved,
-          isDanger: true,
-          onTap: () => onSelected(NotificationsMenuItem.clearResolved),
-        ),
-      ],
-    );
+  Widget build(BuildContext context) => AppPopupMenu(
+    tooltip: NotificationTexts.menu,
+    items: menuItems(
+      shouldNotifyGroups: shouldNotifyGroups,
+      isUnreadOnly: isUnreadOnly,
+      onSelected: onSelected,
+    ),
+  );
+
+  /// The rows of the menu card.
+  static List<AppMenuItem> menuItems({
+    required RxBool shouldNotifyGroups,
+    required RxBool isUnreadOnly,
+    required ValueChanged<NotificationsMenuItem> onSelected,
+  }) {
+    return [
+      AppMenuItem(
+        icon: Icons.notifications_active_rounded,
+        label: NotificationTexts.notifyGroups,
+        switchValue: shouldNotifyGroups,
+        onTap: () => onSelected(NotificationsMenuItem.notifyGroups),
+      ),
+      AppMenuItem(
+        icon: Icons.mark_email_unread_rounded,
+        label: NotificationTexts.unreadOnly,
+        switchValue: isUnreadOnly,
+        onTap: () => onSelected(NotificationsMenuItem.unreadOnly),
+      ),
+      AppMenuItem(
+        icon: Icons.done_all_rounded,
+        label: NotificationTexts.markAllRead,
+        hasDividerBefore: true,
+        onTap: () => onSelected(NotificationsMenuItem.markAllRead),
+      ),
+      AppMenuItem(
+        icon: Icons.task_alt_rounded,
+        label: NotificationTexts.markAllResolved,
+        onTap: () => onSelected(NotificationsMenuItem.markAllResolved),
+      ),
+      AppMenuItem(
+        icon: Icons.delete_sweep_rounded,
+        label: NotificationTexts.clearResolved,
+        isDanger: true,
+        onTap: () => onSelected(NotificationsMenuItem.clearResolved),
+      ),
+    ];
   }
 }

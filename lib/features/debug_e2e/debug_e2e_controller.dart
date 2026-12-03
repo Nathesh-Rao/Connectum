@@ -749,7 +749,9 @@ class DebugE2eController extends GetxController {
           ).encryptFile(plain);
           if (_toHex(enc.ciphertext) != _toHex(blob)) return 'blob differs';
           if (enc.ciphertext.length != p['blobBytes']) return 'blob size';
-          final want = AttachmentTag.parse(p['tag'] as String);
+          final want = AttachmentMessage.parse(
+            p['tag'] as String,
+          ).files.firstOrNull;
           if (want == null) return 'vector tag not read';
           final built = AttachmentTag(
             kind: want.kind,

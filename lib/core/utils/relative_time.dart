@@ -3,6 +3,9 @@
 class RelativeTime {
   RelativeTime._();
 
+  /// The clock the screens read. Only the screenshot studio replaces it.
+  static DateTime Function() clock = DateTime.now;
+
   static const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   static const _months = [
     'Jan',

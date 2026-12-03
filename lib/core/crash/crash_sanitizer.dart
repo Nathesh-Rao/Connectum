@@ -21,7 +21,7 @@ class CrashSanitizer {
   );
   static final _url = RegExp(r'''[A-Za-z][A-Za-z0-9+.-]*://[^\s'"<>)]+''');
   static final _secret = RegExp(
-    r'(password|passwd|pwd|otp|pin|token|secret|authorization|api[_-]?key)\s*[=:]\s*\S+',
+    r'(password|passwd|pwd|otp|pin|token|trust|secret|authorization|api[_-]?key)\s*[=:]\s*\S+',
     caseSensitive: false,
   );
   static final _email = RegExp(

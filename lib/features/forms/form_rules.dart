@@ -201,9 +201,15 @@ class FormRules {
     }
     final text = value is String ? value.trim() : '';
     switch (f.type) {
-      case 'text' || 'barcode':
-        return utf8.encode(value as String).length > FormFormats.maxText
-            ? 'Too long (max ${FormFormats.maxText} characters).'
+      case 'text':
+        final limit = FormFormats.maxLength(f) ?? FormFormats.maxText;
+        return FormFormats.fits(value as String, limit)
+            ? null
+            : 'Too long (max $limit characters).';
+      case 'barcode':
+        // The server counts a barcode in bytes.
+        return utf8.encode(value as String).length > FormFormats.maxBarcode
+            ? 'Too long (max ${FormFormats.maxBarcode} characters).'
             : null;
       case 'email':
         return EmailRule.isValid(text) ? null : 'Enter a valid email address.';

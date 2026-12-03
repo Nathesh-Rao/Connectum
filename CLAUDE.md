@@ -19,6 +19,9 @@
 - Concrete classes only. No abstract classes, interfaces, use-case classes, mappers or generic base classes unless asked. One repository class per domain.
 - `Obx` with the smallest possible scope. No `setState` in screens.
 
+## API endpoints
+- Never hardcode an API endpoint (REST path, upload/file path, `/api/sd` prefix). Add it to `ApiEndpoints` (`lib/core/network/api_endpoints.dart`) and use it; paths with parameters are static methods that path-encode the parameter there. The base URL and WS URL stay in `AppConfig`. Guards: `test/core/no_hardcoded_endpoints_test.dart` (scans `lib/`) and `test/core/api_endpoints_test.dart` (old values).
+
 ## Routing
 - Route names are constants in `lib/core/routes/app_routes.dart`. GetPage list with bindings in `app_pages.dart`. Auth and organisation guards are `GetMiddleware`.
 - Any screen that can be opened from an external link takes its parameters from the route. A link received before login or organisation selection is kept as a pending link and opened afterwards.
@@ -43,6 +46,16 @@
 - `#tstruct-add <name>` opens the form screen (one `tstruct.user.open`; chat posting follows `FormChatRule` above, no box); `#tstruct <name>` shows My Submissions of that form, whose detail has Edit and Delete; see `mobile-handoff/commands.md`.
 - A form save (`tstruct.user.submit` / `tstruct.submit` by the option's `targetScope`, `submissions.update`, `submission.resubmit`) goes through the outbox with one stable `cid` per save; a pending form message is written into the chat at once.
 
+## Approvals (Return contract, 30 Nov 2026)
+- Contract and audit: `mobile-handoff/records-and-tickets.md` ("Approve, Return, Decline and the `returned` status"), source doc `docs/Connectum_Mobile_Team_SmartView_Inbox_Field_Changes_and_Return.md`.
+- A request is answered with `req.respond` only through `ApprovalRepository.respond` / `payload`: `accept` (optional comment), `reject` (final; reason for a form), `return` (reason, `to` = `initiator` | `previous`). Never send `allowResubmit` (only the legacy return of a server without the new Return: capability = the key `canReturnToPrevious` on an answerable request) and never Dismiss (`action: "ignore"`) from the app.
+- The answers are drawn by ONE widget, `ApprovalActionBar` (round buttons: Approve, Return, Decline), on the Inbox card, the team rows and the record screen; each tap opens `ApprovalAnswerSheet`. Do not draw approval buttons anywhere else.
+- Record status `returned` is the only unsettled status that may be edited and sent again; `rejected` never (no Edit, no "Fix and send again"). Old `rejected` with `rejection.allowResubmit` is read as returned. A request stays `rejected` when returned: read `returned` / `returnTo`. Returned uses the amber tone, Declined the red one.
+
+## Chat edit and reactions
+- Edit has no age limit (since 27 Nov 2026): it shows on my own, undeleted, editable text message and the server is the judge (`edit_denied` words are shown; `expired` only if an operator sets `CHAT_EDIT_WINDOW_SEC`). Never add a client-side time window.
+- One reaction per person per message: a different emoji replaces mine, the same emoji removes it. `MessageRepository.react` updates the row at once (`Reaction.applyMine`), the server's full-list `reaction` events settle it, a refusal or 10 s without an answer puts the old list back with a notice.
+
 ## Naming
 - snake_case files. `<Feature>Controller` / `<Feature>View` / `<Feature>Binding`. `App*` for core tokens and widgets. Token classes have a private constructor (`AppColors._()`). Booleans start with is/has/should. Models are plain names: Message, Conversation, FormSubmission.
 
@@ -56,6 +69,14 @@
 - On a `session_replaced` event or a handshake error, clear that organisation's token and local session and send the user to login with a notice.
 - Reconnect delay uses backoff with a cap, not a fixed delay.
 
+## Remember my sign-in (skip the email code for 15 days)
+- Contract: `mobile-handoff/sessions.md` §2 "Remember my sign-in". A box "Remember my sign-in on this device" (helper "Skip the email code on this device for 15 days.", days in `RememberSignIn.days`) is UNTICKED at every visit and never stored. It sits on the code screen (sign-in only) and on the password form (like the web); never on sign-up or set-up. Ticked: `"remember": true` (real boolean) in `login/verify` / `login/password`, with the app's own `deviceId` (`SessionStore.deviceId()`, the same install id the web contract calls `deviceId`; it is not the E2E device id). Unticked: no `remember` key.
+- The `trust` token is kept per e-mail (trimmed, lower-cased) in secure storage only (`SessionStore.trustFor/saveTrust/clearTrust`, Keychain `first_unlock_this_device`, not synchronizable); `trust` is masked in `LogRedaction`, `Redact` and `CrashSanitizer`; never put it in a log, crash key or error text. `login/start` sends it; `trusted:true` is handled like a `login/verify` answer (no code screen); `sent:true` deletes it (not an error; a throttled or failed start keeps it). A sign-in without the tick deletes the token for that e-mail; a password set, change, removal or reset deletes it too.
+- Two clocks, neither extended by use: the 15-day session (`expiresTs`) and the 15-day trust. Remembering does not lengthen the session.
+- Sign-out: a normal Sign out keeps the trust token (like the web; the server keeps the device remembered until its 15 days end), as do a session that ended by itself, `session_replaced`, superseded and an enterprise switch. The one switch is `SessionStore.shouldForgetDeviceOnSignOut` (`false`). A token is deleted only by: a sign-in without the tick for that e-mail, `sent:true` to a `login/start` that carried it, a password set / change / removal / reset, or "Forget this device" (Profile > Security, and the unticked "Also forget this device" box in the Log out sheet). Every deletion logs its reason through `AppLog` tag `trust` (never the token or the e-mail), as do the stored-yes/no read and the `login/start` send and answer.
+- After a 401 or handshake error (never superseded or replaced) `SessionRepository.handleAuthFailed(canRelogin: true)` tries ONE silent `login/start` with the token (`AuthRepository.silentRelogin`) and enters the same enterprise again with `"client": "mobile"`; at most once in 2 minutes; on anything else the sign-in screen opens as before. `POST /enter` always sends `"client": "mobile"` (one phone session and one laptop session per person).
+- Errors show the server's `error.message` for `invalid`, `no_account`, `invalid_credentials`, `rate_limited` (static text only when the server sends none); a code request waits `retryAfter` (`CodeCooldown`); a password lock offers "Use an emailed code instead".
+
 ## Offline
 - SQLite is the UI's only source. The app opens offline with everything cached. Login, OTP, attachments and the AI tab need a connection and show the offline state instead of queuing.
 - Exception: Smart View rows (`#view`, `SmartViewRepository`) are kept in memory only, never in SQLite, and need a connection (opening with nothing in memory shows the offline state; with rows in memory the offline bar only). Hidden fields are cut out of every row when it is read.
@@ -67,7 +88,8 @@
 
 ## Release signing
 - `android/key.properties` (git-ignored, created by the user, never read or printed by Claude) holds: `storePassword`, `keyPassword`, `keyAlias`, `storeFile` (path to the `.jks`, relative to `android/app/`). A release build without it fails; debug builds use the debug key.
-- Release: `flutter build appbundle --release --dart-define=BASE_URL=https://connectum.app --dart-define=WS_URL=wss://connectum.app/ws`. Never `flutter install` / `flutter run --release` onto the dev phone (a release-signed install over the debug one forces an uninstall and deletes its encryption keys).
+- `BASE_URL` / `WS_URL` default to production (`https://connectum.app`, `wss://connectum.app/ws`, `AppConfig`), so a build with no dart-defines (an Xcode archive for TestFlight, `flutter build appbundle --release`) is production. Local dev against the BE machine must pass `--dart-define=BASE_URL=http://10.0.2.113 --dart-define=WS_URL=ws://10.0.2.113/ws` explicitly. The active host (host only) is logged once at startup (`AppLog` tag `config`); a cleartext URL in a release build is logged as an error and the app refuses to start.
+- Release: `flutter build appbundle --release` (the defines are optional now; `--dart-define=BASE_URL=https://connectum.app --dart-define=WS_URL=wss://connectum.app/ws` gives the same result). Never `flutter install` / `flutter run --release` onto the dev phone (a release-signed install over the debug one forces an uninstall and deletes its encryption keys).
 
 ## Before release
 - Release build: run `tool/release_prepare.sh` then `flutter clean` first (drops pdfrx's unused WASM from the app, about 2 MB; it edits the pub cache, undo with `--revert`); commands, obfuscation and symbols upload in `docs/release-build.md`.
@@ -77,6 +99,9 @@
 - App Store export compliance: Info.plist deliberately has no `ITSAppUsesNonExemptEncryption` (own end-to-end encryption); the team answers the App Store Connect export-compliance questions.
 - Icon: made from the 1206x1305 web logo (`connectum.app/connectum-logo.png`, speckle cleaned, white background); sources in `branding/icon/`, regenerate with `dart run flutter_launcher_icons`, then `git checkout ios/Runner.xcodeproj/project.pbxproj` (the tool edits it). `ic_launcher_round.png` and `branding/play_store_icon_512.png` came from a Pillow script outside the repo. Follow-ups: themed (monochrome) icon layer, a branded native splash (Android 12 splash icon, iOS LaunchImage is a 1x1 placeholder), a vector or higher-res logo source.
 - Permissions: the release manifest has only INTERNET and ACCESS_NETWORK_STATE (connectivity_plus) plus androidx's own `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. Future features: QR scanner needs CAMERA and `uses-feature camera required=false` (and `NSCameraUsageDescription` on iOS); push needs POST_NOTIFICATIONS (Android 13+); typed location stays manual (no location permission).
+
+## Tours
+- Seen state is per app install, not per account (`lib/core/tour/tour_store.dart`): one JSON file `tour_seen.json` in the app support directory (atomic write, read once, missing or corrupt = nothing seen; never secure storage, the Keychain survives a reinstall). It holds the intro flag and a tour id to version map; a version bump shows that tour once more. "Replay all tours" (Profile) resets all of it for the install. Old per-user secure-storage keys (`tour.<userId>.<tourId>.v<n>`, `tour.<userId>.intro.v1`) are copied into the file once per user on first read and are not deleted.
 
 ## Crash reporting
 - Crashlytics (`lib/core/crash/`, `mobile-handoff/crashlytics.md`): never put sensitive data (tokens, message text, record values, file names, URLs, phone numbers) in Crashlytics keys or logs; breadcrumbs only through the `Crumb` enum; non-fatals only via `CrashService.nonFatal` (sanitized).

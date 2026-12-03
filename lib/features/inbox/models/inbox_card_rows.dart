@@ -72,14 +72,17 @@ String _text(Object? v) {
 /// reply gave them, a choice by its label, the status left out (the band
 /// shows it), empty answers dropped, the external id last. [typeOf] gives a
 /// field's type when the structure is known (never read from the server for
-/// this). A list of file ids becomes files, an ISO date the app's date.
+/// this). A list of file ids becomes files, an ISO date the app's date. A
+/// long text is cut to [maxChars]; the record detail passes a big one and
+/// folds the text itself ("Show more").
 List<InboxCardRow> inboxCardRows(
   InboxRow row, {
   String? Function(String field)? typeOf,
+  int maxChars = LongText.card,
 }) {
   final rows = <InboxCardRow>[];
   for (final e in row.values.entries) {
-    if (e.key == row.statusField) continue;
+    if (e.key == row.statusField || row.hiddenFields.contains(e.key)) continue;
     final caption = row.fields[e.key];
     final name = caption == null || caption.isEmpty ? e.key : caption;
     final type = typeOf?.call(e.key);
@@ -105,7 +108,7 @@ List<InboxCardRow> inboxCardRows(
     rows.add(
       InboxCardRow(
         name: name,
-        value: InboxCardRow.dateText(text) ?? text,
+        value: InboxCardRow.dateText(text) ?? LongText.clip(text, maxChars),
         kind: InboxFieldKind.of(
           name: name,
           key: e.key,

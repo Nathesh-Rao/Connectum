@@ -462,6 +462,7 @@ class InboxController extends GetxController {
   void _showTab(int i) {
     if (tabIndex.value == i) return;
     tabIndex.value = i;
+    approvals.expanded.clear();
     final text = _queryOf(i);
     if (searchField.text.trim() != text) searchField.text = text;
     if (text.isNotEmpty) isSearchOpen.value = true;

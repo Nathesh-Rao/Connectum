@@ -39,31 +39,66 @@ void main() {
   });
 
   group('seen flags', () {
-    test('are kept per user and reset by tour', () async {
+    test('are per install: account B sees what account A finished', () async {
       expect(await service.isSeen(TourId.chatList), isFalse);
       await service.markSeen(TourId.chatList);
       expect(await service.isSeen(TourId.chatList), isTrue);
       user = 'u2';
-      expect(await service.isSeen(TourId.chatList), isFalse);
-      user = 'u1';
+      expect(await service.isSeen(TourId.chatList), isTrue);
       await service.reset(TourId.chatList);
       expect(await service.isSeen(TourId.chatList), isFalse);
     });
 
-    test('the key holds the user, the tour and its version', () {
+    test('a version bump shows the tour once more', () async {
+      final file = MemoryTourFile()
+        ..text =
+            '{"intro":true,"tours":{"chatList":${TourId.chatList.version - 1}}}';
+      final store = memoryStore(file);
+      expect(await store.isSeen('u1', TourId.chatList), isFalse);
+      await store.markSeen(TourId.chatList);
+      expect(await memoryStore(file).isSeen('u2', TourId.chatList), isTrue);
+    });
+
+    test('a missing or corrupt file counts as nothing seen', () async {
+      final missing = memoryStore(MemoryTourFile()..text = null, true);
+      expect(await missing.isSeen('u1', TourId.chatList), isFalse);
+      for (final bad in ['not json', '[1,2]', '{"tours":5,"intro":"x"}']) {
+        final store = memoryStore(MemoryTourFile()..text = bad, true);
+        expect(await store.isSeen('u1', TourId.chatList), isFalse, reason: bad);
+        expect(await store.isIntroSeen('u1'), isFalse, reason: bad);
+        await store.markSeen(TourId.chatList);
+        expect(await store.isSeen('u1', TourId.chatList), isTrue);
+      }
+    });
+
+    test('old per-user flags move to the device once', () async {
+      final file = MemoryTourFile();
+      final legacy = {
+        TourStore.legacyKeyOf('u1', TourId.chatList): '1',
+        TourStore.legacyIntroKeyOf('u1'): '1',
+      };
+      final store = memoryStore(file, true, legacy);
+      expect(await store.isIntroSeen('u1'), isTrue);
+      expect(await store.isSeen('u1', TourId.chatList), isTrue);
+      // Another account on the install now sees it as seen too.
       expect(
-        TourStore.keyOf('u1', TourId.chatList),
-        'tour.u1.chatList.v${TourId.chatList.version}',
+        await memoryStore(file, true).isSeen('u2', TourId.chatList),
+        isTrue,
       );
+      // Replay is not undone by the old keys, which are still there.
+      await store.resetAll();
+      expect(await store.isSeen('u1', TourId.chatList), isFalse);
       expect(
-        TourStore.keyOf('u1', TourId.chatList),
-        isNot(TourStore.keyOf('u2', TourId.chatList)),
+        await memoryStore(file, true, legacy).isSeen('u1', TourId.chatList),
+        isFalse,
       );
     });
 
-    test('resetAll clears every tour', () async {
+    test('resetAll clears every tour for every account', () async {
       await service.markSeen(TourId.chatList);
+      user = 'u2';
       await service.resetAll();
+      user = 'u1';
       expect(await service.isSeen(TourId.chatList), isFalse);
     });
   });
@@ -82,6 +117,7 @@ void main() {
         context: homeContext(tester),
       );
       expect(second, TourStart.busy);
+      await tester.pump();
       expect(await first, TourStart.started);
       await pumpTour(tester);
       expect(service.isActive.value, isTrue);

@@ -218,6 +218,9 @@ class SplashController extends GetxController with WidgetsBindingObserver {
       navigate!(route);
       return;
     }
+    if (deepLinks.pending.value != null) {
+      AppLog.i('deep_link', 'navigating to $route (invite pending)');
+    }
     Get.offNamed(route);
     if (route != AppRoutes.authentication && route != AppRoutes.onboarding) {
       deepLinks.resume();

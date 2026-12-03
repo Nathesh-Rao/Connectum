@@ -57,6 +57,11 @@ class FormCardData {
 
   /// Saved, but not a record yet: it waits for someone to approve it.
   bool get isAwaitingApproval => (status ?? '').toLowerCase() == 'pending';
+
+  /// Sent back to its author (status `returned`, or an old decline that
+  /// allowed a resend): the only unsettled card that is fixed and resent.
+  bool get isReturned =>
+      (status ?? '').toLowerCase() == 'returned' || canResubmit;
   bool get isForwarded => forwardedBy != null;
 
   /// "Submission #25", or a plain note while it is still waiting to be sent.
@@ -71,24 +76,29 @@ class FormCardData {
 
   /// Cards that are mine, not forwarded and without a result can be edited,
   /// unless they wait for approval (the server locks them) or were declined
-  /// (those are resubmitted instead).
-  bool canEdit(String me) =>
+  /// (those are resubmitted instead). When the form (if known) stopped the
+  /// author's Edit (`creatorCanEdit: false`) nobody is offered it on their own
+  /// card, the form's owner included; the server decides again.
+  bool canEdit(String me, {FormDefinition? form}) =>
+      (form?.mayEditOwn ?? true) &&
       by.toLowerCase() == me.toLowerCase() &&
       !isForwarded &&
       !hasResult &&
       !isPending &&
       !isAwaitingApproval &&
-      !canResubmit &&
+      !isReturned &&
       (status ?? '').toLowerCase() != 'rejected' &&
       (status ?? '').toLowerCase() != 'approved';
 
-  /// The web's Delete: mine, sent, and not waiting for approval or approved
-  /// (a declined one may always be deleted).
-  /// When the form (if known) switched off the author's Delete
-  /// (`creatorCanDelete: false`) only its owner keeps it.
+  /// The web's Delete: not waiting for approval or approved (a declined one
+  /// may always be deleted) and either mine, while the form (if known) has not
+  /// switched off the author's Delete (`creatorCanDelete: false`), or any
+  /// record of a form I own. A form with no owner offers nobody a Delete once
+  /// the author's is off.
   bool canDelete(String me, {FormDefinition? form}) =>
-      (form?.mayDeleteOwn(me) ?? true) &&
-      by.toLowerCase() == me.toLowerCase() &&
+      (by.toLowerCase() == me.toLowerCase()
+          ? (form?.mayDeleteOwn(me) ?? true)
+          : (form?.isOwner(me) ?? false)) &&
       !isForwarded &&
       !isPending &&
       !isAwaitingApproval &&
@@ -96,7 +106,7 @@ class FormCardData {
 
   /// The pencil of a declined card: fix it and send it again.
   bool canFix(String me) =>
-      canResubmit && by.toLowerCase() == me.toLowerCase() && !isForwarded;
+      isReturned && by.toLowerCase() == me.toLowerCase() && !isForwarded;
 
   /// From a form message: the fields it carries, with a fallback to the stored
   /// submission and the form's captions when it carries none. Null when the
@@ -171,7 +181,7 @@ class FormCardData {
   /// A record that came from `records.mine`, drawn like a submission card.
   /// The status field and its hidden companions are not shown as values.
   static FormCardData fromTicket(Ticket t) {
-    final hidden = t.table?.headerFields ?? const <String>{};
+    final hidden = {...?t.table?.headerFields, ...?t.form?.hiddenFields};
     final order = [
       ...?t.form?.fields.keys,
       for (final k in t.values.keys)
@@ -196,6 +206,7 @@ class FormCardData {
       ts: t.editedTs > 0 ? t.editedTs : t.ts,
       entries: entries,
       status: t.recordStatus.isEmpty ? null : t.recordStatus,
+      canResubmit: t.isReturned,
     );
   }
 

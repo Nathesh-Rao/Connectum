@@ -16,6 +16,7 @@ class WorkspaceMessage extends StatelessWidget {
     this.onRetry,
     this.onLongPress,
     this.onSetUpEncryption,
+    this.onOpenUnreadable,
     this.isHighlighted = false,
     this.isSaved = false,
     this.isPinned = false,
@@ -27,6 +28,7 @@ class WorkspaceMessage extends StatelessWidget {
   final VoidCallback? onRetry;
   final VoidCallback? onLongPress;
   final VoidCallback? onSetUpEncryption;
+  final VoidCallback? onOpenUnreadable;
   final bool isHighlighted;
   final bool isSaved;
   final bool isPinned;
@@ -47,6 +49,7 @@ class WorkspaceMessage extends StatelessWidget {
     people: MentionPeople(me: me.toLowerCase()),
     onReviewKey: () {},
     onSetUpEncryption: onSetUpEncryption,
+    onOpenUnreadable: onOpenUnreadable,
   );
 }
 

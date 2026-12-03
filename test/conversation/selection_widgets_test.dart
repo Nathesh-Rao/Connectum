@@ -1,10 +1,11 @@
 import 'package:connectum/core/selection/message_selection.dart';
 import 'package:connectum/core/selection/selection_rules.dart';
-import 'package:connectum/core/theme/app_colors.dart';
+import 'package:connectum/core/utils/chat_palette.dart';
 import 'package:connectum/core/widgets/message_selection/selectable_row.dart';
 import 'package:connectum/core/widgets/message_selection/selection_app_bar.dart';
 import 'package:connectum/core/widgets/message_selection/selection_reaction_bar.dart';
 import 'package:connectum/data/models/reaction.dart';
+import 'package:connectum/features/conversation/emoji/emoji_data.dart';
 import 'package:connectum/features/conversation/widgets/emoji_picker_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -77,7 +78,7 @@ void main() {
       );
       await t.pumpAndSettle();
       final bands = find.byWidgetPredicate(
-        (w) => w is ColoredBox && w.color == AppColors.selectionTint,
+        (w) => w is ColoredBox && w.color == ChatPalette.neutral.selection,
       );
       expect(bands, findsNWidgets(2));
       double opacityOf(int i) => t
@@ -426,6 +427,7 @@ void main() {
     testWidgets('search narrows the list and a tap returns the emoji', (
       t,
     ) async {
+      await t.runAsync(EmojiData.load);
       String? picked;
       await _size(
         t,
@@ -450,6 +452,7 @@ void main() {
     });
 
     testWidgets('nothing found says so', (t) async {
+      await t.runAsync(EmojiData.load);
       await _size(
         t,
         const Size(411, 800),

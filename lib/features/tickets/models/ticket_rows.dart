@@ -8,8 +8,9 @@ import 'ticket_text.dart';
 List<TicketDetailRow> ticketValueRows(Ticket t, {String status = ''}) {
   final table = t.table;
   final hidden = table?.headerFields ?? const <String>{};
+  final formHides = t.form?.hiddenFields ?? const <String>{};
   bool isHidden(String key) {
-    if (hidden.contains(key)) return true;
+    if (hidden.contains(key) || formHides.contains(key)) return true;
     final m = _hiddenSuffix.firstMatch(key);
     return m != null && t.values.containsKey(key.substring(0, m.start));
   }

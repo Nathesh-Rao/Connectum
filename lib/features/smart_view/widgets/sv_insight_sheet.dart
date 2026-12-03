@@ -18,6 +18,7 @@ class SvInsightSheet {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      constraints: const BoxConstraints(maxWidth: AppSpacing.contentMaxWidth),
       backgroundColor: Colors.transparent,
       barrierColor: AppColors.sheetBackdrop,
       elevation: 0,

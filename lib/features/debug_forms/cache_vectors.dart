@@ -41,8 +41,7 @@ class CacheVectors {
     bool fresh(int age, int sec) => FormOptionsRepository.isFresh(0, sec, age);
     check('expiry: cacheSec 60 reused at 59.999 s', fresh(59999, 60));
     check('expiry: cacheSec 60 asked again at 60 s', !fresh(60000, 60));
-    check('expiry: cacheSec 0 reused for 5 minutes', fresh(299999, 0));
-    check('expiry: cacheSec 0 asked again at 5 minutes', !fresh(300000, 0));
+    check('expiry: cacheSec 0 is live, never reused', !fresh(0, 0));
 
     const day = 24 * 60 * 60 * 1000;
     check(

@@ -9,13 +9,30 @@ import 'models/session_info.dart';
 import '../core/log/app_log.dart';
 
 class SessionStore {
-  // Never restored onto another device from a backup.
-  static const _storage = FlutterSecureStorage(
+  SessionStore({FlutterSecureStorage? storage})
+    : _storage = storage ?? defaultStorage;
+
+  /// Keychain: this device only, never restored onto another device from a
+  /// backup, never synchronised. Keystore on Android.
+  static const defaultStorage = FlutterSecureStorage(
     iOptions: IOSOptions(
       accessibility: KeychainAccessibility.first_unlock_this_device,
+      synchronizable: false,
     ),
   );
+
+  /// The one place that decides what a normal Sign out does to the
+  /// remembered device: false (the web's way, and the contract) = it stays
+  /// remembered until its 15 days end; true = sign-out forgets it. A session
+  /// that ended by itself (401) and an organisation switch never touch it.
+  /// "Forget this device" (Profile > Security, or the Sign out box) always
+  /// forgets it, whatever this says.
+  static const shouldForgetDeviceOnSignOut = false;
+
   static const _currentKey = 'session.current';
+  static const _trustPrefix = 'trust.';
+
+  final FlutterSecureStorage _storage;
 
   final current = Rxn<SessionInfo>();
   final identity = Rxn<IdentityInfo>();
@@ -101,15 +118,44 @@ class SessionStore {
     identity.value = null;
   }
 
-  // The remember-this-device token is kept per email and survives sign out.
+  // The remember-this-device token ("trust") is kept per email, in secure
+  // storage only. It is as sensitive as a password for its 15 days.
+  String _trustKey(String email) =>
+      '$_trustPrefix${email.trim().toLowerCase()}';
+
   Future<String?> trustFor(String email) =>
-      _storage.read(key: 'trust.${email.trim().toLowerCase()}');
+      _storage.read(key: _trustKey(email));
 
   Future<void> saveTrust(String email, String trust) =>
-      _storage.write(key: 'trust.${email.trim().toLowerCase()}', value: trust);
+      _storage.write(key: _trustKey(email), value: trust);
 
-  Future<void> clearTrust(String email) =>
-      _storage.delete(key: 'trust.${email.trim().toLowerCase()}');
+  /// Every deletion of a token goes through here and says why in the log
+  /// (never the token or the e-mail).
+  Future<void> clearTrust(String email, String reason) async {
+    final isHeld = (await _storage.read(key: _trustKey(email))) != null;
+    await _storage.delete(key: _trustKey(email));
+    AppLog.d(
+      'trust',
+      'trust deleted ($reason): ${isHeld ? 'was stored' : 'none was stored'}',
+    );
+  }
+
+  /// Every trust token of this device.
+  Future<void> clearAllTrust(String reason) async {
+    final all = await _storage.readAll();
+    var count = 0;
+    for (final key in all.keys.toList()) {
+      if (!key.startsWith(_trustPrefix)) continue;
+      await _storage.delete(key: key);
+      count++;
+    }
+    AppLog.d('trust', 'trust deleted ($reason): $count on this device');
+  }
+
+  /// Called by an explicit Sign out only; see [shouldForgetDeviceOnSignOut].
+  Future<void> forgetDeviceOnSignOut() async {
+    if (shouldForgetDeviceOnSignOut) await clearAllTrust('sign out');
+  }
 
   Future<String> deviceId() async {
     final existing = await _storage.read(key: 'device_id');

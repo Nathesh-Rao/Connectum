@@ -10,12 +10,14 @@ import '../models/chat_info.dart';
 /// [ChatInfoData.searchThreshold], and one row per person. The text field
 /// belongs to this State and is disposed with it.
 class ChatInfoMembers extends StatefulWidget {
+  static Object heroTagOf(String user) => 'member-avatar-$user';
+
   const ChatInfoMembers({
     super.key,
     required this.members,
     required this.hasSearch,
     required this.onOpen,
-    this.onOpenProfile,
+    this.onOpenPhoto,
     this.onAddPeople,
     this.pictureOf,
   });
@@ -24,8 +26,8 @@ class ChatInfoMembers extends StatefulWidget {
   final bool hasSearch;
   final ValueChanged<ChatInfoMember> onOpen;
 
-  /// The avatar of a row opens that person's profile.
-  final ValueChanged<ChatInfoMember>? onOpenProfile;
+  /// The avatar of a row opens that person's photo.
+  final ValueChanged<ChatInfoMember>? onOpenPhoto;
 
   /// Only given to the group's owner (it already exists in the app).
   final VoidCallback? onAddPeople;
@@ -89,7 +91,7 @@ class _ChatInfoMembersState extends State<ChatInfoMembers> {
                     member: shown[i],
                     hasDivider: i > 0,
                     pictureOf: widget.pictureOf,
-                    onOpenProfile: widget.onOpenProfile,
+                    onOpenPhoto: widget.onOpenPhoto,
                     onTap: shown[i].isMe ? null : () => widget.onOpen(shown[i]),
                   ),
               ],
@@ -107,21 +109,21 @@ class _MemberRow extends StatelessWidget {
     required this.hasDivider,
     required this.onTap,
     this.pictureOf,
-    this.onOpenProfile,
+    this.onOpenPhoto,
   });
 
-  final ValueChanged<ChatInfoMember>? onOpenProfile;
+  final ValueChanged<ChatInfoMember>? onOpenPhoto;
   final String? Function(String username)? pictureOf;
   final ChatInfoMember member;
   final bool hasDivider;
   final VoidCallback? onTap;
 
   Widget _tapAvatar(Widget avatar) {
-    final open = onOpenProfile;
+    final open = onOpenPhoto;
     if (open == null) return avatar;
     return Semantics(
       button: true,
-      label: 'Profile, ${member.name}',
+      label: 'Photo of ${member.name}',
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -131,7 +133,12 @@ class _MemberRow extends StatelessWidget {
             minWidth: AppSpacing.minTapTarget,
             minHeight: AppSpacing.minTapTarget,
           ),
-          child: Center(child: avatar),
+          child: Center(
+            child: AppAvatarPhotoViewer.hero(
+              ChatInfoMembers.heroTagOf(member.user),
+              avatar,
+            ),
+          ),
         ),
       ),
     );

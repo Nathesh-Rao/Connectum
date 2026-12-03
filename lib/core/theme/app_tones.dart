@@ -12,6 +12,15 @@ class AppTone {
   final Color solid;
   final Color strong;
 
+  /// The solid as a fill under white text: the solid itself when white reads
+  /// on it at 4.5:1, else the solid moved a quarter of the way to [strong]
+  /// (same hue, a touch darker).
+  Color get solidOnWhite =>
+      _contrastOnWhite(solid) >= 4.5 ? solid : Color.lerp(solid, strong, 0.25)!;
+
+  static double _contrastOnWhite(Color c) =>
+      1.05 / (c.computeLuminance() + 0.05);
+
   Color get tint =>
       Color.alphaBlend(solid.withValues(alpha: 0.13), AppColors.white);
 
@@ -20,6 +29,15 @@ class AppTone {
 
   Color get tintStrong =>
       Color.alphaBlend(solid.withValues(alpha: 0.20), AppColors.white);
+}
+
+/// A fixed pair for one info container: a pale warm container and a dark amber
+/// on-colour (8.5:1 or more). Not tied to any chat's accent.
+class AppInfoTone {
+  const AppInfoTone(this.container, this.onContainer);
+
+  final Color container;
+  final Color onContainer;
 }
 
 /// The default palette of the notification icons and priority pills, by
@@ -33,6 +51,10 @@ class AppTones {
   /// Amber: the one yellow of the app. It means "waiting for you" on an Inbox
   /// record and nothing else.
   static const yellow = AppTone(Color(0xFFB45F06), Color(0xFF7A3F04));
+
+  /// Gold amber for the Return button: lighter and yellower than [yellow] so it
+  /// never reads as brown or as the red of Decline; white on it reads 4.5:1.
+  static const amber = AppTone(Color(0xFFA66A00), Color(0xFF6B4300));
   static const blue = AppTone(AppColors.primaryBright, AppColors.primaryStrong);
   static const violet = AppTone(AppColors.violet, AppColors.violetStrong);
   static const purple = AppTone(AppColors.purple, Color(0xFF4A2897));
@@ -44,5 +66,8 @@ class AppTones {
     AppColors.primaryBright,
     AppColors.primaryStrong,
   );
+
+  /// The end-to-end notice at the top of an encrypted chat, and nothing else.
+  static const notice = AppInfoTone(Color(0xFFFFF4D1), Color(0xFF4F3A00));
   static const slate = AppTone(Color(0xFF475569), Color(0xFF334155));
 }

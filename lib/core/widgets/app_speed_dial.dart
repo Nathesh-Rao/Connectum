@@ -36,9 +36,13 @@ class AppSpeedDial extends StatefulWidget {
     this.closeKey,
     this.semanticLabel = 'Actions',
     this.buttonKey,
+    this.isInitiallyOpen = false,
   });
 
   final List<AppSpeedDialOption> options;
+
+  /// Starts fanned out. Only the screenshot studio uses this.
+  final bool isInitiallyOpen;
   final Object? closeKey;
   final String semanticLabel;
 
@@ -66,7 +70,12 @@ class _AppSpeedDialState extends State<AppSpeedDial>
   @override
   void initState() {
     super.initState();
-    _anim = AnimationController(vsync: this, duration: _durationFor(_count));
+    _isOpen = widget.isInitiallyOpen && _count > 1;
+    _anim = AnimationController(
+      vsync: this,
+      duration: _durationFor(_count),
+      value: _isOpen ? 1 : 0,
+    );
   }
 
   @override

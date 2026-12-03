@@ -1,7 +1,8 @@
 import 'package:connectum/core/theme/theme.dart';
+import 'package:connectum/core/utils/utils.dart';
 import 'package:connectum/core/widgets/widgets.dart';
 import 'package:connectum/data/models/models.dart';
-import 'package:connectum/features/ai_chat/ai_chat.dart';
+import 'package:connectum/data/socket/socket.dart';
 import 'package:connectum/features/tickets/tickets.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -10,20 +11,25 @@ import '../../core/routes/app_routes.dart';
 import 'conversation_tour.dart';
 import 'conversation_controller.dart';
 import 'models/chat_item.dart';
+import 'widgets/attachment_grid.dart';
 import 'widgets/attachment_view.dart';
+import 'widgets/bubble_shape.dart';
+import 'widgets/chat_approval_card.dart';
 import 'widgets/chat_rows.dart';
+import 'widgets/chat_thread_list.dart';
 import 'widgets/conversation_composer.dart';
 import 'widgets/conversation_sample_row.dart';
 import 'widgets/conversation_header.dart';
 import 'widgets/conversation_selection.dart';
 import 'widgets/device_limit_banner.dart';
+import 'widgets/e2e_notice.dart';
+import 'widgets/e2e_sheets.dart';
 import 'widgets/key_change_sheet.dart';
 import 'widgets/message_bubble.dart';
 import 'widgets/message_status_mark.dart';
 import 'widgets/reaction_chips.dart';
 import 'widgets/scroll_to_latest_button.dart';
 import 'widgets/typing_dots.dart';
-import 'widgets/upload_bubble.dart';
 
 /// The conversation screen. It takes its id from its own route and uses the
 /// controller put under that id, so two conversations can be open at once.
@@ -93,12 +99,6 @@ class ConversationView extends GetView<ConversationController> {
                           ? null
                           : c.openPersonProfile,
                       onBack: Get.back,
-                      trailing: [
-                        if (c.canUseAi)
-                          AiHeaderButton(
-                            onPressed: () => openAi(context, c.ai),
-                          ),
-                      ],
                     );
                   }),
                 ),
@@ -110,33 +110,45 @@ class ConversationView extends GetView<ConversationController> {
                     : const SizedBox.shrink(),
               ),
               Expanded(
-                child: KeyedSubtree(
-                  key: c.tour?.areaKey,
-                  child: _MessageArea(controller: c),
-                ),
-              ),
-              Obx(() {
-                final label = c.typingLabel;
-                return AnimatedSize(
-                  duration: AppDurations.fast,
-                  curve: AppCurves.out,
-                  alignment: Alignment.topLeft,
-                  child: label == null
-                      ? const SizedBox(width: double.infinity)
-                      : Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            AppSpacing.lg,
-                            AppSpacing.xs,
-                            AppSpacing.lg,
-                            AppSpacing.xs,
+                child: ChatPaletteScope(
+                  palette: c.palette,
+                  child: ColoredBox(
+                    color: c.palette.background,
+                    child: Column(
+                      children: [
+                        Expanded(
+                          child: KeyedSubtree(
+                            key: c.tour?.areaKey,
+                            child: _MessageArea(controller: c),
                           ),
-                          child: TypingDots(label: label),
                         ),
-                );
-              }),
-              KeyedSubtree(
-                key: c.tour?.composerKey,
-                child: ConversationComposer(controller: c),
+                        Obx(() {
+                          final label = c.typingLabel;
+                          return AnimatedSize(
+                            duration: AppDurations.fast,
+                            curve: AppCurves.out,
+                            alignment: Alignment.topLeft,
+                            child: label == null
+                                ? const SizedBox(width: double.infinity)
+                                : Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      AppSpacing.lg,
+                                      AppSpacing.xs,
+                                      AppSpacing.lg,
+                                      AppSpacing.xs,
+                                    ),
+                                    child: TypingDots(label: label),
+                                  ),
+                          );
+                        }),
+                        KeyedSubtree(
+                          key: c.tour?.composerKey,
+                          child: ConversationComposer(controller: c),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
@@ -172,7 +184,6 @@ class _MessageArea extends StatelessWidget {
           child: Obx(() {
             if (!c.isLoaded.value) return const _SkeletonBubbles();
             final items = c.items;
-            final uploads = c.uploads;
             final tour = c.tour;
             final demo = tour?.demo;
             final samples = demo != null && demo.isOn.value
@@ -186,19 +197,39 @@ class _MessageArea extends StatelessWidget {
             final swipeId = tour == null
                 ? null
                 : ConversationTour.swipeMessage(items, c.targetOf)?.msgId;
-            if (items.isEmpty && uploads.isEmpty && samples.isEmpty) {
+            if (items.isEmpty && samples.isEmpty) {
               return const _EmptyConversation();
             }
-            return ListView.builder(
-              key: c.listKey,
-              reverse: true,
+            if (samples.isEmpty &&
+                items.length == 1 &&
+                items.first.kind == ChatItemKind.e2eNotice) {
+              return Stack(
+                children: [
+                  const _EmptyConversation(),
+                  Align(
+                    alignment: Alignment.topCenter,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.chatSidePad,
+                      ),
+                      child: E2eNotice(
+                        onTap: () => E2eNoticeSheet.show(context),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            }
+            final hasNotice =
+                items.isNotEmpty && items.last.kind == ChatItemKind.e2eNotice;
+            final count = items.length - (hasNotice ? 1 : 0);
+            return ChatThreadList(
+              scrollKey: c.listKey,
               controller: c.scroll,
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: AppSpacing.sm,
-              ),
-              itemCount: samples.length + uploads.length + items.length,
+              itemCount: samples.length + count,
+              notice: hasNotice
+                  ? E2eNotice(onTap: () => E2eNoticeSheet.show(context))
+                  : null,
               itemBuilder: (context, index) {
                 if (index < samples.length) {
                   return ConversationSampleRow(
@@ -209,27 +240,18 @@ class _MessageArea extends StatelessWidget {
                   );
                 }
                 index -= samples.length;
-                if (index >= uploads.length) {
-                  final item = items[index - uploads.length];
-                  final id = item.message?.msgId;
-                  return _row(
-                    context,
-                    c,
+                final item = items[index];
+                final id = item.message?.msgId;
+                return _row(
+                  context,
+                  c,
+                  item,
+                  gap: ChatGaps.above(
+                    index + 1 < items.length ? items[index + 1] : null,
                     item,
-                    tourKey: id != null && id == holdId
-                        ? tour?.messageKey
-                        : null,
-                    swipeKey: id != null && id == swipeId
-                        ? tour?.swipeKey
-                        : null,
-                  );
-                }
-                final upload = uploads[uploads.length - 1 - index];
-                return UploadBubble(
-                  key: ValueKey(upload.id),
-                  upload: upload,
-                  onRetry: () => c.retryUpload(upload),
-                  onCancel: () => c.cancelUpload(upload),
+                  ),
+                  tourKey: id != null && id == holdId ? tour?.messageKey : null,
+                  swipeKey: id != null && id == swipeId ? tour?.swipeKey : null,
                 );
               },
             );
@@ -247,13 +269,18 @@ class _MessageArea extends StatelessWidget {
           }),
         ),
         Positioned(
-          right: AppSpacing.md,
+          left: 0,
+          right: 0,
           bottom: AppSpacing.xs,
-          child: Obx(
-            () => ScrollToLatestButton(
-              isVisible: c.isAway.value,
-              count: c.newAway.value,
-              onPressed: c.scrollToLatest,
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            heightFactor: 1,
+            child: Obx(
+              () => ScrollToLatestButton(
+                isVisible: c.isAway.value,
+                count: c.newAway.value,
+                onPressed: c.scrollToLatest,
+              ),
             ),
           ),
         ),
@@ -265,25 +292,34 @@ class _MessageArea extends StatelessWidget {
     BuildContext context,
     ConversationController c,
     ChatItem item, {
+    required double gap,
     GlobalKey? tourKey,
     GlobalKey<SwipeToReplyState>? swipeKey,
   }) {
     final child = switch (item.kind) {
       ChatItemKind.message => SelectableRow(
         selection: c.selection,
+        bleed: AppSpacing.chatSidePad,
         id: item.message?.msgId ?? '',
         onSwipeReply: _swipeReplyOf(c, item.message),
         swipeKey: swipeKey,
         child: tourKey == null
-            ? _message(context, c, item)
-            : KeyedSubtree(key: tourKey, child: _message(context, c, item)),
+            ? _message(context, c, item, gap)
+            : KeyedSubtree(
+                key: tourKey,
+                child: _message(context, c, item, gap),
+              ),
       ),
-      ChatItemKind.day => DayDivider(label: item.label),
-      ChatItemKind.unread => UnreadDivider(label: item.label),
-      ChatItemKind.system => SystemRow(text: item.label),
+      ChatItemKind.approval => _approvalCard(c, item, gap),
+      ChatItemKind.day => DayDivider(label: item.label, gapAbove: gap),
+      ChatItemKind.unread => UnreadDivider(label: item.label, gapAbove: gap),
+      ChatItemKind.system => SystemRow(text: item.label, gapAbove: gap),
       ChatItemKind.loadingOlder => const LoadingOlderRow(),
       ChatItemKind.olderError => OlderErrorRow(onRetry: c.retryOlder),
       ChatItemKind.start => const StartRow(),
+      ChatItemKind.e2eNotice => E2eNotice(
+        onTap: () => E2eNoticeSheet.show(context),
+      ),
     };
     return KeyedSubtree(
       key: item.kind == ChatItemKind.unread ? c.unreadKey : c.keyFor(item),
@@ -298,18 +334,51 @@ VoidCallback? _swipeReplyOf(ConversationController c, Message? m) {
   return () => c.startReply(m);
 }
 
-Widget _message(BuildContext context, ConversationController c, ChatItem item) {
+Widget _approvalCard(ConversationController c, ChatItem item, double gap) {
+  final cards = c.approvals;
+  final request = item.approval;
+  if (cards == null || request == null) return const SizedBox.shrink();
+  return ChatApprovalCard(
+    approvals: cards,
+    request: request,
+    gapAbove: gap,
+    isOffline: () => c.connectivity.state.value == AppConnectivity.offline,
+  );
+}
+
+Widget _message(
+  BuildContext context,
+  ConversationController c,
+  ChatItem item,
+  double gap,
+) {
   final m = item.message!;
-  if (m.kind != 'form') return _bubble(context, c, item);
+  if (!m.isKnownKind) {
+    return UnsupportedMessageCard(
+      time: ChatTime.time(
+        m.ts,
+        is24Hour: MediaQuery.alwaysUse24HourFormatOf(context),
+      ),
+      isMine: m.isMine,
+      hasTail: BubbleTail.hasTail(item),
+      gapAbove: gap,
+    );
+  }
+  if (m.kind != 'form') return _bubble(context, c, item, gap);
   // Reads the stored submission and the highlight, so the card follows both.
   return Obx(() {
     final card = c.formCardOf(m);
-    if (card == null) return _bubble(context, c, item);
+    if (card == null) return _bubble(context, c, item, gap);
     final isSent = c.isSentForm(card);
     final state = c.formStateOf(m);
     final reactions = c.reactionsOf(m);
+    // The side's colours: mine and a direct chat take the chat's, a person in
+    // a group or thread takes their own.
+    final side = item.isGrouped && !m.isMine
+        ? ChatPalette.forSender(item.senderName)
+        : ChatPalette.of(context);
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.bubbleGap),
+      padding: EdgeInsets.only(top: gap),
       child: Column(
         crossAxisAlignment: m.isMine
             ? CrossAxisAlignment.end
@@ -318,6 +387,14 @@ Widget _message(BuildContext context, ConversationController c, ChatItem item) {
           AppFormCard(
             data: card,
             isSent: isSent,
+            palette: side,
+            bubbleShape: RecordBubbleFrame.shapeOf(
+              side,
+              isMine: m.isMine,
+              hasTail: BubbleTail.hasTail(item),
+              isRtl: Directionality.of(context) == TextDirection.rtl,
+            ),
+            bubbleGutter: RecordBubbleFrame.gutterOf(isMine: m.isMine),
             senderName: !isSent && item.showName ? m.sender : null,
             isFresh: item.isFresh,
             state: state,
@@ -356,11 +433,16 @@ Widget _message(BuildContext context, ConversationController c, ChatItem item) {
   });
 }
 
-Widget _bubble(BuildContext context, ConversationController c, ChatItem item) {
+Widget _bubble(
+  BuildContext context,
+  ConversationController c,
+  ChatItem item,
+  double gap,
+) {
   final m = item.message!;
   // Reads the highlight, so the bubble flashes when opened from a quote.
   return Obx(
-    () => _bubbleOf(context, c, item, c.highlighted.contains(m.msgId)),
+    () => _bubbleOf(context, c, item, c.highlighted.contains(m.msgId), gap),
   );
 }
 
@@ -369,9 +451,11 @@ Widget _bubbleOf(
   ConversationController c,
   ChatItem item,
   bool isHighlighted,
+  double gap,
 ) {
   final m = item.message!;
   return MessageBubble(
+    gapAbove: gap,
     isHighlighted: isHighlighted,
     onOpenOriginal: m.replyTo == null ? null : () => c.openOriginal(m.replyTo!),
     item: item,
@@ -383,11 +467,28 @@ Widget _bubbleOf(
     onReact: (emoji) => c.toggleReaction(m, emoji),
     attachmentOf: (tag) =>
         AttachmentView(tag: tag, controller: c, isMine: m.isMine),
+    imagesOf: (images) => AttachmentPictures(tags: images, controller: c),
     people: c.mentionPeople,
+    myNames: c.myNames,
     onReviewKey: () {
       c.keyChangeMember = m.sender.toLowerCase();
       KeyChangeSheet.open(context, c);
     },
+    onOpenUnreadable: () => UnreadableMessageSheet.show(
+      context,
+      code: m.unreadableCode,
+      hasRecovery: c.hasRecoveryStep,
+      onOpenDevices: c.openEncryptionSetup,
+    ),
+    senderPicture: item.isGrouped ? c.pictureOf(m.sender) : null,
+    onOpenSender: item.isGrouped
+        ? () => AppAvatarPhotoViewer.open(
+            context,
+            name: item.senderName,
+            picture: c.pictureOf(m.sender),
+            heroTag: MessageBubble.heroTagOf(m),
+          )
+        : null,
   );
 }
 

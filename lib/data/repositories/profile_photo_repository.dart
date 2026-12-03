@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import '../../core/config/app_config.dart';
 import '../session_store.dart';
 import 'package:connectum/data/socket/socket.dart';
+import '../../core/network/api_endpoints.dart';
 
 enum ProfilePhotoError {
   tooLarge,
@@ -69,7 +70,7 @@ class ProfilePhotoRepositoryImpl implements ProfilePhotoRepository {
     final String url;
     try {
       final response = await _dio.post<Object?>(
-        '$origin/upload',
+        '$origin${ApiEndpoints.uploadFromOrigin}',
         data: FormData.fromMap({
           'file': MultipartFile.fromBytes(
             bytes,
@@ -88,7 +89,7 @@ class ProfilePhotoRepositoryImpl implements ProfilePhotoRepository {
       );
       final data = response.data;
       final value = data is Map ? data['url'] : null;
-      if (value is! String || !value.startsWith('/uploads/')) {
+      if (value is! String || !value.startsWith(ApiEndpoints.uploadsPrefix)) {
         throw const ProfilePhotoException(
           ProfilePhotoError.server,
           'The server gave an unexpected answer. Try again.',

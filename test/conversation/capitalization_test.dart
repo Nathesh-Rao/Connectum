@@ -18,12 +18,12 @@ void main() {
       ),
       contains('TextCapitalization.sentences'),
     );
+    // The workspace composer draws the same input row.
     expect(
-      _field(
+      File(
         'lib/features/workspace/widgets/workspace_composer.dart',
-        'AppTextField(',
-      ),
-      contains('TextCapitalization.sentences'),
+      ).readAsStringSync(),
+      contains('ComposerInputRow('),
     );
   });
 

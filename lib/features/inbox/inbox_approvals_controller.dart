@@ -16,6 +16,7 @@ import 'models/approval_quick_filter.dart';
 import 'models/inbox_approval_rows.dart';
 import 'models/inbox_filter.dart';
 import 'models/approval_reducer.dart';
+import 'approval_texts.dart';
 import 'models/approval_rules.dart';
 
 /// The Approvals pane of the Inbox: the requests of [ApprovalRepository]
@@ -73,6 +74,9 @@ class InboxApprovals extends GetxController {
 
   /// Requests with an answer in flight: no second one starts.
   final busy = <int>{}.obs;
+
+  /// The answer in flight (its button shows the progress).
+  final busyAction = Rxn<ApprovalAction>();
 
   final _timers = <Timer>[];
   Worker? _learnWorker;
@@ -340,15 +344,21 @@ class InboxApprovals extends GetxController {
     _timers.clear();
   }
 
-  void toggleChip(ApprovalChipGroup g, String key) =>
-      chips.value = chips.value.toggle(g, key);
+  void toggleChip(ApprovalChipGroup g, String key) {
+    chips.value = chips.value.toggle(g, key);
+    expanded.clear();
+  }
 
-  void clearChips() => chips.value = chips.value.clear();
+  void clearChips() {
+    chips.value = chips.value.clear();
+    expanded.clear();
+  }
 
   /// A primary chip is pressed; the secondary chips and the panel's lines
   /// stay, what was ticked for the old chip is dropped. It sets no filter.
   void pickPrimary(ApprovalPrimary p) {
     primary.value = p;
+    expanded.clear();
     panel.value = panel.value.copyWith(entries: const []);
   }
 
@@ -356,6 +366,7 @@ class InboxApprovals extends GetxController {
   void pickSide(ApprovalSide s) {
     if (s == ApprovalSide.team && !hasTeam) return;
     side.value = s;
+    expanded.clear();
     panel.value = panel.value.copyWith(entries: const []);
   }
 
@@ -377,6 +388,7 @@ class InboxApprovals extends GetxController {
     final next = ApprovalPanelRules.sideOf(entries);
     if (next != null) side.value = next;
     panel.value = draft.copyWith(entries: entries);
+    expanded.clear();
   }
 
   // ---- the filters popup -----------------------------------------------------
@@ -454,7 +466,10 @@ class InboxApprovals extends GetxController {
   }
 
   /// Clear: nothing ticked and the other lines empty (the toggle stays).
-  void clearPanel() => panel.value = ApprovalPanel.none;
+  void clearPanel() {
+    panel.value = ApprovalPanel.none;
+    expanded.clear();
+  }
 
   /// How one person is shown: the name people.cards gave, else the user name;
   /// "Me" for the person.
@@ -482,6 +497,8 @@ class InboxApprovals extends GetxController {
 
   bool isExpanded(String key) => expanded.contains(key);
 
+  /// Opens or closes a card: its hidden fields and its answer buttons (one
+  /// state per card, kept by key until the tab or a filter changes).
   void toggleExpanded(String key) {
     if (!expanded.remove(key)) expanded.add(key);
   }
@@ -515,34 +532,37 @@ class InboxApprovals extends GetxController {
 
   // ---- answering -------------------------------------------------------------
 
-  /// Sends one answer. True when the server took it: the card slides out and
-  /// the list is read again after [afterAnswer], so the server has the last
-  /// word. A refusal shows the server's own words.
-  Future<bool> respond(
+  /// Sends one answer. [AnswerResult.done] when the server took it: the card
+  /// slides out and the list is read again after [afterAnswer], so the server
+  /// has the last word. A refusal shows the server's own words;
+  /// [AnswerResult.gone] when the request is no longer there to answer.
+  Future<AnswerResult> respond(
     Approval a,
     ApprovalAction action, {
     String reason = '',
     String comment = '',
-    bool allowResubmit = false,
+    ReturnTarget to = ReturnTarget.initiator,
   }) async {
-    if (busy.contains(a.id)) return false;
+    if (busy.contains(a.id)) return AnswerResult.failed;
     final answer = ApprovalRules.answerFor(
       a,
       action,
       reason: reason,
       comment: comment,
-      allowResubmit: allowResubmit,
+      to: to,
     );
-    if (answer == null) return false;
+    if (answer == null) return AnswerResult.failed;
     busy.add(a.id);
+    busyAction.value = action;
     try {
-      await approvals.respond(
+      final done = await approvals.respond(
         a.id,
         action.wire,
         reason: answer.reason,
         comment: answer.comment,
-        allowResubmit: answer.allowResubmit,
+        to: answer.to?.wire,
       );
+      if (done.fellBack) AppNotices.warning(ApprovalTexts.fellBack);
       leaving.add(a.id);
       _timers.add(
         Timer(afterAnswer, () {
@@ -550,16 +570,17 @@ class InboxApprovals extends GetxController {
           fireAndLog('inbox_approvals', approvals.refresh);
         }),
       );
-      return true;
+      return AnswerResult.done;
     } on SocketCallError catch (e) {
       final problem = CallProblem.of(e, isWrite: true);
-      AppNotices.error(problem.text);
+      AppNotices.error(ApprovalRules.problemText(e, problem));
       if (problem.shouldRefresh) {
         fireAndLog('inbox_approvals', approvals.refresh);
       }
-      return false;
+      return ApprovalRules.resultOf(problem);
     } finally {
       busy.remove(a.id);
+      busyAction.value = null;
     }
   }
 }

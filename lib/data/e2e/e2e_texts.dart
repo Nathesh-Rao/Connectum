@@ -6,18 +6,22 @@ class E2eTexts {
 
   // ---- a message this phone cannot open (keyed by the failure code) ----------
 
+  /// The one line of a message that is only waiting for a key (the web says
+  /// "sent before this browser was set up"); the sheet tells the reason.
+  static const waitingShort =
+      'Waiting for this message. This may take a while.';
+  static const learnMore = 'Learn more';
+  static const learnMoreHint = 'Why this message is waiting';
+
   static const unreadable = "🔒 This message can't be read on this device.";
 
   static const _unreadableByCode = {
-    'not_for_this_device':
-        "🔒 Sent before this phone was set up for encryption, so it can't be opened here. Approve this device on another device you already use and it will show here, or open it on the device you used then, or enter your recovery code (if you switched recovery on before it was sent).",
+    'not_for_this_device': waitingShort,
     'key_changed':
         "🔒 This sender's security key changed. Check the safety number before trusting new messages.",
     'bad_signature': '🔒 This message could not be verified and was hidden.',
-    'no_device':
-        '🔒 Encryption is not ready on this device yet. Restart the app or sign in again.',
-    'unknown_sender_device':
-        "🔒 The sender's device is not known yet. Restart the app to try again.",
+    'no_device': waitingShort,
+    'unknown_sender_device': waitingShort,
     'decrypt_failed': '🔒 This message is damaged and could not be opened.',
     'wrong_conversation':
         '🔒 This message does not belong to this conversation and was hidden.',
@@ -30,6 +34,66 @@ class E2eTexts {
       _unreadableByCode[code] ?? unreadable;
 
   static Iterable<String> get unreadableCodes => _unreadableByCode.keys;
+
+  // ---- the sheet behind "Learn more" on a waiting message ---------------------
+
+  static const waitingTitle2 = 'Waiting for this message';
+  static const waitingWhatToDo = 'What you can do';
+  static const waitingGotIt = 'Got it';
+  static const waitingSeeDevices = 'See my devices';
+  static const waitingLater =
+      'If none of these is possible, this message may stay locked on this phone.';
+
+  static String waitingBodyFor(UnreadableReason r) => switch (r) {
+    UnreadableReason.notForThisDevice =>
+      "Messages here are end-to-end encrypted and locked to your devices. This one was sent before this phone could unlock it, so it can't be opened here yet.",
+    UnreadableReason.noDevice =>
+      "Messages here are end-to-end encrypted and locked to your devices. Encryption isn't set up on this phone yet, so this message can't be opened. It opens by itself once setup finishes.",
+    UnreadableReason.unknownSender =>
+      "Messages here are end-to-end encrypted. This phone doesn't know the sender's device yet, so it can't check and open this message.",
+    UnreadableReason.lookup =>
+      "Messages here are end-to-end encrypted. The keys needed to open this one couldn't be looked up just now. The app tries again by itself.",
+  };
+
+  static List<String> waitingStepsFor(
+    UnreadableReason r, {
+    required bool hasRecovery,
+  }) => switch (r) {
+    UnreadableReason.notForThisDevice => [
+      "Approve this phone from another device you're already signed in on. Your earlier messages can then show up here.",
+      'Open this chat on the device you used when the message was sent. It can still read it there.',
+      if (hasRecovery)
+        'Enter your recovery code, if you turned recovery on before this message was sent.',
+    ],
+    UnreadableReason.noDevice => [
+      'Close the app and open it again.',
+      'If it stays like this, sign in again.',
+    ],
+    UnreadableReason.unknownSender => ['Close the app and open it again.'],
+    UnreadableReason.lookup => [
+      'Check your connection. The app tries again by itself.',
+      'If it stays like this, close the app and open it again.',
+    ],
+  };
+
+  // ---- the notice at the top of an encrypted chat ---------------------------
+
+  static const noticeText =
+      'Messages in this chat are end-to-end encrypted. Only the people in it can read them, not even Connectum. Tap to learn more.';
+  static const noticeShort =
+      'Messages in this chat are end-to-end encrypted. Only the people in it can read them, not even Connectum.';
+  static const noticeSemantics =
+      'Messages in this chat are end-to-end encrypted. Tap to learn more.';
+  static const noticeHint = 'Opens how end-to-end encryption works';
+  static const noticeTitle = 'Your messages are end-to-end encrypted';
+  static const noticeBody1 =
+      "Messages in this chat are locked on your phone before they are sent. Only the people in this chat can unlock them, each on their own devices. Connectum's servers carry them but can't read them.";
+  static const noticeBody2 =
+      "Every device you sign in on has its own key. A new device can't open your earlier messages until you approve it from a device you already use.";
+  static const noticeBody3 =
+      'What is not hidden: who is in the chat, when messages are sent and how big they are. Forms are not end-to-end encrypted.';
+  static const noticeBody4 =
+      'To check that you are talking to the right person, open the lock at the top of the chat and compare the safety number.';
 
   // ---- contacts and keys -----------------------------------------------------
 
@@ -180,4 +244,24 @@ class E2eTexts {
     if (span.inDays < 730) return '${span.inDays ~/ 30} months ago';
     return '${span.inDays ~/ 365} years ago';
   }
+}
+
+/// Why a message that is only waiting cannot be opened yet, from the failure
+/// code kept with it. A code that is a real failure (changed key, bad
+/// signature, damaged) is not a reason to wait and gives null.
+enum UnreadableReason {
+  notForThisDevice,
+  noDevice,
+  unknownSender,
+  lookup;
+
+  /// The reason for [code]; a row from before the code was kept (null) reads
+  /// as [notForThisDevice].
+  static UnreadableReason? of(String? code) => switch (code) {
+    null || 'not_for_this_device' => notForThisDevice,
+    'no_device' => noDevice,
+    'unknown_sender_device' => unknownSender,
+    _ when code.startsWith('directory_') => lookup,
+    _ => null,
+  };
 }

@@ -206,8 +206,7 @@ class _RecordsPage extends StatelessWidget {
       if (c.isFocused) return _Focus(controller: c);
       return Column(
         children: [
-          _RecordChips(controller: c),
-          _Scope(controller: c),
+          _RecordsBar(controller: c),
           _Summary(controller: c),
           Expanded(child: _Body(controller: c)),
         ],
@@ -280,17 +279,39 @@ class _Focus extends StatelessWidget {
   }
 }
 
-/// The Records filters that are on, as removable chips under the tab bar.
-class _RecordChips extends StatelessWidget {
-  const _RecordChips({required this.controller});
+/// The Me / My Team switch (the segments are defined here, one entry each;
+/// the switch shows only with direct reports) and the Records filters that
+/// are on as removable chips beside it, under the tab bar. The chips fill the
+/// rest of the row and scroll; with none on, the row is the switch alone.
+class _RecordsBar extends StatelessWidget {
+  const _RecordsBar({required this.controller});
 
   final InboxController controller;
+
+  /// The share of the row the switch may take; the chips get the rest.
+  static const _maxSwitchShare = 0.7;
+
+  static const _segments = [
+    AppSegment<InboxScope>(
+      key: ValueKey('inbox-scope-me'),
+      value: InboxScope.me,
+      label: 'Me',
+      icon: Icons.person_outline_rounded,
+    ),
+    AppSegment<InboxScope>(
+      key: ValueKey('inbox-scope-team'),
+      value: InboxScope.team,
+      label: 'My Team',
+      icon: Icons.groups_outlined,
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) {
     final c = controller;
-    return Obx(
-      () => InboxChipBar(
+    return Obx(() {
+      final hasSwitch = c.isTeamShown;
+      final bar = InboxChipBar(
         chips: [
           for (final chip in c.filterChips)
             InboxChipData(
@@ -299,29 +320,38 @@ class _RecordChips extends StatelessWidget {
               onRemove: () => c.removeFilterChip(chip),
             ),
         ],
-      ),
-    );
-  }
-}
-
-class _Scope extends StatelessWidget {
-  const _Scope({required this.controller});
-
-  final InboxController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = controller;
-    return Obx(() {
-      if (!c.isTeamShown) return const SizedBox.shrink();
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-        child: AppFilterChips(
-          chips: [
-            for (final s in InboxScope.values) AppFilterChip(label: s.label),
+        padding: hasSwitch
+            ? const EdgeInsetsDirectional.only(
+                start: AppSpacing.xs,
+                end: AppSpacing.page,
+              )
+            : const EdgeInsetsDirectional.symmetric(
+                horizontal: AppSpacing.page,
+              ),
+      );
+      if (!hasSwitch) return bar;
+      return LayoutBuilder(
+        builder: (context, box) => Row(
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: AppSpacing.page),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: (box.maxWidth - AppSpacing.page) * _maxSwitchShare,
+                ),
+                child: AppSegmentedSwitch<InboxScope>(
+                  key: const ValueKey('inbox-scope-switch'),
+                  segments: _segments,
+                  value: c.filter.value.wheres.isNotEmpty
+                      ? null
+                      : c.scope.value,
+                  onChanged: c.selectScope,
+                  semanticLabel: 'Whose records',
+                ),
+              ),
+            ),
+            Expanded(child: bar),
           ],
-          selected: c.filter.value.wheres.isNotEmpty ? -1 : c.scope.value.index,
-          onSelected: (i) => c.selectScope(InboxScope.values[i]),
         ),
       );
     });

@@ -241,12 +241,11 @@ void main() {
 
   group('which buttons show', () {
     List<ApprovalAction> a(Approval x) => ApprovalRules.actionsFor(x);
-    test('a form: approve, decline, return, dismiss', () {
+    test('a form: approve, return, decline', () {
       expect(a(ap(1, type: 'submission')), [
         ApprovalAction.accept,
-        ApprovalAction.reject,
         ApprovalAction.returnIt,
-        ApprovalAction.ignore,
+        ApprovalAction.reject,
       ]);
     });
     test('any other kind: no Return', () {

@@ -26,6 +26,7 @@ import '../../core/selection/message_selection.dart';
 import '../../core/selection/selection_rules.dart';
 import '../../data/commands/command_line.dart';
 import '../../data/commands/command_reply.dart';
+import '../../data/e2e/e2e_texts.dart';
 
 import '../../data/session_store.dart';
 import 'models/pinned_line.dart';
@@ -48,8 +49,10 @@ class WorkspaceController extends GetxController {
     required this.tickets,
     required this.newTicketDetail,
     this.smartView,
+    this.e2e,
     this.tour,
     this.commandsTour,
+    this.emojiRecents,
   });
 
   final SubmissionRepository submissions;
@@ -63,6 +66,22 @@ class WorkspaceController extends GetxController {
   final WorkspaceRepository workspace;
   final TicketRepository tickets;
   final SmartViewRepository? smartView;
+
+  /// What the emoji panel remembers; null keeps it in memory only.
+  final EmojiRecentsRepository? emojiRecents;
+
+  ComposerEmoji? _emoji;
+
+  /// The emoji button, panel and suggestions of this composer.
+  ComposerEmoji get emoji => _emoji ??= ComposerEmoji(
+    text: text,
+    focus: focus,
+    onEdited: onChanged,
+    recents: emojiRecents,
+  );
+
+  /// Where recovery is read from; null where it is not set up.
+  final E2eRepository? e2e;
 
   /// The first-run tours of this screen; null where tours are not set up.
   final WorkspaceTour? tour;
@@ -141,6 +160,9 @@ class WorkspaceController extends GetxController {
 
   /// The existing encryption setup (devices and recovery).
   void openEncryptionSetup() => Get.toNamed(AppRoutes.security);
+
+  bool get hasRecoveryStep =>
+      (e2e?.isRecoveryOn.value ?? false) && E2eRepository.canUseRecoveryHere;
 
   /// Notes written before this phone was set up that it cannot open yet.
   bool get hasLockedNotes =>
@@ -512,7 +534,9 @@ class WorkspaceController extends GetxController {
   }
 
   Future<void> copyMany(List<Message> list) => Clipboard.setData(
-    ClipboardData(text: list.map((m) => m.text).join('\n')),
+    ClipboardData(
+      text: list.map((m) => AttachmentMessage.copyText(m.text)).join('\n'),
+    ),
   );
 
   Future<void> deleteMany(List<Message> list) async {
@@ -540,7 +564,8 @@ class WorkspaceController extends GetxController {
       m.isMine && !m.isLocalTemp && m.status != MessageStatus.failed;
 
   bool canCopyNote(Message m) =>
-      !m.isEncryptedUnsupported && AttachmentTag.parse(m.text) == null;
+      !m.isEncryptedUnsupported &&
+      AttachmentMessage.copyText(m.text).trim().isNotEmpty;
 
   // ---- save and pin a note -------------------------------------------------
 
@@ -587,9 +612,14 @@ class WorkspaceController extends GetxController {
 
   /// The words of a note in one line (the bar, the saved list).
   String noteLine(Message m) {
-    if (m.isEncryptedUnsupported) return 'Encrypted note';
-    if (AttachmentTag.parse(m.text) != null) return 'Attachment';
-    final line = m.text.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (m.isEncryptedUnsupported) {
+      return !m.isDecrypting && UnreadableReason.of(m.unreadableCode) != null
+          ? E2eTexts.waitingShort
+          : 'Encrypted note';
+    }
+    final line = (AttachmentMessage.previewOf(m.text) ?? m.text)
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
     return line.isEmpty ? 'Note' : line;
   }
 
@@ -610,8 +640,9 @@ class WorkspaceController extends GetxController {
   String _pinWords(Message? note, String preview) {
     if (note != null) return noteLine(note);
     if (preview.isEmpty) return 'Encrypted note';
-    if (AttachmentTag.parse(preview) != null) return 'Attachment';
-    return preview.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return (AttachmentMessage.previewOf(preview) ?? preview)
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
   }
 
   /// The notes I saved that are on the phone, newest first.
@@ -683,8 +714,9 @@ class WorkspaceController extends GetxController {
 
   void cancelReply() => replying.value = null;
 
-  Future<void> copyNote(Message m) =>
-      Clipboard.setData(ClipboardData(text: m.text));
+  Future<void> copyNote(Message m) => Clipboard.setData(
+    ClipboardData(text: AttachmentMessage.copyText(m.text)),
+  );
 
   /// Removes the note at once; it is sent to the server by the outbox.
   Future<void> deleteNote(Message m) async {
@@ -786,7 +818,8 @@ class WorkspaceController extends GetxController {
   FormDefinition? formOf(FormCardData d) =>
       submissions.definitions[d.structure];
 
-  bool canEdit(FormCardData d) => d.canEdit(me) || d.canFix(me);
+  bool canEdit(FormCardData d) =>
+      d.canEdit(me, form: formOf(d)) || d.canFix(me);
 
   /// The rows of a card's menu: the record's actions and the card's own
   /// Edit, History and Delete (nothing of a chat message: there is none).
@@ -939,6 +972,7 @@ class WorkspaceController extends GetxController {
     }
     tour?.cancel();
     commandsTour?.dispose();
+    _emoji?.dispose();
     prompt.dispose();
     _submissionsWorker?.dispose();
     _definitionsWorker?.dispose();

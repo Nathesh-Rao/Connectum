@@ -137,6 +137,10 @@ class _ShareToConnectumSheetState extends State<ShareToConnectumSheet> {
                                 controller: c.caption,
                                 autofocus: true,
                                 hint: 'Add a note (optional)',
+                                onChanged: (v) {
+                                  c.noteText.value = v;
+                                  c.problem.value = null;
+                                },
                                 textInputAction: TextInputAction.done,
                               )
                             : Align(
@@ -146,6 +150,20 @@ class _ShareToConnectumSheetState extends State<ShareToConnectumSheet> {
                                   label: 'Add a note',
                                   leadingIcon: Icons.edit_outlined,
                                   onPressed: c.isNoteOpen.toggle,
+                                ),
+                              ),
+                      ),
+                      Obx(
+                        () => !c.isNoteOpen.value || c.noteLength < 1500
+                            ? const SizedBox.shrink()
+                            : Align(
+                                alignment: AlignmentDirectional.centerEnd,
+                                child: Text(
+                                  '${c.noteLength} / ${ShareRepository.maxNote}',
+                                  key: const ValueKey('share-counter'),
+                                  style: c.noteLength > ShareRepository.maxNote
+                                      ? AppText.error
+                                      : AppText.caption,
                                 ),
                               ),
                       ),

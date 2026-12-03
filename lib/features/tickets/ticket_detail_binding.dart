@@ -21,6 +21,7 @@ class TicketDetailBinding extends Bindings {
         approvals: _maybe<ApprovalRepository>(),
         fieldKinds: smartView == null ? null : InboxFieldKinds(smartView),
         svFiles: _maybe<SvFileRepository>(),
+        submissions: _maybe<SubmissionRepository>(),
       ),
       tag: '$id',
     );

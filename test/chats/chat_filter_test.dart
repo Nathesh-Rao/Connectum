@@ -78,16 +78,10 @@ void main() {
         ]..sort(),
       );
     });
-    test('Direct & Teams is everything but hosts and the global room', () {
+    test('Chats has no hosts, no global room and no threads (as the web)', () {
       expect(
         _ids(ChatFilterKind.direct, all),
-        [
-          'dm:ana',
-          'group:care-ana.lopez',
-          'group:rec-ticket-12',
-          'group:sales',
-          'weird:thing',
-        ]..sort(),
+        ['dm:ana', 'group:sales', 'weird:thing']..sort(),
       );
     });
     test('Threads lists the threads, hidden ones included', () {
@@ -137,7 +131,7 @@ void main() {
       expect(_ids(ChatFilterKind.threads, list, q: 'bob'), isEmpty);
     });
     test('a blank query lists everything of the chip', () {
-      expect(_ids(ChatFilterKind.direct, all, q: '  '), hasLength(5));
+      expect(_ids(ChatFilterKind.direct, all, q: '  '), hasLength(3));
     });
   });
 

@@ -14,6 +14,7 @@ import '../../data/records/record_commands.dart';
 import '../../data/smart_view/sv_file.dart';
 import '../forms/models/field_input.dart';
 import '../forms/models/form_launch.dart';
+import '../inbox/approval_texts.dart';
 import '../inbox/models/approval_rules.dart';
 import '../inbox/models/inbox_card_rows.dart';
 import '../inbox/models/inbox_field_kind.dart';
@@ -46,6 +47,7 @@ class TicketDetailController extends GetxController {
     this.approvals,
     this.fieldKinds,
     this.svFiles,
+    this.submissions,
     this.busyDelay = const Duration(seconds: 2),
     this.coolDown = const Duration(seconds: 3),
   });
@@ -65,6 +67,10 @@ class TicketDetailController extends GetxController {
 
   /// Opens a file in the preview; null: file chips stay plain.
   final SvFileRepository? svFiles;
+
+  /// The stored form definitions: the form's own Edit setting
+  /// (`creatorCanEdit`). Null: only what the record and its list carried.
+  final SubmissionRepository? submissions;
 
   /// `busy`: the one automatic retry waits this long.
   final Duration busyDelay;
@@ -88,6 +94,9 @@ class TicketDetailController extends GetxController {
   /// The list showed this record but `submission.get` refuses it (a person who
   /// sees every record of the form): the list row, a calm notice, no history.
   final isUnopenable = false.obs;
+
+  /// The approval answer in flight (its button shows the progress).
+  final busyAction = Rxn<ApprovalAction>();
 
   /// The record as the Inbox card reads it (`record.card`, `fileMeta:2`):
   /// labels of choices, file details, the form's field names.
@@ -127,20 +136,53 @@ class TicketDetailController extends GetxController {
   }
 
   /// Edit is the author's own form screen (`submissions.update`); the server
-  /// refuses it while the record waits for approval or is approved.
+  /// refuses it while the record waits for approval or is approved. It is
+  /// hidden when `submission.get` said `canEdit: false`, and always on a
+  /// record of my own when the form stopped the author's Edit
+  /// (`creatorCanEdit: false`, the form's owner held too). A record an
+  /// approver declined and allowed to be sent again shows "Fix and send again"
+  /// instead (`submission.resubmit`, never an edit).
   bool get canEdit {
     final t = ticket.value;
-    return t != null && !t.isAwaitingApproval && t.isRaisedBy(me);
+    if (t == null || t.isAwaitingApproval) return false;
+    // A decline is final: no Edit, no resend (`submission_locked`,
+    // `not_resubmittable`).
+    if (t.isDeclined && !canFix) return false;
+    // Someone else's record: only when the server said so (the data-access
+    // rules let this person change it).
+    if (!t.isRaisedBy(me)) return t.canEdit == true;
+    return canFix || _mayEditOwn(t);
   }
+
+  /// A returned record: its author fixes it and sends it again
+  /// (`submission.resubmit`). A decline is final and never offers this. An
+  /// older server marks a return only on its request (`rejected` and
+  /// `returned: true`).
+  bool get canFix {
+    final t = ticket.value;
+    return t != null &&
+        t.isRaisedBy(me) &&
+        (t.isReturned ||
+            (t.recordStatus.toLowerCase() == 'rejected' &&
+                (approval?.returned ?? false)));
+  }
+
+  bool _mayEditOwn(Ticket t) =>
+      t.canEdit != false &&
+      (t.form?.creatorCanEdit ?? true) &&
+      (submissions?.definitions[t.tstruct]?.mayEditOwn ?? true);
 
   // ---- what the screen shows -------------------------------------------------
 
-  /// The request (`req.*`) that decides this record, when the person has it.
+  /// The request (`req.*`) that decides this record, when the person has it
+  /// (their own list, else their team's).
   Approval? get approval {
-    final list = approvals?.all;
-    if (list == null) return null;
+    final repo = approvals;
+    if (repo == null) return null;
     Approval? found;
-    for (final a in list) {
+    // The person's own list first; a manager's team list after it (a record
+    // of a direct report, answered from "Pending to team").
+    for (final a in [...repo.all, ...repo.team]) {
       if (a.submissionId != ticketId || !a.isSubmission) continue;
       if (a.isPending) return a;
       found ??= a;
@@ -184,7 +226,8 @@ class TicketDetailController extends GetxController {
     if (t.status.isNotEmpty) return t.status;
     return switch (t.recordStatus.toLowerCase()) {
       'approved' => 'Approved',
-      'rejected' => 'Declined',
+      'rejected' => t.isReturned ? 'Returned' : 'Declined',
+      'returned' => 'Returned',
       _ => '',
     };
   }
@@ -200,7 +243,8 @@ class TicketDetailController extends GetxController {
       recordStateOf(
         isFinal: isFinal || (t.recordStatus == 'approved' && !_hasStatusTable),
         isWaiting: t.isAwaitingApproval,
-        isDeclined: t.recordStatus.toLowerCase() == 'rejected',
+        isDeclined: t.isDeclined,
+        isReturned: t.isReturned,
         statusText: statusText,
         holder: holders.join(', '),
         me: me,
@@ -235,7 +279,9 @@ class TicketDetailController extends GetxController {
   /// gave.
   List<InboxCardRow> get rows {
     final c = card.value;
-    if (c != null) return inboxCardRows(c, typeOf: fieldTypeOf);
+    if (c != null) {
+      return inboxCardRows(c, typeOf: fieldTypeOf, maxChars: 1 << 30);
+    }
     final t = ticket.value;
     if (t == null) return const [];
     return [
@@ -390,46 +436,49 @@ class TicketDetailController extends GetxController {
     }
   }
 
-  /// One answer to the request of this record. True when the server took it;
-  /// a refusal shows the server's own words.
-  Future<bool> respond(
+  /// One answer to the request of this record. [AnswerResult.done] when the
+  /// server took it; a refusal shows the server's own words.
+  Future<AnswerResult> respond(
     ApprovalAction action, {
     String reason = '',
     String comment = '',
-    bool allowResubmit = false,
+    ReturnTarget to = ReturnTarget.initiator,
   }) async {
     final a = approval;
     final repo = approvals;
-    if (a == null || repo == null || isBusy.value) return false;
+    if (a == null || repo == null || isBusy.value) return AnswerResult.failed;
     final answer = ApprovalRules.answerFor(
       a,
       action,
       reason: reason,
       comment: comment,
-      allowResubmit: allowResubmit,
+      to: to,
     );
-    if (answer == null) return false;
+    if (answer == null) return AnswerResult.failed;
     isBusy.value = true;
+    busyAction.value = action;
     try {
-      await repo.respond(
+      final done = await repo.respond(
         a.id,
         action.wire,
         reason: answer.reason,
         comment: answer.comment,
-        allowResubmit: answer.allowResubmit,
+        to: answer.to?.wire,
       );
+      if (done.fellBack) AppNotices.warning(ApprovalTexts.fellBack);
       fireAndLog('ticket_detail_controller', () => reload());
       tickets.scheduleRefresh();
-      return true;
+      return AnswerResult.done;
     } on SocketCallError catch (e) {
       final problem = CallProblem.of(e, isWrite: true);
-      AppNotices.error(problem.text);
+      AppNotices.error(ApprovalRules.problemText(e, problem));
       if (problem.shouldRefresh) {
         fireAndLog('ticket_detail_controller', () => reload());
       }
-      return false;
+      return ApprovalRules.resultOf(problem);
     } finally {
       isBusy.value = false;
+      busyAction.value = null;
     }
   }
 
@@ -625,9 +674,10 @@ class TicketDetailController extends GetxController {
         name: t.tstruct,
         scope: t.scope.isEmpty ? 'user' : t.scope,
         caption: t.caption,
-        mode: FormMode.edit,
+        mode: canFix ? FormMode.resubmit : FormMode.edit,
         submissionId: '${t.id}',
         savedValues: t.values,
+        savedFiles: t.files,
       ),
     );
     fireAndLog('ticket_detail_controller', () => reload());

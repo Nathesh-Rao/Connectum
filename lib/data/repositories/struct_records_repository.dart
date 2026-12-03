@@ -108,17 +108,24 @@ class StructRecordsRepository {
       ?SvRow.tryParse(raw, isReceived: false),
   ];
 
-  /// The web's rule for the buttons (`RecordPages.jsx` `canEdit`): the
-  /// person's own record that is not waiting for approval. The server decides
-  /// again when the action runs.
-  bool canChange(StructRecordsSchema view, SvRow row) =>
+  /// The web's rule for Edit (`RecordPages.jsx` `canEdit`): the person's own
+  /// record that is not waiting for approval, while the form has not stopped
+  /// the author's Edit (`creatorCanEdit: false`, the owner held too). The
+  /// server decides again when the action runs.
+  bool canEdit(StructRecordsSchema view, SvRow row) =>
       !view.isReadOnly &&
       isMine(row.by) &&
-      row.recordStatus.toLowerCase() != 'pending';
+      row.recordStatus.toLowerCase() != 'pending' &&
+      view.source.creatorCanEdit;
 
-  /// Delete is Edit's rule, and the form must not have switched off the
-  /// author's Delete (`creatorCanDelete: false`) unless this person owns it.
+  /// Delete: a record not waiting for approval that is mine, while the form
+  /// has not switched off the author's Delete (`creatorCanDelete: false`), or
+  /// any record of a form I own. A form with no owner offers nobody a Delete
+  /// once the author's is off.
   bool canDelete(StructRecordsSchema view, SvRow row) =>
-      canChange(view, row) &&
-      (view.source.creatorCanDelete || isMine(view.source.owner));
+      !view.isReadOnly &&
+      row.recordStatus.toLowerCase() != 'pending' &&
+      (isMine(row.by)
+          ? view.source.creatorCanDelete || isMine(view.source.owner)
+          : isMine(view.source.owner));
 }

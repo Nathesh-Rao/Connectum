@@ -17,7 +17,7 @@ First frame (JSON): `{"username":"alice","token":"<session token from POST /api/
 | Reply | `/reply <id> <text>`, `/replydm <user> <id> <text>`, `/replygroup <group> <id> <text>` | same as above | same, with `replyTo` |
 | Edit | `/edit dm <user> <id> <text>` (also `group`, `global`) | none to sender; everyone gets `edited` / `dm_edited` / `group_edited` `{messageId,text,editedTs}` or sender gets `edit_denied {messageId,reason}` | |
 | Delete | `/delete dm <user> <id>` (also `group`, `global`) | `deleted` / `dm_deleted` / `group_deleted` `{messageId}`; sender gets `delete_denied {messageId,reason:"forbidden"\|"not_found"}` | |
-| React | `/react dm <user> <id> <emoji>` (toggle) | `reaction` / `dm_reaction` / `group_reaction` `{messageId, reactions:[{user,emoji}]}` | |
+| React | `/react dm <user> <id> <emoji>` (one per person since 27 Nov 2026: a different emoji replaces mine, the same removes it; no ack, the event carries the full list) | `reaction` / `dm_reaction` / `group_reaction` `{messageId, reactions:[{user,emoji}]}` | |
 
 **Client id (`/c`).** Wrap a send as `/c <clientId> <command>`, for example `/c 7f3a-0001 /msg ravi hello`. Works for `/msg`, `/replydm`, `/groupmsg`, `/replygroup`, `/hostmsg` (also with the `#dm` shortcut). It does not work for a bare global-room message, `/reply` (global), `/edit` or anything else: the server answers `{"type":"error","code":"cid_unsupported"}`. The id is 1 to 64 characters from letters, digits and `- _ . :`, otherwise `{"type":"error","code":"bad_cid"}`; `/c <id>` with no command gives code `usage`. The ack is the usual ack plus `"cid":"<id>"`. The same id again from the same person (remembered one day, `CONNECTUM_CID_TTL_SEC`) sends nothing and returns the stored first ack, same message `id` and `ts`, with `"duplicate":true`. Only a successful send is remembered; a refused send (error event) is not, so it can be retried under the same id.
 
@@ -114,3 +114,35 @@ Send `/sd <action> {json with reqId}`; reply `{"type":"sd","action":..,"reqId":.
 - axi-chat-backend/src/chat_web.erl, chat_store.erl, chat_room.erl, chat.hrl, sd_cmds.erl, sd_notify.erl
 - src/services/connectumSocket.js, src/features/connectumChat/ConnectumChatScreen.jsx (send, ack, dm_read handlers), src/features/connectumChat/components/MessageList.jsx (TicksIcon), src/features/connectumChat/utils/messageCache.js
 - docs/CHAT_PROTOCOL.md, docs/MESSAGE_CACHE.md, docs/E2E_ENCRYPTION.md (referenced, not read in full)
+
+## 8. The same account on two devices (one phone, one laptop)
+
+What the BE sends (checked in `chat_web.erl`, `chat_room.erl`, `sd_conv.erl`, `docs/CHAT_PROTOCOL.md` on `origin/main`):
+- A DM or group message goes to the other people only. The sender's other session gets **no** `private` / `group_message` for it, only `sd_event conv_changed {by:"web"|"mobile"}` (no chat, no id; the device that made the change is not told). Reading a chat (`conv.read`) and the other `conv.*` / `msg.*` actions send the same event.
+- Notes of My Work Space are the exception: `self_message` / `self_edited` / `self_deleted` go to every connection of the person, so they show live.
+- A `receipt` goes to the author of the messages (`by` = the reader); a reader's own other session is not sent one.
+
+What the app does (`MessageRepository`):
+- `conv_changed` with `by` other than `mobile`: one read 300 ms after the last event (`syncOtherDevice`): `conv.list {full:true}` (unread, read positions, newest ids), then the latest history page of every open chat and of every chat whose newest id is above the id held. The pages use the normal history path: dedupe by id, my own message shows as mine, no unread for it, the preview and time come from the newest row, encrypted text is opened as in any history load. A message this phone sent itself still takes its server id by `cid`; a server copy that arrives first is merged by the ack, never doubled.
+- A `receipt` whose `by` is me, or a `dm_read` from my own name, is ignored: my own name never counts as a recipient.
+- Ticks: delivered and read are drawn only in a direct chat (`MessageStatusMark.effectiveStatus`); My Work Space, groups, global and hosts stop at the single tick. Messages sent from the web are shown with whatever status the existing mapping gives (no web-side tick logic).
+- The web draws every note of My Work Space with read ticks by design (`selfMessages.js`: `ticks: "read"`), so a green double tick there is the web's own rule, not a receipt.
+
+## 9. Chat list swipe actions (mobile)
+
+A conversation row (chat list and search results) is swiped for its actions; long-press does nothing. Widget: `AppSwipeTile` + `AppSwipeController` (`lib/core/widgets/app_swipe_tile.dart`, no package); assignment: `ConversationSwipeTile`.
+
+| Gesture (mirrored in RTL) | Actions | Rule |
+|---|---|---|
+| Swipe right (start) | Pin / Unpin | every conversation |
+| Swipe left (end) | Mute / Unmute | every conversation |
+| Swipe left (end) | Rename | only when `canRename` (`record.names`) |
+
+- My Work Space and message search hits have no actions and do not swipe.
+- Pin and mute are `conv.pin/unpin/mute/unmute`; offline or refused, a notice says why. Rename opens the rename sheet. The app has no mark read/unread, archive, hide, leave or delete for a conversation (the web keeps some of these in local prefs).
+- At most 3 buttons per side; with more, two and "More" (popup menu). No full-swipe trigger. A destructive action is drawn red and confirms in its own handler (none exists today).
+- One row open at a time. It closes on a tap, a list drag, another swipe, a filter, tab, search, enterprise or order change, a refresh, leaving the list, and before its action runs.
+- A drag that starts inside the system gesture insets is left to the system back gesture.
+- Every action is also a custom semantics action of the row.
+- Tour (`TourId.chatList`, version unchanged): the row step nudges the first row open and back (`TourStep.onShown`); with reduced motion the card shows a still swipe icon.
+

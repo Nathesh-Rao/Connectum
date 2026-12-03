@@ -8,14 +8,21 @@ import 'package:connectum/data/models/models.dart';
 import 'package:connectum/features/forms/forms.dart';
 import '../../../data/e2e/e2e_texts.dart';
 import '../conversation_controller.dart';
-import '../../workspace/widgets/workspace_context_bar.dart';
 import 'attach_sheet.dart';
+import 'attachment_carousel.dart';
 import 'commands_panel.dart';
+import '../emoji/composer_emoji.dart';
+import '../emoji/emoji_button.dart';
+import '../emoji/emoji_panel_slot.dart';
+import 'composer_context_cards.dart';
+import 'composer_surface.dart';
 import 'key_change_sheet.dart';
 import 'mention_panel.dart';
+import '../models/forward.dart';
 
-/// The composer: a field that grows to five lines, a send button that wakes
-/// as text appears, an attach button for photos and the forms button. In an
+/// The composer: an emoji button, a field that grows to five lines, then the
+/// attach button for photos, the forms button and a send button that wakes
+/// as text appears. In an
 /// encrypted thread the hint is "Message"; where a send can never work (the peer has no encryption set
 /// up, a security key changed) the field is replaced by a note saying why, and
 /// the forms button stays.
@@ -29,7 +36,7 @@ class ConversationComposer extends StatelessWidget {
     final c = controller;
     return Obx(() {
       if (c.isBlocked.value) return _Blocked(controller: c);
-      return Column(
+      final column = Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -83,89 +90,181 @@ class ConversationComposer extends StatelessWidget {
             onClose: c.closeMentions,
             pictureOf: c.pictureOf,
           ),
-          Obx(
-            () => WorkspaceContextBar(
-              message: c.editing.value,
-              label: 'Editing message',
-              cancelLabel: 'Cancel edit',
-              onCancel: c.cancelEdit,
-            ),
-          ),
-          Obx(
-            () => _ReplyBar(
-              message: c.reply.value,
-              people: c.mentionPeople,
-              onClose: c.clearReply,
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.sm,
-              AppSpacing.xs,
-              AppSpacing.sm,
-              AppSpacing.xs,
-            ),
-            child: Container(
-              padding: const EdgeInsets.all(AppSpacing.composerPad),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                border: Border.all(color: AppColors.line),
-                borderRadius: const BorderRadius.all(
-                  Radius.circular(AppRadius.bubble),
-                ),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  _AttachButton(
-                    reason: c.attachBlock,
-                    onTap: () {
-                      if (c.tapAttach()) AttachSheet.show(context, c);
-                    },
-                  ),
-                  FormsButton(
-                    onTap: () => FormsPickerSheet.show(context, c.picker),
-                  ),
-                  Expanded(
-                    child: AppTextField(
-                      controller: c.text,
-                      focusNode: c.focus,
-                      hint: 'Message',
-                      textStyle: AppText.chatInput,
-
-                      minLines: 1,
-                      maxLines: 5,
-                      minHeight: AppSpacing.composerButton,
-                      horizontalPadding: AppSpacing.xxs,
-                      fillColor: Colors.transparent,
-                      hasFocusRing: false,
-                      borderColor: Colors.transparent,
-                      borderRadius: BorderRadius.zero,
-                      keyboardType: TextInputType.multiline,
-                      textCapitalization: TextCapitalization.sentences,
-                      textInputAction: TextInputAction.newline,
-                      onChanged: c.onChanged,
-                    ),
-                  ),
-                  Obx(() {
-                    final isActive =
-                        c.length.value > 0 &&
-                        c.canSend &&
-                        !c.runner.isRunning.value;
-                    return ComposerSendButton(
-                      key: c.commandsTour?.sendKey,
-                      isActive: isActive,
-                      onTap: c.send,
-                    );
-                  }),
-                ],
-              ),
-            ),
-          ),
+          Obx(() {
+            final edited = c.editing.value;
+            final quoted = c.reply.value;
+            // An edit changes the words only: its files stay as they are, and
+            // the tray (if any) waits, out of sight.
+            final hasTray = edited == null && c.tray.isNotEmpty;
+            final surface = ComposerSurface(
+              contextCard: edited != null
+                  ? ComposerEditCard(
+                      words: AttachmentMessage.parse(edited.text).words,
+                      files: AttachmentMessage.parse(edited.text).files,
+                      onClose: c.cancelEdit,
+                    )
+                  : quoted != null
+                  ? ComposerReplyCard(
+                      message: quoted,
+                      quote: AttachmentMessage.shortOf(
+                        ForwardedText.parse(quoted.text).text,
+                      ),
+                      people: c.mentionPeople,
+                      thumbnail: _pictureOf(c, quoted),
+                      onClose: c.clearReply,
+                    )
+                  : null,
+              carousel: hasTray ? AttachmentCarousel(controller: c) : null,
+              input: _InputRow(controller: c),
+            );
+            return surface;
+          }),
+          EmojiPanelSlot(emoji: c.emoji),
         ],
+      );
+      return EmojiBackGuard(emoji: c.emoji, child: column);
+    });
+  }
+}
+
+/// The picture a reply quotes, when the quoted message has one that is ready.
+ImageProvider? _pictureOf(ConversationController c, Message m) {
+  final files = Forward.filesOf(m);
+  for (final f in files) {
+    if (f.isImage) return c.imageOf(f);
+  }
+  return null;
+}
+
+class _InputRow extends StatelessWidget {
+  const _InputRow({required this.controller});
+
+  final ConversationController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    return Obx(() {
+      final hasFiles = c.editing.value == null && c.tray.isNotEmpty;
+      final isActive =
+          (c.length.value > 0 || hasFiles) &&
+          c.canSend &&
+          !c.runner.isRunning.value;
+      return ComposerInputRow(
+        textController: c.text,
+        focusNode: c.focus,
+        attachReason: c.attachBlock ?? c.trayFullReason,
+        onAttach: () {
+          if (c.tapAttach()) AttachSheet.show(context, c);
+        },
+        onForms: () => FormsPickerSheet.show(context, c.picker),
+        onChanged: c.onChanged,
+        emoji: c.emoji,
+        isSendActive: isActive,
+        isSending: c.tray.isSending.value,
+        onSend: c.send,
+        sendKey: c.commandsTour?.sendKey,
       );
     });
   }
+}
+
+/// The input row of the composer, drawn from what it is given:
+/// `[emoji] [field] [attach] [add] [send]`. The conversation feeds it from its
+/// controller; the screenshot studio feeds it fixed values. Where the row is
+/// too narrow to keep the field at least [minFieldWidth] wide, attach and add
+/// fold into the one add menu. Without [onAttach] (the workspace) there is no
+/// attach button.
+class ComposerInputRow extends StatelessWidget {
+  const ComposerInputRow({
+    super.key,
+    required this.textController,
+    required this.focusNode,
+    required this.emoji,
+    required this.onForms,
+    required this.isSendActive,
+    required this.onSend,
+    this.onAttach,
+    this.attachReason,
+    this.hint = 'Message',
+    this.onChanged,
+    this.isSending = false,
+    this.sendKey,
+  });
+
+  /// The field never gets narrower than this: below it attach and forms fold
+  /// into the add menu (every phone from about 375 dp wide keeps all five).
+  static const minFieldWidth = 120.0;
+
+  final TextEditingController textController;
+  final FocusNode focusNode;
+  final ComposerEmoji emoji;
+  final String hint;
+
+  /// Why attaching is off (the button is dimmed); null when it works.
+  final String? attachReason;
+  final VoidCallback? onAttach;
+  final VoidCallback onForms;
+  final bool isSendActive;
+  final bool isSending;
+  final VoidCallback onSend;
+  final ValueChanged<String>? onChanged;
+  final Key? sendKey;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final hasAttach = onAttach != null;
+      final buttons = hasAttach ? 5 : 3;
+      final isFolded =
+          hasAttach &&
+          box.maxWidth - buttons * AppSpacing.composerButton < minFieldWidth;
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          ComposerEmojiButton(emoji: emoji),
+          Expanded(
+            child: AppTextField(
+              controller: textController,
+              focusNode: focusNode,
+              hint: hint,
+              textStyle: AppText.chatInput,
+              minLines: 1,
+              maxLines: 5,
+              minHeight: AppSpacing.composerButton,
+              horizontalPadding: AppSpacing.xxs,
+              fillColor: Colors.transparent,
+              hasFocusRing: false,
+              borderColor: Colors.transparent,
+              borderRadius: BorderRadius.zero,
+              keyboardType: TextInputType.multiline,
+              textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.newline,
+              onChanged: onChanged,
+              onTap: emoji.onFieldTap,
+            ),
+          ),
+          if (hasAttach && !isFolded) ...[
+            _AttachButton(reason: attachReason, onTap: onAttach!),
+            FormsButton(onTap: onForms),
+          ] else if (hasAttach)
+            _AddMenuButton(
+              attachReason: attachReason,
+              onAttach: onAttach!,
+              onForms: onForms,
+            )
+          else
+            FormsButton(onTap: onForms),
+          ComposerSendButton(
+            key: sendKey,
+            isActive: isSendActive,
+            isBusy: isSending,
+            onTap: onSend,
+          ),
+        ],
+      );
+    },
+  );
 }
 
 /// The attach button. Where photos cannot be sent (an encrypted thread, a
@@ -179,67 +278,195 @@ class _AttachButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDisabled = reason != null;
-    return Semantics(
-      button: true,
-      enabled: !isDisabled,
+    return _ComposerAction(
       label: isDisabled ? 'Attach, $reason' : 'Attach',
-      excludeSemantics: true,
+      tooltip: 'Attach',
+      isEnabled: !isDisabled,
+      onTap: onTap,
+      child: AppPngIcon(
+        asset: 'assets/icons/chat/attachements.png',
+        size: 22,
+        color: isDisabled
+            ? AppColors.disabledInk
+            : ChatPalette.of(context).accent,
+      ),
+    );
+  }
+}
+
+/// One 44 dp button of the composer row with its label, tooltip and tap.
+class _ComposerAction extends StatelessWidget {
+  const _ComposerAction({
+    required this.label,
+    required this.tooltip,
+    required this.onTap,
+    required this.child,
+    this.isEnabled = true,
+  });
+
+  final String label;
+  final String tooltip;
+  final bool isEnabled;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    enabled: isEnabled,
+    label: label,
+    excludeSemantics: true,
+    child: Tooltip(
+      message: tooltip,
+      excludeFromSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: SizedBox(
           width: AppSpacing.composerButton,
           height: AppSpacing.composerButton,
-          child: Center(
-            child: AppPngIcon(
-              asset: 'assets/icons/chat/attachements.png',
-              size: 22,
-              color: isDisabled ? AppColors.disabledInk : AppColors.avatarText,
-            ),
-          ),
+          child: Center(child: child),
         ),
       ),
+    ),
+  );
+}
+
+/// On a narrow row: attach and forms behind one button.
+class _AddMenuButton extends StatelessWidget {
+  const _AddMenuButton({
+    required this.attachReason,
+    required this.onAttach,
+    required this.onForms,
+  });
+
+  final String? attachReason;
+  final VoidCallback onAttach;
+  final VoidCallback onForms;
+
+  @override
+  Widget build(BuildContext context) => _ComposerAction(
+    label: 'Add',
+    tooltip: 'Add',
+    onTap: () => AppBottomSheet.showPinned<void>(
+      context,
+      child: ComposerAddMenu(
+        attachReason: attachReason,
+        onAttach: onAttach,
+        onForms: onForms,
+      ),
+    ),
+    child: AppPngIcon(
+      asset: 'assets/icons/chat/add_forms.png',
+      size: 20,
+      color: ChatPalette.of(context).accent,
+    ),
+  );
+}
+
+/// The add menu of a narrow composer: Attach (dimmed, with its reason, where
+/// photos cannot be sent) and Forms.
+class ComposerAddMenu extends StatelessWidget {
+  const ComposerAddMenu({
+    super.key,
+    required this.attachReason,
+    required this.onAttach,
+    required this.onForms,
+  });
+
+  final String? attachReason;
+  final VoidCallback onAttach;
+  final VoidCallback onForms;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDisabled = attachReason != null;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const AppSheetHeader(title: 'Add', titleSize: 18),
+        _MenuRow(
+          label: 'Attach',
+          note: attachReason,
+          isEnabled: true,
+          icon: AppPngIcon(
+            asset: 'assets/icons/chat/attachements.png',
+            size: 22,
+            color: isDisabled
+                ? AppColors.disabledInk
+                : ChatPalette.of(context).accent,
+          ),
+          onTap: () {
+            Navigator.of(context).pop();
+            onAttach();
+          },
+        ),
+        _MenuRow(
+          label: 'Forms',
+          isEnabled: true,
+          icon: AppPngIcon(
+            asset: 'assets/icons/chat/add_forms.png',
+            size: 20,
+            color: ChatPalette.of(context).accent,
+          ),
+          onTap: () {
+            Navigator.of(context).pop();
+            onForms();
+          },
+        ),
+        SizedBox(height: AppSpacing.md + MediaQuery.paddingOf(context).bottom),
+      ],
     );
   }
 }
 
-class ComposerSendButton extends StatelessWidget {
-  const ComposerSendButton({
-    super.key,
-    required this.isActive,
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({
+    required this.label,
+    required this.icon,
     required this.onTap,
+    required this.isEnabled,
+    this.note,
   });
 
-  final bool isActive;
+  final String label;
+  final String? note;
+  final Widget icon;
+  final bool isEnabled;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    enabled: isActive,
-    label: 'Send',
+    label: note == null ? label : '$label, $note',
     excludeSemantics: true,
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: isActive ? onTap : null,
-      child: SizedBox(
-        width: AppSpacing.composerButton,
-        height: AppSpacing.composerButton,
-        child: Center(
-          child: AnimatedContainer(
-            duration: AppDurations.fast,
-            curve: AppCurves.out,
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: isActive ? AppColors.primaryBright : AppColors.cardChip,
-            ),
-            child: Icon(
-              Icons.arrow_upward,
-              size: 18,
-              color: isActive ? AppColors.white : AppColors.cardMuted,
-            ),
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSpacing.minTapTarget),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.xs,
+            vertical: AppSpacing.xs,
+          ),
+          child: Row(
+            children: [
+              SizedBox(
+                width: AppSpacing.composerButton,
+                child: Center(child: icon),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: AppText.readableStrong),
+                    if (note != null) Text(note!, style: AppText.caption),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -247,96 +474,66 @@ class ComposerSendButton extends StatelessWidget {
   );
 }
 
-class _ReplyBar extends StatelessWidget {
-  const _ReplyBar({
-    required this.message,
-    required this.people,
-    required this.onClose,
+class ComposerSendButton extends StatelessWidget {
+  const ComposerSendButton({
+    super.key,
+    required this.isActive,
+    required this.onTap,
+    this.isBusy = false,
   });
 
-  final Message? message;
-  final MentionPeople people;
-  final VoidCallback onClose;
+  final bool isActive;
+  final VoidCallback onTap;
+
+  /// Files are on their way: the arrow gives way to a spinner.
+  final bool isBusy;
 
   @override
-  Widget build(BuildContext context) {
-    final m = message;
-    return AnimatedSize(
-      duration: AppDurations.fast,
-      curve: AppCurves.out,
-      alignment: Alignment.topCenter,
-      child: m == null
-          ? const SizedBox(width: double.infinity)
-          : Container(
-              margin: const EdgeInsets.fromLTRB(
-                AppSpacing.sm,
-                AppSpacing.xs,
-                AppSpacing.sm,
-                0,
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    enabled: isActive,
+    label: 'Send',
+    excludeSemantics: true,
+    child: Tooltip(
+      message: 'Send',
+      excludeFromSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: isActive ? onTap : null,
+        child: SizedBox(
+          width: AppSpacing.composerButton,
+          height: AppSpacing.composerButton,
+          child: Center(
+            child: AnimatedContainer(
+              duration: AppDurations.fast,
+              curve: AppCurves.out,
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: isActive
+                    ? ChatPalette.of(context).accent
+                    : AppColors.cardChip,
               ),
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.sm,
-                AppSpacing.xs,
-                AppSpacing.xxs,
-                AppSpacing.xs,
-              ),
-              decoration: const BoxDecoration(
-                color: AppColors.bubbleIn,
-                borderRadius: BorderRadius.all(
-                  Radius.circular(AppRadius.control),
-                ),
-                border: Border(
-                  left: BorderSide(color: AppColors.primaryBright, width: 3),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          m.isMine ? 'You' : m.sender,
-                          style: AppText.label.copyWith(
-                            color: AppColors.primaryStrong,
-                          ),
-                        ),
-                        AppMentionText(
-                          text:
-                              AttachmentTag.preview(
-                                ForwardedText.parse(m.text).text,
-                              ) ??
-                              ForwardedText.parse(m.text).text,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.caption,
-                          people: people,
-                        ),
-                      ],
-                    ),
-                  ),
-                  Semantics(
-                    button: true,
-                    label: 'Cancel reply',
-                    excludeSemantics: true,
-                    child: GestureDetector(
-                      onTap: onClose,
-                      child: const SizedBox(
-                        width: AppSpacing.composerButton,
-                        height: AppSpacing.composerButton,
-                        child: Icon(
-                          Icons.close,
-                          size: 18,
-                          color: AppColors.muted,
-                        ),
+              child: isBusy
+                  ? const Padding(
+                      padding: EdgeInsets.all(AppSpacing.xs),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.white,
                       ),
+                    )
+                  : Icon(
+                      Icons.arrow_upward,
+                      size: 18,
+                      color: isActive ? AppColors.white : AppColors.cardMuted,
                     ),
-                  ),
-                ],
-              ),
             ),
-    );
-  }
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// The forms button of every composer: it opens the forms sheet, in an
@@ -347,24 +544,14 @@ class FormsButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
+  Widget build(BuildContext context) => _ComposerAction(
     label: 'Forms',
-    excludeSemantics: true,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: const SizedBox(
-        width: AppSpacing.composerButton,
-        height: AppSpacing.composerButton,
-        child: Center(
-          child: AppPngIcon(
-            asset: 'assets/icons/chat/add_forms.png',
-            size: 20,
-            color: AppColors.avatarText,
-          ),
-        ),
-      ),
+    tooltip: 'Forms',
+    onTap: onTap,
+    child: AppPngIcon(
+      asset: 'assets/icons/chat/add_forms.png',
+      size: 20,
+      color: ChatPalette.of(context).accent,
     ),
   );
 }

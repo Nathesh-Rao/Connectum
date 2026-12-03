@@ -18,6 +18,8 @@ flutter build appbundle --release \
   --dart-define=BASE_URL=https://connectum.app --dart-define=WS_URL=wss://connectum.app/ws
 ```
 
+The two defines are optional: `BASE_URL` and `WS_URL` default to these production values, so an Xcode archive (TestFlight), which passes no dart-defines, is production. Local dev builds must pass their own (`http://10.0.2.113`, `ws://10.0.2.113/ws`). A release build with an http/ws URL refuses to start and logs an error (`AppLog` tag `config`). The Logs screen shows the server host once at startup.
+
 `<version>` is the `versionName+versionCode` of the build (for example `1.4.0+37`). Never `flutter install` or `flutter run --release` onto the dev phone (see CLAUDE.md, Release signing).
 
 Without `--obfuscate`/`--split-debug-info` the same command still works; the app is 2.2 MB bigger (libapp.so 14.8 MB against 12.6 MB) and stack traces show real names.
@@ -37,3 +39,16 @@ Without `--obfuscate`/`--split-debug-info` the same command still works; the app
 
 ## Size numbers (arm64)
 See the report in the task that added this file; in short: the Play download for an arm64 phone is about 22-23 MB (compressed arm64 split of the bundle), the installed APK for arm64 about 45 MB.
+
+## iOS App Clip version
+
+The App Clip (`Connectum Clip`) takes its version from `ios/Flutter/Clip.xcconfig` (`CURRENT_PROJECT_VERSION = $(FLUTTER_BUILD_NUMBER)`, `MARKETING_VERSION = $(FLUTTER_BUILD_NAME)`), so it always equals Runner's. Bump only `version:` in `pubspec.yaml`; App Store and device installs reject a Clip whose `CFBundleVersion` differs from the app's.
+
+## iPad (portrait only)
+
+The app runs on iPad in portrait. The plist lists all four iPad orientations (App Store validation asks for them) and `main.dart` locks every device to `portraitUp` at startup, so it never rotates. Content is centred at most `AppSpacing.contentMaxWidth` (640) wide; sheets too, dialogs `AppSpacing.dialogMaxWidth` (560).
+
+App Store Connect needs iPad screenshots (portrait, PNG or JPEG, no alpha, 2 to 10 each). Check the page in App Store Connect before you upload; Apple changes the list.
+- iPad 13-inch display (required, since the app runs on iPad): 2064 x 2752 or 2048 x 2732.
+- iPad 11-inch display (optional; Apple scales the 13-inch set when it is missing): 1668 x 2420, 1668 x 2388, 1640 x 2360 or 1488 x 2266.
+- Simulators for the shots: iPad Pro 13-inch (M4) and iPad Pro 11-inch (M4). Take them with the app in portrait.

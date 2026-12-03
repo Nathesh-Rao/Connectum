@@ -48,6 +48,12 @@ class VerificationController extends GetxController {
   final shakeTick = 0.obs;
   final blockedReasons = <String>[].obs;
 
+  /// "Remember my sign-in on this device": unticked at every visit, never
+  /// stored. Shown for the sign-in only (sign-up and set-up take no
+  /// `remember`).
+  final shouldRemember = false.obs;
+  bool get canRemember => flow == AuthFlow.login;
+
   Timer? _timer;
 
   bool get isLocked => triesLeft.value <= 0;
@@ -143,7 +149,11 @@ class VerificationController extends GetxController {
     try {
       switch (flow) {
         case AuthFlow.login:
-          await auth.verifyLogin(email, code);
+          await auth.verifyLogin(
+            email,
+            code,
+            shouldRemember: shouldRemember.value,
+          );
           fireAndLog(
             'verification_controller',
             () async => Get.offAllNamed(AppRoutes.enterprises),

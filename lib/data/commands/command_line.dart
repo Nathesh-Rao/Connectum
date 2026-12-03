@@ -1,4 +1,5 @@
 import 'package:connectum/data/models/models.dart';
+import '../../core/network/api_endpoints.dart';
 
 /// A message box line read as a `#` command: `#name arg arg rest of the line`.
 /// The server is the judge; this only reads the line the way it does and
@@ -149,7 +150,7 @@ class CommandValidator {
         final ok =
             v.startsWith('http://') ||
             v.startsWith('https://') ||
-            v.startsWith('/uploads/');
+            v.startsWith(ApiEndpoints.uploadsPrefix);
         if (!ok) return '${a.name} must be a link (http://, https://).';
         if (v.length > 512) {
           return '${a.name} is too long (max 512 characters).';

@@ -135,6 +135,19 @@ class SecurityView extends GetView<SecurityController> {
                         child: Text(c.problem.value!, style: AppText.error),
                       ),
                     const SizedBox(height: AppSpacing.lg),
+                    const Text('This phone', style: AppText.subtitle),
+                    const SizedBox(height: AppSpacing.xs),
+                    const Text(
+                      'Next sign-in will ask for an email code again.',
+                      style: AppText.readable,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    AppButton.secondary(
+                      label: 'Forget this device',
+                      onPressed: () =>
+                          SecuritySheets.confirmForgetDevice(context, c),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
                     const Text(
                       'Encrypted messages can only be read on the devices listed here. This phone can\'t use a recovery key yet: if all your devices are lost, earlier messages can\'t be read again here. Your keys stay on this phone when you sign out or switch organisation, and are deleted if you remove this phone or uninstall the app.',
                       style: AppText.readable,

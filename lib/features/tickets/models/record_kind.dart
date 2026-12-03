@@ -21,7 +21,8 @@ enum RecordKind {
     bool hasStatus = false,
   }) {
     if (hasRequest || t.isAwaitingApproval) return approval;
-    if (t.recordStatus.toLowerCase() == 'rejected' && !hasStatus) {
+    if (const {'rejected', 'returned'}.contains(t.recordStatus.toLowerCase()) &&
+        !hasStatus) {
       return approval;
     }
     return hasStatus || t.hasStatus ? ticket : submission;

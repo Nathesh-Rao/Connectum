@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'ids.dart';
 
 class FormSubmission {
@@ -25,10 +27,22 @@ class FormSubmission {
 
   bool get isPending => syncState != 'synced';
 
-  /// A declined submission the approver allowed to be fixed and sent again.
-  bool get canResubmit =>
-      (status ?? '').toLowerCase() == 'rejected' &&
-      (rejectionJson ?? '').contains('"returned":true');
+  /// Returned to its author to be fixed and sent again: status `returned`, or
+  /// an old `rejected` whose `rejection` says `allowResubmit` / `returned`
+  /// (read as returned). A plain decline is final.
+  bool get canResubmit {
+    final s = (status ?? '').toLowerCase();
+    if (s == 'returned') return true;
+    if (s != 'rejected') return false;
+    final json = rejectionJson;
+    if (json == null || json.isEmpty) return false;
+    try {
+      final r = jsonDecode(json);
+      return r is Map && (r['allowResubmit'] == true || r['returned'] == true);
+    } on FormatException {
+      return false;
+    }
+  }
 
   factory FormSubmission.fromRow(Map<String, Object?> r) => FormSubmission(
     submissionId: idText(r['submission_id']),

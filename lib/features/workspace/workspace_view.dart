@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import 'package:connectum/core/theme/theme.dart';
+import 'package:connectum/core/utils/utils.dart';
 import 'package:connectum/core/widgets/widgets.dart';
 import 'package:connectum/data/models/models.dart';
 import 'package:connectum/features/conversation/conversation.dart';
@@ -213,6 +214,12 @@ class _Feed extends StatelessWidget {
                   isPinned: c.isPinned(message),
                   onRetry: () => c.retryNote(message),
                   onSetUpEncryption: c.openEncryptionSetup,
+                  onOpenUnreadable: () => UnreadableMessageSheet.show(
+                    context,
+                    code: message.unreadableCode,
+                    hasRecovery: c.hasRecoveryStep,
+                    onOpenDevices: c.openEncryptionSetup,
+                  ),
                   onLongPress: () => c.selection.onLongPress(message.msgId),
                 ),
               ),
@@ -274,6 +281,7 @@ class _Card extends StatelessWidget {
           data: card,
           text: AppFormCardText.workspace,
           isSent: !isReceived,
+          palette: isReceived ? ChatPalette.forSender(card.by) : null,
           senderName: isReceived ? card.by : null,
           state: state,
           problem: state == AppFormCardState.failed ? c.problemOf(card) : null,

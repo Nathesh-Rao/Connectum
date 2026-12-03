@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:get/get.dart';
 
 import '../../core/debug/records_log.dart';
@@ -14,6 +15,7 @@ import 'package:connectum/data/models/models.dart';
 import 'package:connectum/data/socket/socket.dart';
 import '../records/paged_read.dart';
 import '../records/record_commands.dart';
+import '../records/record_size.dart';
 import '../session_store.dart';
 import 'form_options_repository.dart';
 import 'message_repository.dart';
@@ -95,10 +97,50 @@ class SubmissionRepository extends GetxService {
   String? get _org => _session.orgId;
   String? get _me => _session.userId;
 
+  StreamSubscription<Map<String, dynamic>>? _events;
+
+  @override
+  void onClose() {
+    _events?.cancel();
+    super.onClose();
+  }
+
+  /// `submission_rejected` (a decline or a return): the local row takes the
+  /// event's status at once (`rejected`, or `returned` with a resend allowed),
+  /// then the list is read again so the server has the last word. Public for
+  /// tests.
+  Future<void> onEvent(Map<String, dynamic> e) async {
+    if (e['type'] != 'sd_event' || e['event'] != RecordEvents.rejected) return;
+    final verdict = SubmissionVerdict.tryParse(e['data']);
+    final org = _org;
+    final me = _me;
+    if (verdict == null || org == null || me == null) return;
+    await _db.update(
+      'UPDATE form_submissions SET status = ?, rejection_json = ? '
+      'WHERE org_id = ? AND user_id = ? AND submission_id = ?',
+      [
+        verdict.status,
+        jsonEncode({
+          'returned': verdict.isReturned,
+          'allowResubmit': verdict.isReturned,
+        }),
+        org,
+        me,
+        '${verdict.id}',
+      ],
+    );
+    await reload();
+    fireAndLog('submission_repository', () => syncFromServer());
+  }
+
   @override
   void onInit() {
     super.onInit();
     _socket.listenOnline('submissions', _onOnline);
+    _events = _socket.events.listen(
+      (e) => fireAndLog('submission_repository', () => onEvent(e)),
+      onError: streamOnError('submission_repository'),
+    );
     ever(_session.current, (_) {
       // The other organisation's forms go before the new one's first read.
       submissions.clear();
@@ -391,6 +433,59 @@ class SubmissionRepository extends GetxService {
     if (payload['chat'] != null) 'chat': payload['chat'],
     'cid': cid,
   };
+
+  /// Why a save of [values] cannot be sent: it is over the 256 KB a request
+  /// may be, with the largest fields named. Null when it fits. A fresh save
+  /// measures the same request the flusher builds.
+  String? sizeProblem(
+    String name,
+    Map<String, dynamic> values, {
+    required String cid,
+    String scope = '',
+    String? chat,
+  }) {
+    final args = submitArgs({
+      'name': name,
+      'values': values,
+      'chat': chat,
+    }, cid);
+    return _sizeReason(
+      submitCommand(scope.isNotEmpty ? scope : definitions[name]?.scope ?? ''),
+      args,
+      values,
+      name,
+    );
+  }
+
+  /// [sizeProblem] for an edit or a resubmit of submission [id].
+  String? editSizeProblem(
+    String name,
+    String id,
+    Map<String, dynamic> values, {
+    required String cid,
+    bool isResubmit = false,
+  }) => _sizeReason(
+    isResubmit ? 'submission.resubmit' : 'submissions.update',
+    {'id': id, 'values': values, 'cid': cid},
+    values,
+    name,
+  );
+
+  String? _sizeReason(
+    String action,
+    Map<String, dynamic> args,
+    Map<String, dynamic> values,
+    String name,
+  ) {
+    final bytes = RecordSize.requestBytes(action, args);
+    if (bytes <= RecordSize.limit) return null;
+    final def = definitions[name];
+    return RecordSize.message(
+      bytes,
+      values,
+      (key) => def?.fieldOf(key)?.caption ?? key,
+    );
+  }
 
   /// An edit of a saved submission, sent as `submissions.update`.
   Future<void> editSubmission(
@@ -721,6 +816,13 @@ class SubmissionRepository extends GetxService {
       return;
     }
     final cid = entry.cid ?? newCid();
+    final tooLarge = _tooLargeReason(entry, cid);
+    if (tooLarge != null) {
+      // Never sent, never retried: it stays failed and editable, and the
+      // fields that make it big carry the message.
+      await _failTooLarge(entry, tooLarge.reason, tooLarge.values);
+      return;
+    }
     AppLog.i(
       'outbox',
       'send kind=${entry.kind} cid=$cid attempt=${entry.retryCount + 1}',
@@ -753,6 +855,7 @@ class SubmissionRepository extends GetxService {
               ? (data['message'] as Map).cast<String, dynamic>()
               : null,
         );
+        await _dropKeptLists();
         final id = idNumber(submission['id']);
         AppLog.i(
           'submission',
@@ -793,6 +896,7 @@ class SubmissionRepository extends GetxService {
           (data['submission'] as Map).cast<String, dynamic>(),
           data['recordStatus'],
         );
+        await _dropKeptLists();
       }
     } on SocketCallError catch (e) {
       await _onSendError(entry, e);
@@ -800,6 +904,71 @@ class SubmissionRepository extends GetxService {
       // An answer of an unexpected shape: the row stays as it is (sending) and
       // is settled by the next online recovery, never re-sent here.
       AppLog.e('submission_repository', e, st, 'send answer');
+    }
+  }
+
+  ({String reason, Map<String, dynamic> values})? _tooLargeReason(
+    OutboxEntry entry,
+    String cid,
+  ) {
+    final raw = entry.payload['values'];
+    final values = raw is Map ? raw.cast<String, dynamic>() : null;
+    if (values == null) return null;
+    final String action;
+    final Map<String, dynamic> args;
+    if (entry.kind == 'form_submit') {
+      final name = idText(entry.payload['name']);
+      final scope = idText(entry.payload['scope']).isNotEmpty
+          ? idText(entry.payload['scope'])
+          : definitions[name]?.scope ?? '';
+      action = submitCommand(scope);
+      args = submitArgs(entry.payload, cid);
+    } else {
+      action = entry.kind == 'form_resubmit'
+          ? 'submission.resubmit'
+          : 'submissions.update';
+      args = {'id': entry.payload['id'], 'values': values, 'cid': cid};
+    }
+    final reason = _sizeReason(
+      action,
+      args,
+      values,
+      idText(entry.payload['name']),
+    );
+    return reason == null ? null : (reason: reason, values: values);
+  }
+
+  /// Fails an entry that is over the request limit, and puts the message on
+  /// the largest fields so "Edit and resend" shows where to cut.
+  Future<void> _failTooLarge(
+    OutboxEntry entry,
+    String reason,
+    Map<String, dynamic> values,
+  ) async {
+    if (entry.kind == 'form_submit') {
+      final top = RecordSize.largest(values, count: 2);
+      await _db.update('UPDATE outbox SET payload_json = ? WHERE id = ?', [
+        jsonEncode({
+          ...entry.payload,
+          'errors': {
+            'fields': {
+              for (final t in top)
+                t.key:
+                    'Too large to send (${RecordSize.kb(t.bytes)}). Shorten it.',
+            },
+          },
+        }),
+        entry.id,
+      ]);
+    }
+    await _fail(entry, reason);
+  }
+
+  Future<void> _dropKeptLists() async {
+    try {
+      await _options.dropAfterSave();
+    } on Object catch (e, st) {
+      AppLog.e('submission_repository', e, st, 'drop kept lists');
     }
   }
 
@@ -847,7 +1016,7 @@ class SubmissionRepository extends GetxService {
         entry.id,
       ]);
     }
-    await _fail(entry, _plainReason(e));
+    await _fail(entry, plainReason(e, isEdit: entry.kind != 'form_submit'));
   }
 
   /// A choice the server refused: the lists kept for that field are dropped,
@@ -865,13 +1034,26 @@ class SubmissionRepository extends GetxService {
     }
   }
 
-  static String _plainReason(SocketCallError e) {
+  /// An edit or resubmit that was refused with `forbidden` shows the server's
+  /// own words ("Records of this form can't be edited by the person who
+  /// created them."); a refused new record keeps the plain sentence.
+  @visibleForTesting
+  static String plainReason(SocketCallError e, {bool isEdit = false}) {
     if (e.code == 'invalid_values') return invalidReason;
     if (e.code == 'submission_locked') {
-      return "It can't be changed while it waits for approval.";
+      return "It can't be changed while it waits for approval or after it was "
+          'declined.';
+    }
+    if (e.code == 'not_resubmittable') {
+      return "It can't be sent again: a decline is final, and a record that "
+          'waits for approval cannot be resent.';
     }
     if (e.code == 'not_found') return 'That submission no longer exists.';
-    if (e.code == 'forbidden') return "You can't use this form.";
+    if (e.code == 'forbidden') {
+      return isEdit && e.message.trim().isNotEmpty
+          ? e.message.trim()
+          : "You can't use this form.";
+    }
     return e.message.isEmpty ? e.code : e.message;
   }
 

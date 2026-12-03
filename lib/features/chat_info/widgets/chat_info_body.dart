@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import 'package:connectum/core/theme/theme.dart';
 import 'package:connectum/core/widgets/widgets.dart';
+import 'package:connectum/data/models/models.dart';
 import 'package:connectum/features/tickets/tickets.dart';
 import '../models/chat_info.dart';
+import 'chat_info_common_groups.dart';
 import 'chat_info_members.dart';
 
 /// The info page without its screen: [data] is drawn and nothing else is
@@ -17,7 +19,9 @@ class ChatInfoBody extends StatelessWidget {
     this.onRename,
     this.onAddPeople,
     this.onOpenMember,
-    this.onOpenMemberProfile,
+    this.onOpenMemberPhoto,
+    this.onOpenPhoto,
+    this.onOpenGroup,
     this.onRefresh,
     this.pictureOf,
   });
@@ -29,7 +33,13 @@ class ChatInfoBody extends StatelessWidget {
   final VoidCallback? onRename;
   final VoidCallback? onAddPeople;
   final ValueChanged<ChatInfoMember>? onOpenMember;
-  final ValueChanged<ChatInfoMember>? onOpenMemberProfile;
+
+  /// A member's avatar opens that person's photo.
+  final ValueChanged<ChatInfoMember>? onOpenMemberPhoto;
+
+  /// The header avatar opens the person's (or the group's) photo.
+  final VoidCallback? onOpenPhoto;
+  final ValueChanged<Conversation>? onOpenGroup;
   final Future<void> Function()? onRefresh;
   final String? Function(String username)? pictureOf;
 
@@ -39,7 +49,7 @@ class ChatInfoBody extends StatelessWidget {
     final ticket = d.ticket;
     final children = <Widget>[
       const SizedBox(height: AppSpacing.md),
-      _Header(data: d),
+      _Header(data: d, onOpenPhoto: onOpenPhoto),
       const SizedBox(height: AppSpacing.md),
       if (ticket != null) ...[
         Text(ticket.title, style: AppText.subtitle),
@@ -86,12 +96,19 @@ class ChatInfoBody extends StatelessWidget {
             members: d.members,
             hasSearch: d.hasSearch,
             onOpen: onOpenMember ?? (_) {},
-            onOpenProfile: onOpenMemberProfile,
+            onOpenPhoto: onOpenMemberPhoto,
             onAddPeople: d.canAddPeople ? onAddPeople : null,
             pictureOf: pictureOf,
           )
         else if (d.hasMembersGap)
           const _Note("The member list isn't saved on this phone yet."),
+      ],
+      if (d.commonGroups.isNotEmpty) ...[
+        const SizedBox(height: AppSpacing.md),
+        ChatInfoCommonGroups(
+          groups: d.commonGroups,
+          onOpen: onOpenGroup ?? (_) {},
+        ),
       ],
       if (ticket != null && onOpenTicket != null) ...[
         const SizedBox(height: AppSpacing.md),
@@ -114,17 +131,44 @@ class ChatInfoBody extends StatelessWidget {
   }
 }
 
+/// The Hero tag of the header avatar; the viewer opened from it uses it too.
+const chatInfoHeaderHeroTag = 'chat-info-header-avatar';
+
 class _Header extends StatelessWidget {
-  const _Header({required this.data});
+  const _Header({required this.data, this.onOpenPhoto});
 
   final ChatInfoData data;
+  final VoidCallback? onOpenPhoto;
+
+  Widget _tappable(Widget avatar) {
+    final open = onOpenPhoto;
+    if (open == null) return avatar;
+    return Semantics(
+      button: true,
+      label: 'Photo',
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: open,
+        child: avatar,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final d = data;
     return Column(
       children: [
-        conversationAvatarFor(d.conversation, size: ChatInfoBody.avatarSize),
+        _tappable(
+          AppAvatarPhotoViewer.hero(
+            onOpenPhoto == null ? null : chatInfoHeaderHeroTag,
+            conversationAvatarFor(
+              d.conversation,
+              size: ChatInfoBody.avatarSize,
+            ),
+          ),
+        ),
         const SizedBox(height: AppSpacing.sm),
         Text(d.title, textAlign: TextAlign.center, style: AppText.title),
         const SizedBox(height: AppSpacing.xxs),

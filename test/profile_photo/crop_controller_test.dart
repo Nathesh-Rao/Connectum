@@ -2,7 +2,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:connectum/features/profile_photo/profile_photo_crop_controller.dart';
-import 'package:flutter/gestures.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Future<Uint8List> _png(int w, int h) async {
@@ -18,9 +18,7 @@ Future<Uint8List> _png(int w, int h) async {
 }
 
 void main() {
-  testWidgets('loads, takes the frame size and follows gestures', (
-    tester,
-  ) async {
+  testWidgets('loads the picture and builds the crop engine', (tester) async {
     late ProfilePhotoCropController c;
     await tester.runAsync(() async {
       c = ProfilePhotoCropController(bytes: await _png(400, 200));
@@ -28,31 +26,21 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 200));
     });
     expect(c.isLoading.value, isFalse);
-    expect(c.crop.value, isNull); // no frame size yet
+    expect(c.hasLoadFailed.value, isFalse);
+    final crop = c.crop.value!;
+    expect(crop.imageSize, const Size(400, 200));
+    expect(crop.isConfigured, isFalse); // no stage size yet
+    expect(c.canReset.value, isFalse);
 
-    c.setBox(200);
-    expect(c.crop.value, isNotNull);
-    expect(c.canReset, isFalse);
-
-    c.onScaleStart(ScaleStartDetails(localFocalPoint: const Offset(100, 100)));
-    expect(c.isMoving.value, isTrue);
-    c.onScaleUpdate(
-      ScaleUpdateDetails(localFocalPoint: const Offset(130, 100), scale: 2),
-    );
-    c.onScaleEnd(ScaleEndDetails());
-    expect(c.isMoving.value, isFalse);
-    expect(c.crop.value!.zoom, closeTo(2, 1e-9));
-    expect(c.canReset, isTrue);
-
+    crop.configure(const Size(300, 400));
+    crop.zoomBy(2); // no vsync here: jumps to the end
+    expect(c.canReset.value, isTrue);
+    expect(c.hasInteracted.value, isTrue);
     c.rotate(1);
-    expect(c.crop.value!.quarterTurns, 1);
-    c.setStraighten(10);
-    expect(c.straightenDegrees, closeTo(10, 1e-6));
-    c.setZoomSlider(1);
-    expect(c.crop.value!.zoom, 4);
-
+    expect(crop.degrees, closeTo(90, 1e-6));
     c.reset();
-    expect(c.canReset, isFalse);
+    expect(c.canReset.value, isFalse);
+    c.onClose();
   });
 
   testWidgets('a file that is not a picture ends in the failed state', (
@@ -66,6 +54,7 @@ void main() {
     });
     expect(c.hasLoadFailed.value, isTrue);
     expect(c.photo.value, isNull);
+    expect(c.crop.value, isNull);
     expect(c.isLoading.value, isFalse);
   });
 }

@@ -1,3 +1,4 @@
+import 'package:connectum/data/models/models.dart';
 import 'package:connectum/features/inbox/inbox_controller.dart';
 import 'package:connectum/features/inbox/models/approval_chips.dart';
 import 'package:connectum/features/inbox/models/approval_entries.dart';
@@ -240,6 +241,76 @@ void main() {
         );
       },
     );
+  });
+
+  group('a reporting manager answers from the team side', () {
+    // The server says canRespond on a report's request the manager may answer.
+    final mine = [
+      req(7, from: 'rhea', direction: 'other', canRespond: true, team: true),
+      req(8, from: 'sam', direction: 'other', team: true),
+    ];
+
+    test('Pending to team holds it, with all three answers', () async {
+      final c = start(reports: 1, team: mine);
+      await settle();
+      final a = c.approvals..pickSide(ApprovalSide.team);
+      a.pickPrimary(ApprovalPrimary.pending);
+      expect([for (final r in a.rows) r.id], [7]);
+      final r = a.rows.single;
+      expect(r.isTeam, isTrue);
+      expect(ApprovalRules.actionsFor(r), [
+        ApprovalAction.accept,
+        ApprovalAction.returnIt,
+        ApprovalAction.reject,
+      ]);
+    });
+
+    test('Decline and Return need the reason; Approve does not', () {
+      final r = Approval.tryParse(mine.first)!;
+      expect(ApprovalRules.needsReason(r, ApprovalAction.reject), isTrue);
+      expect(ApprovalRules.needsReason(r, ApprovalAction.returnIt), isTrue);
+      expect(ApprovalRules.needsReason(r, ApprovalAction.accept), isFalse);
+      expect(ApprovalRules.answerFor(r, ApprovalAction.reject), isNull);
+      expect(ApprovalRules.answerFor(r, ApprovalAction.returnIt), isNull);
+      expect(
+        ApprovalRules.answerFor(
+          r,
+          ApprovalAction.reject,
+          reason: 'No cover',
+        )!.reason,
+        'No cover',
+      );
+    });
+
+    test('a request the server does not let the manager answer has no '
+        'buttons', () async {
+      final c = start(reports: 1, team: mine);
+      await settle();
+      final other = c.approvals.approvals.team.firstWhere((r) => r.id == 8);
+      expect(ApprovalRules.actionsFor(other), isEmpty);
+    });
+
+    test('a decline of a team-only request closes that row at once', () async {
+      final c = start(reports: 1, team: mine);
+      await settle();
+      rig.routes['req.respond'] = (args) => {
+        'request': {...req(7, status: 'rejected', team: true)},
+      };
+      await c.approvals.respond(
+        c.approvals.approvals.team.firstWhere((r) => r.id == 7),
+        ApprovalAction.reject,
+        reason: 'No cover',
+      );
+      expect(rig.argsOf('req.respond').single, {
+        'id': 7,
+        'action': 'reject',
+        'reason': 'No cover',
+      });
+      final row = c.approvals.approvals.team.firstWhere((r) => r.id == 7);
+      expect(row.status, 'rejected');
+      expect(row.canRespond, isFalse);
+      expect(row.isTeam, isTrue);
+    });
   });
 
   group('the pane', () {

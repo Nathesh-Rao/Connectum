@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 
 import 'package:connectum/data/models/models.dart';
@@ -8,11 +10,14 @@ import 'package:connectum/data/models/models.dart';
 class FormFormats {
   FormFormats._();
 
-  /// Longest text or barcode the server takes.
-  static const maxText = 5000;
+  /// Longest text the server takes (a smaller field `length` wins).
+  static const maxText = 50000;
 
-  /// A text this long shows how much of the limit is used.
-  static const counterFrom = 4500;
+  /// Longest barcode value the server takes.
+  static const maxBarcode = 5000;
+
+  /// A text shows how much of its limit is used from this share of it.
+  static const counterShare = 0.9;
 
   /// The server's own bounds for the digits of a mobile number.
   static const mobileMinDigits = 7;
@@ -50,8 +55,27 @@ class FormFormats {
         _ => const [],
       };
 
-  static int? maxLength(FormFieldDef f) =>
-      f.type == 'text' || f.type == 'barcode' ? maxText : null;
+  /// The most characters a text or barcode field takes: the field's own
+  /// `length` when it is set (never above [maxText]), else [maxText]; a
+  /// barcode keeps [maxBarcode].
+  static int? maxLength(FormFieldDef f) => switch (f.type) {
+    'text' => f.length == null ? maxText : f.length!.clamp(1, maxText),
+    'barcode' => maxBarcode,
+    _ => null,
+  };
+
+  /// Typed length from which the counter shows.
+  static int counterFrom(int limit) => (limit * counterShare).floor();
+
+  /// How the server counts a text: Unicode code points (an emoji is one, a
+  /// family emoji is seven, an accented letter is one or two). UTF-16 units
+  /// are never fewer, so a text with fewer units than [limit] always fits
+  /// and nothing is counted.
+  static int charCount(String text) => text.runes.length;
+
+  /// Does [text] fit [limit] characters the way the server counts?
+  static bool fits(String text, int limit) =>
+      text.length <= limit || charCount(text) <= limit;
 
   static TextCapitalization capitalization(FormFieldDef f) =>
       f.type == 'text' ? TextCapitalization.sentences : TextCapitalization.none;
@@ -128,4 +152,28 @@ class DecimalFormatter extends TextInputFormatter {
 /// A payment amount: digits and one point, never negative.
 class AmountFormatter extends DecimalFormatter {
   const AmountFormatter() : super(isSigned: false);
+}
+
+/// Keeps a text to [max] code points, the way the server counts, whether it
+/// is typed or pasted. (The platform's own limit counts what a person sees as
+/// one character, so a family emoji would take seven of the server's.)
+class CodePointLimiter extends TextInputFormatter {
+  const CodePointLimiter(this.max);
+
+  final int max;
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final text = newValue.text;
+    if (FormFormats.fits(text, max)) return newValue;
+    final cut = String.fromCharCodes(text.runes.take(max));
+    final at = math.min(newValue.selection.end, cut.length);
+    return TextEditingValue(
+      text: cut,
+      selection: TextSelection.collapsed(offset: math.max(at, 0)),
+    );
+  }
 }

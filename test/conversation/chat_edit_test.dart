@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:connectum/core/utils/attachment_tag.dart';
 import 'package:connectum/data/db/app_database.dart';
 import 'package:connectum/data/e2e/e2e_crypto.dart';
 import 'package:connectum/data/e2e/e2e_key_store.dart';
 import 'package:connectum/data/e2e/e2e_models.dart';
 import 'package:connectum/data/models/message.dart';
+import 'package:connectum/data/models/reaction.dart';
 import 'package:connectum/core/selection/selection_rules.dart';
 import 'package:connectum/data/models/session_info.dart';
 import 'package:connectum/data/repositories/conversation_repository.dart';
@@ -317,8 +319,26 @@ void main() {
   Future<bool> canEdit(String conv, int id) async =>
       repo.canEditChat(await msg(conv, id));
 
-  group('Edit shown: own sendable text message inside 15 minutes', () {
+  group('Edit shown: own sendable text message at any age', () {
     for (final conv in ['dm:bob', 'group:team']) {
+      for (final (i, age) in [
+        const Duration(minutes: 5),
+        const Duration(minutes: 20),
+        const Duration(days: 3),
+      ].indexed) {
+        test('plain $conv, ${age.inMinutes} minutes old', () async {
+          await seed(conv, 30 + i, 'hello', ago: age);
+          expect(await canEdit(conv, 30 + i), isTrue);
+          expect(await repo.editText('${30 + i}', 'changed'), isTrue);
+          await settle();
+          expect(
+            socket.sent.last,
+            conv == 'dm:bob'
+                ? '/edit dm bob ${30 + i} changed'
+                : '/edit group team ${30 + i} changed',
+          );
+        });
+      }
       test('plain $conv', () async {
         await seed(conv, 1, 'hello', ago: const Duration(minutes: 14));
         expect(await canEdit(conv, 1), isTrue);
@@ -336,45 +356,279 @@ void main() {
   });
 
   group('Edit hidden', () {
+    test('other people, pending, failed, deleted, files, forms', () async {
+      await seed('dm:bob', 1, 'theirs', isMine: false);
+      expect(await canEdit('dm:bob', 1), isFalse);
+      await seed(
+        'dm:bob',
+        2,
+        'theirs, old',
+        isMine: false,
+        ago: const Duration(days: 3),
+      );
+      expect(await canEdit('dm:bob', 2), isFalse);
+      await seed('dm:bob', 3, 'pending', status: 'pending');
+      expect(await canEdit('dm:bob', 3), isFalse);
+      await seed('dm:bob', 4, 'failed', status: 'failed');
+      expect(await canEdit('dm:bob', 4), isFalse);
+      await seed('dm:bob', 5, 'gone', isDeleted: true);
+      expect(await canEdit('dm:bob', 5), isFalse);
+      await seed(
+        'dm:bob',
+        6,
+        '[ATTACHMENT:{"kind":"image","name":"a.png","url":"/uploads/a.png","type":"image/png","size":"1 KB"}]',
+      );
+      expect(await canEdit('dm:bob', 6), isFalse);
+      await seed('dm:bob', 7, 'form', kind: 'form');
+      expect(await canEdit('dm:bob', 7), isFalse);
+    });
+  });
+
+  group('one reaction per person', () {
+    late List<_HandTimer> waits;
+
+    setUp(() {
+      waits = [];
+      repo.reactionTimer = (d, cb) {
+        final t = _HandTimer(d, cb);
+        waits.add(t);
+        return t;
+      };
+    });
+
+    Future<void> seedReactions(
+      String conv,
+      int id,
+      List<List<String>> r,
+    ) async {
+      await seed(conv, id, 'hi', isMine: false);
+      await db.update(
+        'UPDATE messages SET reactions_json = ? WHERE msg_id = ?',
+        [
+          jsonEncode([
+            for (final p in r) {'user': p[0], 'emoji': p[1]},
+          ]),
+          '$id',
+        ],
+      );
+    }
+
+    Future<Set<String>> mineOn(String conv, int id) async =>
+        Reaction.mineOf((await msg(conv, id)).reactionsJson, 'ann');
+
+    Future<int> countOf(String conv, int id, String emoji) async {
+      final r = Reaction.parse((await msg(conv, id)).reactionsJson, 'ann');
+      return r.where((x) => x.emoji == emoji).firstOrNull?.count ?? 0;
+    }
+
+    for (final conv in ['dm:bob', 'group:team']) {
+      test(
+        '$conv: first reaction shows at once and the event settles it',
+        () async {
+          await seedReactions(conv, 40, []);
+          final m = await msg(conv, 40);
+          expect(await repo.react(m, '👍'), ReactResult.sent);
+          expect(
+            socket.sent.last,
+            conv == 'dm:bob'
+                ? '/react dm bob 40 👍'
+                : '/react group team 40 👍',
+          );
+          expect(await mineOn(conv, 40), {'👍'});
+          await emit({
+            'type': conv == 'dm:bob' ? 'dm_reaction' : 'group_reaction',
+            'messageId': 40,
+            'reactions': [
+              {'user': 'Ann', 'emoji': '👍'},
+            ],
+          });
+          expect(await mineOn(conv, 40), {'👍'});
+          expect(await countOf(conv, 40, '👍'), 1);
+          expect(waits.single.isCancelled, isTrue);
+        },
+      );
+    }
+
+    test('a different emoji replaces mine and others are untouched', () async {
+      await seedReactions('dm:bob', 41, [
+        ['bob', '👍'],
+        ['Ann', '👍'],
+      ]);
+      await repo.react(await msg('dm:bob', 41), '❤️');
+      expect(await mineOn('dm:bob', 41), {'❤️'});
+      expect(await countOf('dm:bob', 41, '👍'), 1);
+      expect(await countOf('dm:bob', 41, '❤️'), 1);
+    });
+
+    test('the same emoji again removes it', () async {
+      await seedReactions('dm:bob', 42, [
+        ['Ann', '🔥'],
+        ['bob', '🔥'],
+      ]);
+      await repo.react(await msg('dm:bob', 42), '🔥');
+      expect(await mineOn('dm:bob', 42), isEmpty);
+      expect(await countOf('dm:bob', 42, '🔥'), 1);
+    });
+
+    test('older several of mine: the new emoji replaces all of them', () async {
+      await seedReactions('dm:bob', 43, [
+        ['Ann', '👍'],
+        ['Ann', '😂'],
+      ]);
+      await repo.react(await msg('dm:bob', 43), '🙏');
+      expect(await mineOn('dm:bob', 43), {'🙏'});
+    });
+
+    test('others replacing theirs through events: counts follow', () async {
+      await seedReactions('group:team', 44, [
+        ['bob', '👍'],
+        ['cy', '👍'],
+      ]);
+      expect(await countOf('group:team', 44, '👍'), 2);
+      await emit({
+        'type': 'group_reaction',
+        'messageId': 44,
+        'reactions': [
+          {'user': 'bob', 'emoji': '😂'},
+          {'user': 'cy', 'emoji': '👍'},
+        ],
+      });
+      expect(await countOf('group:team', 44, '👍'), 1);
+      expect(await countOf('group:team', 44, '😂'), 1);
+      await emit({
+        'type': 'group_reaction',
+        'messageId': 44,
+        'reactions': <Map<String, dynamic>>[],
+      });
+      expect(
+        Reaction.parse((await msg('group:team', 44)).reactionsJson, 'ann'),
+        isEmpty,
+      );
+    });
+
+    test('an older event does not undo my tap while it waits', () async {
+      await seedReactions('dm:bob', 45, [
+        ['bob', '👍'],
+      ]);
+      await repo.react(await msg('dm:bob', 45), '❤️');
+      await emit({
+        'type': 'dm_reaction',
+        'messageId': 45,
+        'reactions': [
+          {'user': 'bob', 'emoji': '😂'},
+        ],
+      });
+      expect(await mineOn('dm:bob', 45), {'❤️'});
+      expect(await countOf('dm:bob', 45, '😂'), 1);
+      await emit({
+        'type': 'dm_reaction',
+        'messageId': 45,
+        'reactions': [
+          {'user': 'Ann', 'emoji': '❤️'},
+          {'user': 'bob', 'emoji': '😂'},
+        ],
+      });
+      expect(await mineOn('dm:bob', 45), {'❤️'});
+      expect(waits.single.isCancelled, isTrue);
+    });
+
+    test('refused: the old list comes back with the server words', () async {
+      await seedReactions('dm:bob', 46, [
+        ['Ann', '👍'],
+      ]);
+      final notices = <String>[];
+      repo.notices.listen(notices.add);
+      await repo.react(await msg('dm:bob', 46), '❤️');
+      expect(await mineOn('dm:bob', 46), {'❤️'});
+      await emit({
+        'type': 'error',
+        'cmd': 'react',
+        'code': 'rate_limited',
+        'text': 'Too many commands -- slow down',
+      });
+      expect(await mineOn('dm:bob', 46), {'👍'});
+      expect(notices, ['Too many commands -- slow down']);
+    });
+
+    test('no answer in time: the old list comes back', () async {
+      await seedReactions('dm:bob', 47, []);
+      final notices = <String>[];
+      repo.notices.listen(notices.add);
+      await repo.react(await msg('dm:bob', 47), '👍');
+      waits.single.callback();
+      await settle();
+      expect(await mineOn('dm:bob', 47), isEmpty);
+      expect(notices, [MessageRepository.couldNotReact]);
+    });
+
+    test('offline: nothing changes', () async {
+      await seedReactions('dm:bob', 48, []);
+      socket.connection.value = SocketState.offline;
+      expect(
+        await repo.react(await msg('dm:bob', 48), '👍'),
+        ReactResult.needsConnection,
+      );
+      expect(await mineOn('dm:bob', 48), isEmpty);
+    });
+
+    test('an encrypted message takes a reaction like any other', () async {
+      useEncryption();
+      await seed('dm:bob', 49, 'secret', isEnc: true, isMine: false);
+      await repo.react(await msg('dm:bob', 49), '👍');
+      expect(socket.sent.last, '/react dm bob 49 👍');
+      expect(await mineOn('dm:bob', 49), {'👍'});
+    });
+
+    test('the highlight marks only my current emoji', () async {
+      await seedReactions('dm:bob', 50, [
+        ['bob', '👍'],
+        ['Ann', '❤️'],
+      ]);
+      final chips = Reaction.parse(
+        (await msg('dm:bob', 50)).reactionsJson,
+        'ann',
+      );
+      expect(
+        {
+          for (final r in chips)
+            if (r.isMine) r.emoji,
+        },
+        {'❤️'},
+      );
+    });
+  });
+
+  group('edit of a message with several files', () {
+    String t(String n) =>
+        '[ATTACHMENT:{"kind":"file","name":"$n","size":"1 KB","url":"/uploads/$n","type":"x"}]';
+
+    test('several files can be edited; one file cannot', () async {
+      await seed('dm:bob', 20, 'hi ${t('a')}${t('b')}');
+      await seed('dm:bob', 21, 'hi ${t('a')}');
+      expect(await canEdit('dm:bob', 20), isTrue);
+      expect(await canEdit('dm:bob', 21), isFalse);
+    });
+
+    test('the words change and the same tags go out again, in order', () async {
+      await seed('dm:bob', 22, 'old ${t('a')}${t('b')}');
+      final m = await msg('dm:bob', 22);
+      final rebuilt = AttachmentMessage.parse(m.text).withWords('new words');
+      expect(await repo.editText('22', rebuilt), isTrue);
+      await settle();
+      expect(socket.sent.last, '/edit dm bob 22 new words ${t('a')}${t('b')}');
+    });
+
     test(
-      'other people, old, pending, failed, deleted, files, forms, notes',
+      'a line over 2000 characters is allowed when it carries tags',
       () async {
-        await seed('dm:bob', 1, 'theirs', isMine: false);
-        expect(await canEdit('dm:bob', 1), isFalse);
-        await seed('dm:bob', 2, 'old', ago: const Duration(minutes: 16));
-        expect(await canEdit('dm:bob', 2), isFalse);
-        await seed('dm:bob', 3, 'pending', status: 'pending');
-        expect(await canEdit('dm:bob', 3), isFalse);
-        await seed('dm:bob', 4, 'failed', status: 'failed');
-        expect(await canEdit('dm:bob', 4), isFalse);
-        await seed('dm:bob', 5, 'gone', isDeleted: true);
-        expect(await canEdit('dm:bob', 5), isFalse);
-        await seed(
-          'dm:bob',
-          6,
-          '[ATTACHMENT:{"kind":"image","name":"a.png","url":"/uploads/a.png","type":"image/png","size":"1 KB"}]',
-        );
-        expect(await canEdit('dm:bob', 6), isFalse);
-        await seed('dm:bob', 7, 'form', kind: 'form');
-        expect(await canEdit('dm:bob', 7), isFalse);
+        final tags = [for (var i = 0; i < 10; i++) t('f$i' * 30)].join();
+        await seed('dm:bob', 23, 'hi $tags');
+        final m = await msg('dm:bob', 23);
+        final rebuilt = AttachmentMessage.parse(m.text).withWords('changed');
+        expect(rebuilt.length, greaterThan(2000));
+        expect(await repo.editText('23', rebuilt), isTrue);
       },
     );
-
-    test('the window follows the server clock from the last history', () async {
-      await seed('dm:bob', 1, 'x', ago: const Duration(minutes: 14));
-      expect(await canEdit('dm:bob', 1), isTrue);
-      // The server's clock is 2 minutes ahead of the phone: 16 minutes there.
-      socket.history['/history dm bob'] = {
-        'scope': 'dm',
-        'with': 'bob',
-        'now': repo.clock() + const Duration(minutes: 2).inMilliseconds,
-        'list': <Map<String, dynamic>>[],
-      };
-      await repo.open('dm:bob');
-      await repo.syncNow();
-      await settle();
-      expect(await canEdit('dm:bob', 1), isFalse);
-    });
   });
 
   group('plain edit', () {
@@ -404,16 +658,6 @@ void main() {
       },
     );
 
-    test('too old locally: refused with "Too old to edit"', () async {
-      await seed('group:team', 11, 'a', ago: const Duration(minutes: 20));
-      final notices = <String>[];
-      repo.notices.listen(notices.add);
-      expect(await repo.editText('11', 'b'), isFalse);
-      await settle();
-      expect(notices, ['Too old to edit']);
-      expect(await count('outbox'), 0);
-    });
-
     test(
       'expired from the server: dropped, old text back, never retried',
       () async {
@@ -432,7 +676,7 @@ void main() {
         expect(m.text, 'before');
         expect(m.isEditPending, isFalse);
         expect(await count('outbox'), 0);
-        expect(notices, ['Too old to edit']);
+        expect(notices, [MessageRepository.editLimitReached]);
         final before = socket.sent.length;
         await repo.flush();
         await settle();
@@ -447,6 +691,22 @@ void main() {
       await emit({'type': 'edit_denied', 'messageId': 13, 'reason': 'deleted'});
       expect((await msg('dm:bob', 13)).isDeleted, isTrue);
       expect(await count('outbox'), 0);
+    });
+
+    test('the server\'s own words are shown when it sends them', () async {
+      await seed('dm:bob', 15, 'a');
+      final notices = <String>[];
+      repo.notices.listen(notices.add);
+      await repo.editText('15', 'b');
+      await settle();
+      await emit({
+        'type': 'edit_denied',
+        'messageId': 15,
+        'reason': 'forbidden',
+        'text': 'Not your message',
+      });
+      expect((await msg('dm:bob', 15)).text, 'a');
+      expect(notices, ['Not your message']);
     });
 
     test('forbidden restores the text and says so', () async {
@@ -572,7 +832,7 @@ void main() {
       var m = await msg('dm:bob', 24);
       expect(m.text, 'old');
       expect(m.isEncrypted, isTrue);
-      expect(notices, ['Too old to edit']);
+      expect(notices, [MessageRepository.editLimitReached]);
       await repo.editText('24', 'again');
       await settle();
       await emit({'type': 'edit_denied', 'messageId': 24, 'reason': 'deleted'});

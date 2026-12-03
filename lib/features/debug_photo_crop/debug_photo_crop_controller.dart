@@ -19,7 +19,7 @@ class DebugPhotoCropController extends GetxController {
       final bytes = await SamplePhotos.png(sample.value);
       final out = await Get.toNamed(
         AppRoutes.photoCrop,
-        arguments: {'bytes': bytes, 'debug': true},
+        arguments: {'bytes': bytes},
       );
       if (out is Uint8List) result.value = out;
     } finally {

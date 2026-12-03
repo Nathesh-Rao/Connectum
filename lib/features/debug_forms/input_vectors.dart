@@ -170,7 +170,7 @@ class InputVectors {
     final formatters = [
       ...FormFormats.formatters(f),
       if (FormFormats.maxLength(f) != null)
-        LengthLimitingTextInputFormatter(FormFormats.maxLength(f)),
+        CodePointLimiter(FormFormats.maxLength(f)!),
     ];
     var v = const TextEditingValue();
     TextEditingValue apply(TextEditingValue old, String text) {

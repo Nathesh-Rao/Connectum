@@ -42,6 +42,7 @@ class TicketsTexts {
   static const raisedBy = 'Raised by';
   static const completion = 'Completion';
   static const edit = 'Edit';
+  static const fixAndSend = 'Fix and send again';
   static const historyTitle = 'History';
   static const historyEmpty = 'No history yet';
   static const historyRetry = 'Try again';

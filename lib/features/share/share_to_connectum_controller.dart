@@ -78,6 +78,10 @@ class ShareToConnectumController extends GetxController {
     }
   }
 
+  /// "12 / 2000" under the note; red past the limit.
+  int get noteLength => noteText.value.trim().characters.length;
+  final noteText = ''.obs;
+
   void onSearch(String value) => query.value = value;
 
   void toggle(ShareTarget t) {
@@ -99,9 +103,13 @@ class ShareToConnectumController extends GetxController {
         problem.value = 'Sharing needs a connection.';
         return false;
       }
+      final note = isNoteOpen.value ? caption.text.trim() : '';
+      if (note.characters.length > ShareRepository.maxNote) {
+        problem.value = SelfConversation.tooLongText;
+        return false;
+      }
       final picked = await repo.prepare(files);
       final chats = chosen;
-      final note = isNoteOpen.value ? caption.text : '';
       problem.value = null;
       AppNotices.info(
         chats.length == 1

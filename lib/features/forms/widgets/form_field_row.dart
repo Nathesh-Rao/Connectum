@@ -256,15 +256,18 @@ class FormFieldRow extends StatelessWidget {
     final isMultiline = f.type == 'text' && f.isMultiline;
     final length = FormFormats.maxLength(f);
     return Obx(() {
-      final typed = (input.value.value is String)
-          ? (input.value.value as String).length
-          : 0;
+      // Counting code points is only done near the limit.
+      final value = input.value.value;
+      final units = value is String ? value.length : 0;
+      final typed = length != null && units >= FormFormats.counterFrom(length)
+          ? FormFormats.charCount(value as String)
+          : units;
       final waiting = input.waitingFor.toList();
       final shownHelper =
           input.note.value ??
           (waiting.isNotEmpty
               ? 'Fills in after you choose ${waiting.join(', ')}'
-              : length != null && typed >= FormFormats.counterFrom
+              : length != null && typed >= FormFormats.counterFrom(length)
               ? '$typed / $length'
               : helper);
       return AppTextField(
@@ -272,8 +275,10 @@ class FormFieldRow extends StatelessWidget {
         focusNode: input.focus,
         hint: hint,
         keyboardType: FormFormats.keyboard(f),
-        inputFormatters: FormFormats.formatters(f),
-        maxLength: length,
+        inputFormatters: [
+          ...FormFormats.formatters(f),
+          if (length != null) CodePointLimiter(length),
+        ],
         textCapitalization: FormFormats.capitalization(f),
         autocorrect: FormFormats.hasSuggestions(f),
         minLines: isMultiline ? 4 : 1,

@@ -9,6 +9,7 @@ import '../../core/config/app_config.dart';
 import '../../core/crash/crash_service.dart';
 import '../session_store.dart';
 import 'api_log_interceptor.dart';
+import '../../core/network/api_endpoints.dart';
 
 class ApiException implements Exception {
   const ApiException(this.code, this.message, {this.status, this.details});
@@ -253,17 +254,17 @@ class ApiClient {
     String enterprise,
     String deviceId,
   ) => post(
-    '/enter',
-    body: {'enterprise': enterprise, 'deviceId': deviceId},
+    ApiEndpoints.enter,
+    body: {'enterprise': enterprise, 'deviceId': deviceId, 'client': 'mobile'},
     bearer: identityToken,
   );
 
-  Future<Map<String, dynamic>> session() => get('/session');
+  Future<Map<String, dynamic>> session() => get(ApiEndpoints.session);
 
   Future<Map<String, dynamic>> version(Duration timeout) =>
-      get('/version', timeout: timeout, shouldRetry: false);
+      get(ApiEndpoints.version, timeout: timeout, shouldRetry: false);
 
   Future<void> logout() async {
-    await post('/logout');
+    await post(ApiEndpoints.logout);
   }
 }

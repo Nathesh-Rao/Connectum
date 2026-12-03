@@ -46,6 +46,10 @@ class AppConfirmDialog extends StatelessWidget {
   Widget build(BuildContext context) => Dialog(
     backgroundColor: AppColors.white,
     surfaceTintColor: Colors.transparent,
+    constraints: const BoxConstraints(
+      minWidth: 280,
+      maxWidth: AppSpacing.dialogMaxWidth,
+    ),
     insetPadding: const EdgeInsets.all(AppSpacing.xl),
     shape: const RoundedRectangleBorder(borderRadius: AppRadius.cardAll),
     child: SingleChildScrollView(

@@ -14,6 +14,7 @@ import '../attachment_cache.dart';
 import '../session_store.dart';
 import '../smart_view/sv_file.dart';
 import 'share_repository.dart';
+import '../../core/network/api_endpoints.dart';
 
 enum SvFileProblem {
   network,
@@ -341,7 +342,7 @@ class SvFileRepository {
   ) async {
     final token = _token();
     final res = await dio.get<ResponseBody>(
-      '$_origin/api/sd/files/${file.id}',
+      '$_origin${ApiEndpoints.fileFromOrigin(file.id)}',
       cancelToken: cancel,
       options: Options(
         responseType: ResponseType.stream,
@@ -452,7 +453,7 @@ class SvFileRepository {
     final token = _token();
     try {
       final res = await dio.get<Object?>(
-        '$_origin/api/sd/files/${file.id}/link',
+        '$_origin${ApiEndpoints.fileLinkFromOrigin(file.id)}',
         options: Options(
           headers: {if (token != null) 'Authorization': 'Bearer $token'},
         ),

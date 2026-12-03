@@ -21,6 +21,7 @@ class AppRoutes {
   static const profile = '/profile';
   static const logViewer = '/log-viewer';
   static const photoCrop = '/profile/photo-crop';
+  static const photoEdit = '/photo-edit';
   static const profileStatus = '/profile/status';
   static const profileDetails = '/profile/details';
   static const person = '/person/:username';
@@ -55,6 +56,8 @@ class AppRoutes {
   static const debugPhotoCrop = '/debug/photo-crop';
   static const debugRefresh = '/debug/refresh';
   static const debugCrashTest = '/debug/crashtest';
+  static const debugScreenshots = '/debug/screenshots';
+  static const debugScreenshotsScene = '/debug/screenshots/:scene';
   static const debugSmartView = '/debug/smartview';
   static const debugSmartTable = '/debug/smarttable';
   static const debugSmartDrawer = '/debug/smartdrawer';

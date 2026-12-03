@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:connectum/core/theme/theme.dart';
+import 'package:connectum/core/utils/utils.dart';
 import 'package:connectum/data/models/models.dart';
 
 /// The mark at the bottom right of my own bubble: a clock while waiting, a
@@ -12,27 +13,44 @@ class MessageStatusMark extends StatelessWidget {
     super.key,
     required this.status,
     required this.isDirect,
+    this.palette,
   });
 
   final MessageStatus status;
   final bool isDirect;
 
+  /// When given, the ticks of my own bubble in this chat's tones: sent and
+  /// delivered a light tone, read a bright accent tone, on the strong bubble.
+  /// The shapes (one tick, two ticks, a clock) are the same and carry the
+  /// meaning on their own.
+  final ChatPalette? palette;
+
+  /// What is drawn: only a direct message shows delivered and read; in a
+  /// group, the global room, a host thread and My Work Space it stops at sent.
+  static MessageStatus effectiveStatus(MessageStatus status, bool isDirect) =>
+      isDirect ||
+          (status != MessageStatus.delivered && status != MessageStatus.read)
+      ? status
+      : MessageStatus.sent;
+
   @override
   Widget build(BuildContext context) {
-    final effective = isDirect
-        ? status
-        : (status == MessageStatus.delivered || status == MessageStatus.read)
-        ? MessageStatus.sent
-        : status;
+    final effective = effectiveStatus(status, isDirect);
+    final p = palette;
+    final quiet = p?.tickSent ?? AppColors.muted;
     final (icon, color, label) = switch (effective) {
       MessageStatus.pending ||
-      MessageStatus.sending => (Icons.schedule, AppColors.muted, 'Sending'),
-      MessageStatus.sent => (Icons.check, AppColors.muted, 'Sent'),
-      MessageStatus.delivered => (Icons.done_all, AppColors.muted, 'Delivered'),
-      MessageStatus.read => (Icons.done_all, AppColors.primaryBright, 'Read'),
+      MessageStatus.sending => (Icons.schedule, quiet, 'Sending'),
+      MessageStatus.sent => (Icons.check, quiet, 'Sent'),
+      MessageStatus.delivered => (Icons.done_all, quiet, 'Delivered'),
+      MessageStatus.read => (
+        Icons.done_all,
+        p?.tickRead ?? AppColors.primaryBright,
+        'Read',
+      ),
       MessageStatus.failed => (
         Icons.error_outline,
-        AppColors.error,
+        p?.tickFailed ?? AppColors.error,
         'Not sent',
       ),
     };
@@ -50,7 +68,7 @@ class MessageStatusMark extends StatelessWidget {
         child: Icon(
           icon,
           key: ValueKey(
-            icon.codePoint * 10 + (color == AppColors.primaryBright ? 1 : 0),
+            icon.codePoint * 10 + (effective == MessageStatus.read ? 1 : 0),
           ),
           size: AppSpacing.statusIcon,
           color: color,

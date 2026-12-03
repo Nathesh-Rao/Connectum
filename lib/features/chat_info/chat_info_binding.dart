@@ -20,6 +20,9 @@ class ChatInfoBinding extends Bindings {
         store: Get.find<SessionStore>(),
         connectivity: Get.find<ConnectivityService>(),
         avatars: Get.find<PeopleAvatars>(),
+        inbox: Get.find<InboxRepository>(),
+        profiles: Get.find<PeopleProfiles>(),
+        presence: Get.find<PresenceRepository>(),
       ),
       tag: id,
     );

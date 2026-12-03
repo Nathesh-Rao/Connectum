@@ -44,32 +44,58 @@ class RecordCardActions extends StatelessWidget {
       recordId: recordId,
       tickets: tickets,
       summary: summary,
-      child: Obx(() {
-        final live = tickets.liveOf(recordId).value;
-        final actions = tickets.itemsOf(recordId);
-        final footer =
-            AppFormCardScope.maybeOf(context)?.footer ??
-            const SizedBox.shrink();
-        if (actions.isEmpty && live.isKnown && !live.isShown) return footer;
-        return AppFormCardActionArea(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              RecordStatusBlock(live: live),
-              _Appear(
-                child: actions.isEmpty
-                    ? null
-                    : AppActionBar(
-                        inset: AppFormCardActionArea.inset,
-                        items: actionItemsOf(actions),
-                        onTap: (item) => onAction(context, item.id),
-                      ),
-              ),
-              if (actions.isEmpty) footer,
-            ],
+      child: Obx(
+        () => RecordCardActionsBody(
+          live: tickets.liveOf(recordId).value,
+          actions: tickets.itemsOf(recordId),
+          onTap: (id) => onAction(context, id),
+        ),
+      ),
+    );
+  }
+}
+
+/// The drawn part of [RecordCardActions]: the status block and the action
+/// bar from what they are given, with no repository. The studio uses it too.
+class RecordCardActionsBody extends StatelessWidget {
+  const RecordCardActionsBody({
+    super.key,
+    required this.live,
+    required this.actions,
+    required this.onTap,
+    this.now,
+  });
+
+  final RecordLive live;
+  final List<RecordActionItem> actions;
+  final void Function(String actionId) onTap;
+
+  /// The clock the status block's "when" is shown against; null is the
+  /// phone's clock (tests and the screenshot studio fix it).
+  final DateTime? now;
+
+  @override
+  Widget build(BuildContext context) {
+    final footer =
+        AppFormCardScope.maybeOf(context)?.footer ?? const SizedBox.shrink();
+    if (actions.isEmpty && live.isKnown && !live.isShown) return footer;
+    return AppFormCardActionArea(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          RecordStatusBlock(live: live, now: now),
+          _Appear(
+            child: actions.isEmpty
+                ? null
+                : AppActionBar(
+                    inset: AppFormCardActionArea.inset,
+                    items: actionItemsOf(actions),
+                    onTap: (item) => onTap(item.id),
+                  ),
           ),
-        );
-      }),
+          if (actions.isEmpty) footer,
+        ],
+      ),
     );
   }
 }

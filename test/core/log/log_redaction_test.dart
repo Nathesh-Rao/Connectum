@@ -18,6 +18,8 @@ void main() {
     'otpCode',
     'verificationId',
     'token',
+    'trust',
+    'trustToken',
     'accessToken',
     'refreshToken',
     'idToken',

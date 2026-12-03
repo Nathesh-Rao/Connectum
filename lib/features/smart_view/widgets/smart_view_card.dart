@@ -218,10 +218,15 @@ class SvPair {
     this.type,
     this.typed,
     this.files = const [],
-  });
+    String? full,
+  }) : _full = full;
 
   final String label;
   final String value;
+  final String? _full;
+
+  /// The whole text, for the record details.
+  String get fullValue => _full ?? value;
   final IconData icon;
   final bool isStatus;
   final SvColType? type;
@@ -245,6 +250,7 @@ class SvPair {
       SvPair(
         f.column.label,
         f.cell.text,
+        full: f.cell.fullText == f.cell.text ? null : f.cell.fullText,
         icon: SvColIcon.of(f.column.type),
         type: f.column.type,
         typed: f.cell.typed,
@@ -262,6 +268,7 @@ class SvPairRow extends StatelessWidget {
     this.onOpenFiles,
     this.isFilesExpanded = false,
     this.onToggleFiles,
+    this.isDetail = false,
   });
 
   final SvPair pair;
@@ -270,6 +277,9 @@ class SvPairRow extends StatelessWidget {
 
   /// Null shows every file (the record details).
   final VoidCallback? onToggleFiles;
+
+  /// The record details: a long text shows with "Show more", not cut.
+  final bool isDetail;
 
   @override
   Widget build(BuildContext context) {
@@ -308,6 +318,7 @@ class SvPairRow extends StatelessWidget {
               onOpenFiles: onOpenFiles,
               isFilesExpanded: isFilesExpanded,
               onToggleFiles: onToggleFiles,
+              isDetail: isDetail,
             ),
           ),
         ],
@@ -322,12 +333,14 @@ class _Value extends StatelessWidget {
     this.onOpenFiles,
     required this.isFilesExpanded,
     this.onToggleFiles,
+    required this.isDetail,
   });
 
   final SvPair pair;
   final SvFileOpener? onOpenFiles;
   final bool isFilesExpanded;
   final VoidCallback? onToggleFiles;
+  final bool isDetail;
 
   @override
   Widget build(BuildContext context) {
@@ -363,7 +376,9 @@ class _Value extends StatelessWidget {
         child: _YesNo(isYes: pair.value.toLowerCase() == 'yes'),
       );
     }
-    return Text(pair.value, style: AppSv.fieldValue);
+    return isDetail
+        ? AppLongText(pair.fullValue, style: AppSv.fieldValue)
+        : Text(pair.value, style: AppSv.fieldValue);
   }
 }
 

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/animation.dart';
 import 'package:flutter/physics.dart';
 
@@ -31,6 +33,11 @@ class AppDurations {
   static const tourFade = Duration(milliseconds: 160);
   static const searchToggle = Duration(milliseconds: 300);
   static const calloutMenu = Duration(milliseconds: 640);
+  static const approvalExpand = Duration(milliseconds: 500);
+  static const approvalStagger = Duration(milliseconds: 20);
+
+  /// How long the tour holds a nudged row open.
+  static const swipeNudgeHold = Duration(milliseconds: 600);
 }
 
 class AppCurves {
@@ -39,6 +46,7 @@ class AppCurves {
   static const out = Cubic(0.25, 0.06, 0.12, 1);
   static const easeIn = Cubic(0.4, 0, 1, 1);
   static const inOut = Cubic(0.65, 0, 0.35, 1);
+  static const emphasized = Curves.easeInOutCubicEmphasized;
   static const softOvershoot = Cubic(0.3, 0.9, 0.4, 1.18);
 
   static const sheetSpring = SpringDescription(
@@ -65,10 +73,39 @@ class AppDistances {
   static const double enter = 16;
   static const double parallax = 0.25;
   static const double pressScale = 0.97;
+
+  /// Opacity of a disabled toned button over white.
+  static const double tonedDisabledOpacity = 0.45;
   static const double introScale = 1.02;
   static const double chipPopScale = 0.7;
   static const double scrimOpacity = 0.12;
   static const double drawerBodyScale = 0.94;
+
+  /// A swiped row: the release speed (per second) that decides by its
+  /// direction, how far it can be pulled past its actions, and the share of
+  /// the finger's travel it follows there.
+  static const double swipeFling = 300;
+  static const double swipeOverdrag = 24;
+  static const double swipeResistance = 0.25;
+}
+
+/// Springs of the app. [approval] is critically damped (damping is
+/// 2 * sqrt(mass * stiffness)), so it settles with no overshoot.
+class AppSpring {
+  AppSpring._();
+
+  static final approval = SpringDescription(
+    mass: 1,
+    stiffness: 380,
+    damping: 2 * math.sqrt(380),
+  );
+
+  /// A swiped row snapping open or closed, critically damped too.
+  static final swipe = SpringDescription(
+    mass: 1,
+    stiffness: 520,
+    damping: 2 * math.sqrt(520),
+  );
 }
 
 class SpringCurve extends Curve {

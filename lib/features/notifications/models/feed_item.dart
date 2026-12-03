@@ -1,3 +1,4 @@
+import 'package:connectum/core/utils/utils.dart';
 import 'package:connectum/data/models/models.dart';
 
 /// The server keeps this many feed items per person, and so does the app.
@@ -148,7 +149,9 @@ class FeedItem {
           : _text(json['priority']),
       category: _textOrNull(json['category']),
       title: _text(json['title']),
-      message: json['e2e'] == true ? message : clip(message, feedMessageMax),
+      message: json['e2e'] == true
+          ? message
+          : clip(AttachmentMessage.shortOf(message), feedMessageMax),
       ts: intOf(json['ts']),
       icon: _textOrNull(json['icon']),
       isRead: json['read'] == true,

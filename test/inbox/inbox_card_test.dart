@@ -101,7 +101,7 @@ void main() {
     ),
     'pending': (
       row: rowOf(record(4, values: values(priority: 'High'))),
-      tone: AppTones.yellow,
+      tone: AppTones.violet,
       chip: 'Open',
     ),
     'assigned': (

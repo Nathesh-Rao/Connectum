@@ -8,6 +8,7 @@ export 'command_repository.dart';
 export 'connect_repository.dart';
 export 'conversation_repository.dart';
 export 'e2e_repository.dart';
+export 'emoji_recents_repository.dart';
 export 'encryption_policy.dart';
 export 'feed_repository.dart';
 export 'form_file_repository.dart';

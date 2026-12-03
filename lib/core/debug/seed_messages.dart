@@ -48,24 +48,16 @@ class SeedMessages {
     );
   }
 
-  /// Toggles my reaction as the server would: add the pair, or remove it.
+  /// Sets my reaction as the server would: one per person, a different
+  /// emoji replaces mine, the same emoji removes it.
   static void react(String convId, String id, String emoji) {
-    _set(convId, id, (m) {
-      final list = <Map<String, dynamic>>[];
-      final stored = m.reactionsJson;
-      if (stored != null) {
-        for (final r in jsonDecode(stored) as List) {
-          list.add((r as Map).cast<String, dynamic>());
-        }
-      }
-      final at = list.indexWhere((r) => r['user'] == me && r['emoji'] == emoji);
-      if (at >= 0) {
-        list.removeAt(at);
-      } else {
-        list.insert(0, {'user': me, 'emoji': emoji});
-      }
-      return m.copyWith(reactionsJson: jsonEncode(list));
-    });
+    _set(
+      convId,
+      id,
+      (m) => m.copyWith(
+        reactionsJson: Reaction.applyMine(m.reactionsJson, me, emoji),
+      ),
+    );
   }
 
   static int _minutes(int n) =>

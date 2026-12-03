@@ -19,8 +19,8 @@ class DebugPhotoCropView extends GetView<DebugPhotoCropController> {
           const Text('Photo crop', style: AppText.title),
           const SizedBox(height: AppSpacing.xs),
           const Text(
-            'Opens the real crop screen on a drawn sample. Drag, pinch, turn, '
-            'straighten, zoom; Done shows the saved PNG below.',
+            'Opens the real crop screen on a drawn sample. Drag, pinch, twist, '
+            'rotate; Done shows the saved PNG below.',
             style: AppText.readable,
           ),
           const SizedBox(height: AppSpacing.sm),

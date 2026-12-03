@@ -32,11 +32,16 @@ class WorkspaceBinding extends Bindings {
         workspace: Get.find<WorkspaceRepository>(),
         tickets: Get.find<TicketRepository>(),
         smartView: Get.find<SmartViewRepository>(),
+        emojiRecents: Get.find<EmojiRecentsRepository>(),
+        e2e: Get.isRegistered<E2eRepository>()
+            ? Get.find<E2eRepository>()
+            : null,
         newTicketDetail: (id) => TicketDetailController(
           ticketId: id,
           tickets: Get.find<TicketRepository>(),
           files: Get.find<FormFileRepository>(),
           connectivity: Get.find<ConnectivityService>(),
+          submissions: Get.find<SubmissionRepository>(),
         ),
         tour: tours == null ? null : WorkspaceTour(service: tours),
         commandsTour: tours == null

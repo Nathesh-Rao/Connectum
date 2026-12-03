@@ -6,7 +6,7 @@ import 'package:flutter/physics.dart';
 
 import 'package:connectum/core/theme/theme.dart';
 
-enum _AppButtonKind { primary, secondary, text, icon }
+enum _AppButtonKind { primary, secondary, text, icon, toned, neutral }
 
 enum AppTextButtonTone { muted, accent, ink }
 
@@ -24,6 +24,7 @@ class AppButton extends StatefulWidget {
        isDanger = false,
        tone = AppTextButtonTone.muted,
        color = null,
+       toneColor = null,
        semanticLabel = null;
 
   const AppButton.secondary({
@@ -37,6 +38,7 @@ class AppButton extends StatefulWidget {
   }) : _kind = _AppButtonKind.secondary,
        tone = AppTextButtonTone.muted,
        color = null,
+       toneColor = null,
        isCentered = true,
        isCompact = false,
        semanticLabel = null;
@@ -52,6 +54,7 @@ class AppButton extends StatefulWidget {
   }) : _kind = _AppButtonKind.text,
        isDanger = false,
        icon = null,
+       toneColor = null,
        isCentered = true,
        isCompact = false,
        semanticLabel = null;
@@ -65,7 +68,45 @@ class AppButton extends StatefulWidget {
        isDanger = false,
        tone = AppTextButtonTone.muted,
        color = null,
+       toneColor = null,
        label = null,
+       leadingIcon = null,
+       isCentered = true,
+       isCompact = false,
+       isLoading = false;
+
+  /// A main action in the colour of [toneColor] (white label): the approval
+  /// answers. Disabled is a faded [toneColor]; loading keeps it, with a white
+  /// ring.
+  const AppButton.toned({
+    super.key,
+    required String this.label,
+    required AppTone this.toneColor,
+    required this.onPressed,
+    this.isLoading = false,
+  }) : _kind = _AppButtonKind.toned,
+       isDanger = false,
+       tone = AppTextButtonTone.muted,
+       color = null,
+       icon = null,
+       leadingIcon = null,
+       isCentered = true,
+       isCompact = false,
+       semanticLabel = null;
+
+  /// A quiet outlined button for the "other" choice next to a main action
+  /// (Cancel): neutral ink and border, never the primary or a tone.
+  const AppButton.neutral({
+    super.key,
+    required String this.label,
+    required this.onPressed,
+    this.semanticLabel,
+  }) : _kind = _AppButtonKind.neutral,
+       isDanger = false,
+       tone = AppTextButtonTone.muted,
+       color = null,
+       toneColor = null,
+       icon = null,
        leadingIcon = null,
        isCentered = true,
        isCompact = false,
@@ -80,6 +121,9 @@ class AppButton extends StatefulWidget {
 
   /// Text only: replaces the colour of [tone].
   final Color? color;
+
+  /// Toned only: the colour family of the button.
+  final AppTone? toneColor;
 
   /// Secondary only: the label, icon and border use the error colour.
   final bool isDanger;
@@ -108,6 +152,7 @@ class _AppButtonState extends State<AppButton> with TickerProviderStateMixin {
 
   Offset? _pressOrigin;
   bool _isPressed = false;
+  bool _isFocused = false;
 
   bool get _isEnabled => widget.onPressed != null && !widget.isLoading;
 
@@ -179,12 +224,15 @@ class _AppButtonState extends State<AppButton> with TickerProviderStateMixin {
     final child = switch (widget._kind) {
       _AppButtonKind.icon => _buildIcon(),
       _AppButtonKind.text => _buildText(),
+      _AppButtonKind.toned || _AppButtonKind.neutral => _buildBlock(),
       _ => _buildLabelled(),
     };
     return Semantics(
       button: true,
       enabled: _isEnabled,
-      label: widget.semanticLabel,
+      label: widget._kind == _AppButtonKind.neutral
+          ? null
+          : widget.semanticLabel,
       child: Listener(
         behavior: HitTestBehavior.opaque,
         onPointerDown: _press,
@@ -242,6 +290,94 @@ class _AppButtonState extends State<AppButton> with TickerProviderStateMixin {
                   ],
                 ),
               ),
+      ),
+    );
+  }
+
+  /// The toned and neutral buttons: the same height and corner radius, full
+  /// width where the parent gives it.
+  Widget _buildBlock() {
+    final label = widget.label!;
+    if (widget._kind == _AppButtonKind.neutral) {
+      final field = Focus(
+        onFocusChange: (v) {
+          if (mounted) setState(() => _isFocused = v);
+        },
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: AppSpacing.controlHeight,
+          ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: _isPressed ? AppColors.fill : AppColors.white,
+              borderRadius: AppRadius.controlAll,
+              border: Border.all(
+                color: _isFocused
+                    ? AppColors.ink
+                    : _isPressed
+                    ? AppColors.muted
+                    : AppColors.inputBorder,
+                width: _isFocused ? 2 : 1,
+              ),
+            ),
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.buttonPaddingX,
+                ),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.button.copyWith(
+                    color: _isEnabled ? AppColors.ink : AppColors.disabledInk,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      return Tooltip(
+        message: widget.semanticLabel ?? label,
+        excludeFromSemantics: true,
+        child: field,
+      );
+    }
+    final tone = widget.toneColor!;
+    final fill = widget.isLoading || _isEnabled
+        ? (_isPressed ? tone.strong : tone.solidOnWhite)
+        : Color.alphaBlend(
+            tone.solidOnWhite.withValues(
+              alpha: AppDistances.tonedDisabledOpacity,
+            ),
+            AppColors.white,
+          );
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppSpacing.controlHeight),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: fill,
+          borderRadius: AppRadius.controlAll,
+        ),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.buttonPaddingX,
+            ),
+            child: widget.isLoading
+                ? const AppSpinner(
+                    size: AppSpinnerSize.sm,
+                    color: AppColors.white,
+                  )
+                : Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.button.copyWith(color: AppColors.white),
+                  ),
+          ),
+        ),
       ),
     );
   }

@@ -80,6 +80,18 @@ class AuthenticationController extends GetxController {
   final isPasswordMode = false.obs;
   final isPasswordHidden = true.obs;
 
+  /// "Remember my sign-in on this device": unticked at every visit, never
+  /// stored. Sent only with the password sign-in from this screen; the code
+  /// sign-in has its own box on the verification screen.
+  final shouldRemember = false.obs;
+
+  /// A trust token is stored for the typed email (the "You're remembered"
+  /// hint under the button).
+  final hasRememberedDevice = false.obs;
+
+  /// The password is locked for a while: the screen offers the emailed code.
+  final isPasswordLocked = false.obs;
+
   /// Seconds left of a lockout the server gave a time for; the button waits.
   final retryIn = 0.obs;
   Timer? _retryTimer;
@@ -117,6 +129,7 @@ class AuthenticationController extends GetxController {
       session.loginEmail.value = null;
     }
     syncCodeWait();
+    _checkRemembered();
     focus.forEach((key, node) {
       node.addListener(() {
         if (!node.hasFocus) touch(key);
@@ -127,6 +140,7 @@ class AuthenticationController extends GetxController {
   void setPasswordMode(bool isPassword) {
     if (isPassword == isPasswordMode.value) return;
     isPasswordMode.value = isPassword;
+    isPasswordLocked.value = false;
     syncCodeWait();
     formError.value = null;
     serverErrors.clear();
@@ -150,7 +164,26 @@ class AuthenticationController extends GetxController {
     mode.value = index;
     formError.value = null;
     serverErrors.clear();
+    shouldRemember.value = false;
+    isPasswordLocked.value = false;
     syncCodeWait();
+    _checkRemembered();
+  }
+
+  /// Looks for a stored trust token for the typed email. Only a plausible
+  /// address is looked up; a late answer for an older text is dropped.
+  Future<void> _checkRemembered() async {
+    final text = email.text.trim();
+    if (mode.value != 0 || AuthValidators.email(text) != null) {
+      hasRememberedDevice.value = false;
+      return;
+    }
+    try {
+      final isFound = await auth.isRemembered(text);
+      if (text == email.text.trim()) hasRememberedDevice.value = isFound;
+    } catch (e, st) {
+      AppLog.e('authentication_controller', e, st, 'remembered check');
+    }
   }
 
   AuthFlow? get _codeFlow => switch (mode.value) {
@@ -207,7 +240,10 @@ class AuthenticationController extends GetxController {
   void changed(String key) {
     serverErrors.remove(key);
     revision.value++;
-    if (key == 'email') syncCodeWait();
+    if (key == 'email') {
+      syncCodeWait();
+      _checkRemembered();
+    }
   }
 
   void toggleMore() => isMoreOpen.toggle();
@@ -303,6 +339,7 @@ class AuthenticationController extends GetxController {
         e.retryAfterSeconds != null) {
       CodeCooldown.start(flow, email.text, e.retryAfterSeconds!);
       syncCodeWait();
+      if (e.message.isNotEmpty) formError.value = e.message;
     } else if (e.code == 'invalid_email' ||
         (e.code == 'invalid' && named == 'email')) {
       final said = e.message.isNotEmpty ? e.message : EmailRule.invalidMessage;
@@ -355,8 +392,13 @@ class AuthenticationController extends GetxController {
   /// enterprise list opens. The password is never kept; it is cleared after
   /// a refusal (the email stays) and after a success.
   Future<void> _passwordSignIn() async {
+    isPasswordLocked.value = false;
     try {
-      await auth.loginWithPassword(email.text.trim(), password.text);
+      await auth.loginWithPassword(
+        email.text.trim(),
+        password.text,
+        shouldRemember: shouldRemember.value,
+      );
     } on ApiException catch (e) {
       if (e.code == 'invalid_credentials' || e.code == 'rate_limited') {
         password.clear();
@@ -364,7 +406,10 @@ class AuthenticationController extends GetxController {
         touched.remove('password');
         revision.value++;
       }
-      if (e.code == 'rate_limited') _startRetry(e.retryAfterSeconds);
+      if (e.code == 'rate_limited') {
+        isPasswordLocked.value = true;
+        _startRetry(e.retryAfterSeconds);
+      }
       rethrow;
     }
     password.clear();

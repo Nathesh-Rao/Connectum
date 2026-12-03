@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'package:connectum/core/theme/theme.dart';
@@ -12,8 +14,9 @@ import 'inbox_file_chip.dart';
 enum InboxCardStatus {
   completed(Icons.check_rounded),
   rejected(Icons.close_rounded),
+  returned(Icons.undo_rounded),
   waiting(Icons.hourglass_top_rounded),
-  pending(Icons.priority_high_rounded),
+  pending(Icons.hourglass_top_rounded),
   assigned(Icons.person_rounded),
   closed(Icons.remove_rounded);
 
@@ -24,8 +27,9 @@ enum InboxCardStatus {
   AppTone get tone => switch (this) {
     InboxCardStatus.completed => AppTones.green,
     InboxCardStatus.rejected => AppTones.red,
+    InboxCardStatus.returned => AppTones.yellow,
     InboxCardStatus.waiting => AppTones.violet,
-    InboxCardStatus.pending => AppTones.yellow,
+    InboxCardStatus.pending => AppTones.violet,
     InboxCardStatus.assigned => AppTones.blue,
     InboxCardStatus.closed => AppTones.slate,
   };
@@ -33,6 +37,7 @@ enum InboxCardStatus {
   static InboxCardStatus of(InboxState s) => switch (s) {
     InboxState.completed => InboxCardStatus.completed,
     InboxState.rejected => InboxCardStatus.rejected,
+    InboxState.returned => InboxCardStatus.returned,
     InboxState.waiting => InboxCardStatus.waiting,
     InboxState.pending => InboxCardStatus.pending,
     InboxState.assigned => InboxCardStatus.assigned,
@@ -65,10 +70,14 @@ class InboxCardFrame extends StatelessWidget {
     this.menu,
     this.rows = const [],
     this.footer,
+    this.hasFooterDivider = true,
     this.onTap,
     this.onOpenFiles,
     this.isFilesOpen,
     this.onToggleFiles,
+    this.expansion,
+    this.bubbleShape,
+    this.bubbleGutter = EdgeInsetsDirectional.zero,
   });
 
   /// Rows shown before "Show more".
@@ -102,6 +111,10 @@ class InboxCardFrame extends StatelessWidget {
   final Widget? menu;
   final List<InboxCardRow> rows;
   final Widget? footer;
+
+  /// A hairline above the footer when there is no [strip]; off for a footer
+  /// that is a tinted strip of its own.
+  final bool hasFooterDivider;
   final bool isExpanded;
   final VoidCallback onToggle;
   final VoidCallback? onTap;
@@ -114,6 +127,16 @@ class InboxCardFrame extends StatelessWidget {
   final bool Function(String name)? isFilesOpen;
   final void Function(String name)? onToggleFiles;
 
+  /// 0 to 1, the card's own open state as an animation: the rows past
+  /// [maxRows] grow in and fade in one after the other. Null draws them (or
+  /// not) by [isExpanded] with a plain size change.
+  final Animation<double>? expansion;
+
+  /// In a chat: the card is a bubble (this shape's path, tail and border) and
+  /// [bubbleGutter] keeps the tail's room free. Null: the Inbox card.
+  final ShapeBorder? bubbleShape;
+  final EdgeInsetsGeometry bubbleGutter;
+
   @override
   Widget build(BuildContext context) {
     final tone = status.tone;
@@ -121,139 +144,223 @@ class InboxCardFrame extends StatelessWidget {
     final shown = hasMore && !isExpanded ? rows.take(maxRows).toList() : rows;
     return Semantics(
       container: true,
+      expanded: onTap == null ? null : isExpanded,
       child: Material(
         color: AppColors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.cardAll,
-          side: const BorderSide(color: AppColors.cardLine),
-        ),
+        shape:
+            bubbleShape ??
+            RoundedRectangleBorder(
+              borderRadius: AppRadius.cardAll,
+              side: const BorderSide(color: AppColors.cardLine),
+            ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: Stack(
-            children: [
-              Positioned.fill(child: InboxCardWash(tone: tone)),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: EdgeInsetsDirectional.fromSTEB(
-                      AppSpacing.sm,
-                      AppSpacing.sm,
-                      menu == null ? AppSpacing.sm : AppSpacing.xs,
-                      0,
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        leading,
-                        const SizedBox(width: AppSpacing.xs),
-                        Expanded(
-                          child: _Header(
-                            title: title,
-                            name: name,
-                            idText: idText,
-                            ts: ts,
+          child: Padding(
+            padding: bubbleGutter,
+            child: Stack(
+              children: [
+                Positioned.fill(child: InboxCardWash(tone: tone)),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: EdgeInsetsDirectional.fromSTEB(
+                        AppSpacing.sm,
+                        AppSpacing.sm,
+                        menu == null ? AppSpacing.sm : AppSpacing.xs,
+                        0,
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          leading,
+                          const SizedBox(width: AppSpacing.xs),
+                          Expanded(
+                            child: _Header(
+                              title: title,
+                              name: name,
+                              idText: idText,
+                              ts: ts,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (priorityTone != null)
-                              Semantics(
-                                label: priorityLabel,
-                                child: Tooltip(
-                                  message: priorityLabel,
-                                  child: Container(
-                                    width: AppSpacing.inboxPriorityDot,
-                                    height: AppSpacing.inboxPriorityDot,
-                                    margin: const EdgeInsetsDirectional.only(
-                                      end: AppSpacing.xs,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: priorityTone!.solid,
+                          const SizedBox(width: AppSpacing.xs),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (priorityTone != null)
+                                Semantics(
+                                  label: priorityLabel,
+                                  child: Tooltip(
+                                    message: priorityLabel,
+                                    child: Container(
+                                      width: AppSpacing.inboxPriorityDot,
+                                      height: AppSpacing.inboxPriorityDot,
+                                      margin: const EdgeInsetsDirectional.only(
+                                        end: AppSpacing.xs,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: priorityTone!.solid,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            _StatusCircle(status: status, label: statusLabel),
-                            ?menu,
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (rows.isNotEmpty) ...[
-                    const SizedBox(height: AppSpacing.xs),
-                    const Divider(height: 1, color: AppColors.cardLine),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.sm,
-                        vertical: AppSpacing.xs,
-                      ),
-                      child: AppAnimatedSize(
-                        duration: AppDurations.sheetResize,
-                        curve: AppCurves.out,
-                        alignment: Alignment.topCenter,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (final r in shown)
-                              _RowLine(
-                                row: r,
-                                onOpenFiles: onOpenFiles,
-                                isFilesOpen: isFilesOpen,
-                                onToggleFiles: onToggleFiles,
-                              ),
-                          ],
-                        ),
+                              _StatusCircle(status: status, label: statusLabel),
+                              ?menu,
+                            ],
+                          ),
+                        ],
                       ),
                     ),
-                    if (hasMore)
+                    if (rows.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      const Divider(height: 1, color: AppColors.cardLine),
                       Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.sm,
+                          vertical: AppSpacing.xs,
                         ),
-                        child: Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Semantics(
-                            button: true,
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: onToggle,
-                              child: Padding(
-                                padding: const EdgeInsets.only(
-                                  bottom: AppSpacing.xs,
-                                ),
-                                child: Text(
-                                  isExpanded
-                                      ? 'Show less'
-                                      : 'Show more (${rows.length - maxRows})',
-                                  style: AppText.readableStrong.copyWith(
-                                    color: AppColors.primaryStrong,
+                        child: expansion == null
+                            ? AppAnimatedSize(
+                                duration: AppDurations.sheetResize,
+                                curve: AppCurves.out,
+                                alignment: Alignment.topCenter,
+                                child: _rowColumn(shown),
+                              )
+                            : _rowColumn(
+                                rows.take(maxRows).toList(),
+                                hidden: hasMore
+                                    ? rows.skip(maxRows).toList()
+                                    : [],
+                              ),
+                      ),
+                      if (hasMore)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sm,
+                          ),
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Semantics(
+                              button: true,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: onToggle,
+                                child: Padding(
+                                  padding: const EdgeInsets.only(
+                                    bottom: AppSpacing.xs,
+                                  ),
+                                  child: Text(
+                                    isExpanded
+                                        ? 'Show less'
+                                        : 'Show more (${rows.length - maxRows})',
+                                    style: AppText.readableStrong.copyWith(
+                                      color: AppColors.primaryStrong,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                  ] else
-                    const SizedBox(height: AppSpacing.xs),
-                  if (strip.isNotEmpty)
-                    InboxStatusStrip(status: status, text: strip),
-                  if (footer != null) ...[
-                    if (strip.isEmpty)
-                      const Divider(height: 1, color: AppColors.cardLine),
-                    footer!,
+                    ] else
+                      const SizedBox(height: AppSpacing.xs),
+                    if (strip.isNotEmpty)
+                      InboxStatusStrip(status: status, text: strip),
+                    if (footer != null) ...[
+                      if (strip.isEmpty && hasFooterDivider)
+                        const Divider(height: 1, color: AppColors.cardLine),
+                      footer!,
+                    ],
                   ],
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+extension on InboxCardFrame {
+  Widget _rowColumn(
+    List<InboxCardRow> shown, {
+    List<InboxCardRow> hidden = const [],
+  }) {
+    Widget line(InboxCardRow r) => _RowLine(
+      row: r,
+      onOpenFiles: onOpenFiles,
+      isFilesOpen: isFilesOpen,
+      onToggleFiles: onToggleFiles,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final r in shown) line(r),
+        if (hidden.isNotEmpty)
+          _HiddenRows(
+            expansion: expansion!,
+            children: [for (final r in hidden) line(r)],
+          ),
+      ],
+    );
+  }
+}
+
+/// The rows past "Show more": the block grows with the card's open state and
+/// each row fades and rises a little after the one before it (20 ms apart,
+/// the first six). Not built at all while the card is closed.
+class _HiddenRows extends StatelessWidget {
+  const _HiddenRows({required this.expansion, required this.children});
+
+  final Animation<double> expansion;
+  final List<Widget> children;
+
+  static final _step =
+      AppDurations.approvalStagger.inMilliseconds /
+      AppDurations.approvalExpand.inMilliseconds;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, child) in children.indexed)
+          _stagger(math.min(i, AppSpacing.approvalStaggerMax) * _step, child),
+      ],
+    );
+    return AnimatedBuilder(
+      animation: expansion,
+      child: rows,
+      builder: (context, child) => expansion.value == 0
+          ? const SizedBox(width: double.infinity)
+          : SizeTransition(
+              sizeFactor: expansion,
+              axisAlignment: -1,
+              child: child,
+            ),
+    );
+  }
+
+  Widget _stagger(double delay, Widget child) {
+    final t = expansion.drive(
+      CurveTween(
+        curve: Interval(
+          0.05 + delay,
+          math.min(1.0, 0.05 + delay + 0.7),
+          curve: Curves.easeOutCubic,
+        ),
+      ),
+    );
+    return FadeTransition(
+      opacity: t,
+      child: SlideTransition(
+        position: t.drive(
+          Tween(begin: const Offset(0, -0.18), end: Offset.zero),
+        ),
+        child: child,
       ),
     );
   }
@@ -611,7 +718,12 @@ class _RowLine extends StatelessWidget {
                         : (files) => onOpenFiles!(files, 0),
                   )
                 else
-                  Text(row.value, style: AppText.inboxValue),
+                  Text(
+                    row.value,
+                    style: AppText.inboxValue,
+                    maxLines: 8,
+                    overflow: TextOverflow.ellipsis,
+                  ),
               ],
             ),
           ),

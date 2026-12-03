@@ -9,8 +9,7 @@ import 'models/chat_filter.dart';
 import 'widgets/chat_filter_bar.dart';
 import 'widgets/chats_header.dart';
 import 'widgets/workspace_row.dart';
-import 'widgets/conversation_actions_sheet.dart';
-import 'widgets/conversation_tile.dart';
+import 'widgets/conversation_swipe_tile.dart';
 import 'widgets/enterprise_switcher_sheet.dart';
 import 'widgets/new_chat_fab.dart';
 import 'widgets/new_chat_sheet.dart';
@@ -84,7 +83,7 @@ class ChatsView extends GetView<ChatsController> {
             child: Stack(
               children: [
                 NotificationListener<ScrollNotification>(
-                  onNotification: c.newChatButton.onScroll,
+                  onNotification: c.onListScroll,
                   child: _Body(controller: c),
                 ),
                 Positioned(
@@ -267,9 +266,9 @@ class _List extends StatelessWidget {
           final ids = c.visibleIds.toList();
           return SliverPadding(
             padding: EdgeInsets.fromLTRB(
-              AppSpacing.page,
+              0,
               AppSpacing.sm,
-              AppSpacing.page,
+              0,
               AppSpacing.fab +
                   AppSpacing.fabMargin * 2 +
                   MediaQuery.paddingOf(context).bottom,
@@ -280,14 +279,13 @@ class _List extends StatelessWidget {
                 final id = ids[index];
                 final row = c.rowOf(id);
                 return Obx(
-                  key: index == 0 ? c.tour?.firstRowKey : null,
-                  () => ConversationTile(
+                  () => ConversationSwipeTile(
                     key: ValueKey(id),
+                    swipeId: id,
+                    anchorKey: index == 0 ? c.tour?.firstRowKey : null,
                     conversation: row.value,
                     controller: c,
                     onTap: () => c.open(id),
-                    onLongPress: () =>
-                        ConversationActionsSheet.show(context, c, row.value),
                   ),
                 );
               },

@@ -57,6 +57,10 @@ class AiNoticeDialog extends StatelessWidget {
     return Dialog(
       backgroundColor: AppColors.white,
       surfaceTintColor: Colors.transparent,
+      constraints: const BoxConstraints(
+        minWidth: 280,
+        maxWidth: AppSpacing.dialogMaxWidth,
+      ),
       insetPadding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.xl,
         vertical: AppSpacing.xl,

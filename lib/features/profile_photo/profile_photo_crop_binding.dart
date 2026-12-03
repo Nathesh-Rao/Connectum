@@ -9,10 +9,7 @@ class ProfilePhotoCropBinding extends Bindings {
   void dependencies() {
     final args = (Get.arguments as Map?) ?? const {};
     Get.lazyPut(
-      () => ProfilePhotoCropController(
-        bytes: args['bytes'] as Uint8List,
-        isDebug: args['debug'] == true,
-      ),
+      () => ProfilePhotoCropController(bytes: args['bytes'] as Uint8List),
     );
   }
 }

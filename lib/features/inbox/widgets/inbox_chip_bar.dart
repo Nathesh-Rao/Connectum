@@ -24,12 +24,18 @@ class InboxChipBar extends StatelessWidget {
     super.key,
     required this.chips,
     this.keyPrefix = 'inbox',
+    this.padding = const EdgeInsetsDirectional.symmetric(
+      horizontal: AppSpacing.page,
+    ),
   });
 
   final List<InboxChipData> chips;
 
   /// The chips' keys are `<prefix>-selected-<id>`.
   final String keyPrefix;
+
+  /// Around the sideways list.
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
@@ -47,9 +53,7 @@ class InboxChipBar extends StatelessWidget {
                 child: ListView(
                   scrollDirection: Axis.horizontal,
                   physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsetsDirectional.symmetric(
-                    horizontal: AppSpacing.page,
-                  ),
+                  padding: padding,
                   children: [
                     for (final s in chips) ...[
                       _RemovableChip(

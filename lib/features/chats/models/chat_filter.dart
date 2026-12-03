@@ -1,10 +1,13 @@
+import 'package:connectum/core/utils/utils.dart';
 import 'package:connectum/data/models/models.dart';
 
 /// The chips of the Chats list, in the order of the web.
 enum ChatFilterKind { all, direct, threads }
 
 /// Which conversations a chip lists, with the web's rules
-/// (WorkspaceChatsSlider.jsx): Direct & Teams is everything but hosts, Threads
+/// (`utils/chatCategory.js`): Chats (the key stays `direct`) is the chats with a
+/// person and the groups people made: no thread, no host, no global room.
+/// Threads
 /// is the shared threads (`care-<user>`, `rec-<structure>-<n>`), and a record
 /// conversation its form keeps out of the main list shows under Threads only.
 class ChatFilter {
@@ -30,7 +33,10 @@ class ChatFilter {
       case ChatFilterKind.threads:
         return isThread(c);
       case ChatFilterKind.direct:
-        return !c.isListHidden && c.kind != 'host' && c.kind != 'global';
+        return !c.isListHidden &&
+            !isThread(c) &&
+            c.kind != 'host' &&
+            c.kind != 'global';
       case ChatFilterKind.all:
         return !c.isListHidden;
     }
@@ -42,7 +48,7 @@ class ChatFilter {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return true;
     return c.title.toLowerCase().contains(q) ||
-        c.lastText.toLowerCase().contains(q);
+        AttachmentMessage.searchText(c.lastText).toLowerCase().contains(q);
   }
 
   /// The listed conversations of one chip, searched and in list order: pinned

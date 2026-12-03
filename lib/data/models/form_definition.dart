@@ -70,6 +70,15 @@ class FormFieldDef {
   /// choices.
   String get source => raw['source'] is String ? raw['source'] as String : '';
 
+  /// The width the form sets, `length` (the server accepts a whole number, a
+  /// whole float or a numeric text). For a text field it is characters; for a
+  /// number it is digits. Null when the form sets none.
+  int? get length {
+    final v = raw['length'];
+    final n = v is num ? v : (v is String ? num.tryParse(v.trim()) : null);
+    return n != null && n >= 1 && n == n.truncate() ? n.toInt() : null;
+  }
+
   num? get min => raw['min'] is num ? raw['min'] as num : null;
   num? get max => raw['max'] is num ? raw['max'] as num : null;
   String get minText => idText(raw['min']);
@@ -223,13 +232,16 @@ class FormDefinition {
   }
 
   /// A captions-only definition from a `structures` entry, in the shape that
-  /// is stored. `creatorCanDelete` and `owner` are kept only when the form
-  /// turned the author's Delete off (the server leaves the default unsaid).
+  /// is stored. `creatorCanDelete`, `creatorCanEdit` and `owner` are kept only
+  /// when the form turned the author's Delete or Edit off (the server leaves
+  /// the default unsaid).
   static String captionsJson(Map structure) => jsonEncode({
     'caption': structure['caption'],
     'fields': structure['fields'],
-    if (structure['creatorCanDelete'] == false) ...{
-      'creatorCanDelete': false,
+    if (structure['creatorCanDelete'] == false ||
+        structure['creatorCanEdit'] == false) ...{
+      if (structure['creatorCanDelete'] == false) 'creatorCanDelete': false,
+      if (structure['creatorCanEdit'] == false) 'creatorCanEdit': false,
       'owner': structure['owner'],
     },
     captionsOnlyMarker: true,
@@ -239,11 +251,21 @@ class FormDefinition {
   /// field, or any other value, keeps the author's Delete.
   bool get creatorCanDelete => raw['creatorCanDelete'] != false;
 
+  /// False only when the form says so (`creatorCanEdit: false`): the person
+  /// who made a record can no longer edit it, the form's owner included.
+  bool get creatorCanEdit => raw['creatorCanEdit'] != false;
+
+  /// A form an administrator made in the admin builder has no owner.
+  bool isOwner(String me) =>
+      me.isNotEmpty && idText(raw['owner']).toLowerCase() == me.toLowerCase();
+
   /// May the person [me] be offered Delete on a record of theirs? The form's
   /// owner always may; the author only while the form allows it.
-  bool mayDeleteOwn(String me) =>
-      creatorCanDelete ||
-      (me.isNotEmpty && idText(raw['owner']).toLowerCase() == me.toLowerCase());
+  bool mayDeleteOwn(String me) => creatorCanDelete || isOwner(me);
+
+  /// May the person [me] be offered Edit on a record they made? Only while
+  /// the form allows it, the owner held like any author.
+  bool get mayEditOwn => creatorCanEdit;
 
   /// The sections in the order they are shown, with the fields that belong to
   /// none first (an empty section name).

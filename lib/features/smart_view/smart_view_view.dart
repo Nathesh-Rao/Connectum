@@ -31,7 +31,10 @@ import 'widgets/sv_record_sheet.dart';
 /// newest first, with the list of structures in a drawer. No filters, groups
 /// or charts yet.
 class SmartViewView extends GetView<SmartViewController> {
-  const SmartViewView({super.key});
+  const SmartViewView({super.key, this.isDialOpen = false});
+
+  /// Draws the speed dial fanned out. Only the screenshot studio sets this.
+  final bool isDialOpen;
 
   static const noAccessTitle = 'Not available';
   static const noAccessMessage =
@@ -80,6 +83,7 @@ class SmartViewView extends GetView<SmartViewController> {
                     }
                     return AppSpeedDial(
                       buttonKey: c.tour?.fabKey,
+                      isInitiallyOpen: isDialOpen,
                       semanticLabel: 'Actions',
                       closeKey: Object.hash(
                         c.isActive.value,

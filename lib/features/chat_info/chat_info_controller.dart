@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:connectum/core/log/log.dart';
 import 'package:connectum/data/models/models.dart';
@@ -28,6 +29,9 @@ class ChatInfoController extends GetxController {
     required this.store,
     required this.connectivity,
     this.avatars,
+    this.inbox,
+    this.profiles,
+    this.presence,
   });
 
   final String conversationId;
@@ -42,6 +46,12 @@ class ChatInfoController extends GetxController {
 
   /// People's pictures for the member list; null in tests.
   final PeopleAvatars? avatars;
+
+  /// What is known of a person (role) and what they said about themselves
+  /// (status), and who is online; null in tests.
+  final InboxRepository? inbox;
+  final PeopleProfiles? profiles;
+  final PresenceRepository? presence;
 
   /// A person's picture address, or null. Reads an Rx value.
   String? pictureOf(String username) => avatars?.urlOf(username);
@@ -70,8 +80,13 @@ class ChatInfoController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    if (ticketId != null)
+    if (ticketId != null) {
       fireAndLog('chat_info_controller', () => _readTicket());
+    }
+    final peer = conversation?.peer;
+    if (peer != null && inbox != null) {
+      fireAndLog('chat_info_controller', () => inbox!.loadCards([peer]));
+    }
   }
 
   Future<void> _readTicket() async {
@@ -114,7 +129,7 @@ class ChatInfoController extends GetxController {
       subtitle: ChatInfoData.subtitleOf(c, kind, ticket: ticket, ticketId: id),
       isEncrypted: isEncryptedHint || c.isEncrypted,
       rows: switch (kind) {
-        ChatInfoKind.personal => [TicketDetailRow.of('Username', c.peer ?? '')],
+        ChatInfoKind.personal => _personRows(c.peer ?? ''),
         ChatInfoKind.ticket => const [],
         _ => [
           TicketDetailRow.of('Type', ChatInfoData.typeLabelOf(c, kind)),
@@ -138,6 +153,16 @@ class ChatInfoController extends GetxController {
           : const [],
       isTicketLoading: id != null && ticket == null && isTicketLoading.value,
       hasTicketGap: id != null && ticket == null && hasTicketGap.value,
+      photo: kind == ChatInfoKind.personal
+          ? (c.avatar ?? pictureOf(c.peer ?? ''))
+          : null,
+      commonGroups: kind == ChatInfoKind.personal
+          ? ChatInfoData.commonGroupsOf(
+              conversations.conversations,
+              me: me,
+              peer: c.peer ?? '',
+            )
+          : const [],
       canRename: c.canRename && id != null,
       canAddPeople:
           c.kind == 'group' &&
@@ -145,6 +170,54 @@ class ChatInfoController extends GetxController {
           store.userId != null,
     );
   }
+
+  /// Only what the app really holds about the person: the username, the role
+  /// (`people.cards`), the status they wrote and, while they are online, that.
+  /// Nothing else exists in the data (no email, phone, organisation or last
+  /// seen), and an empty value adds no row. Reads Rx values.
+  List<TicketDetailRow> _personRows(String peer) {
+    if (peer.isEmpty) return const [];
+    inbox?.cardRevision.value;
+    final card = inbox?.cardOf(peer);
+    final role = card == null
+        ? ''
+        : card.designation.isNotEmpty
+        ? card.designation
+        : card.role;
+    final status = profiles?.statusOf(peer)?.trim() ?? '';
+    final isOnline = presence?.dotFor(peer) == PresenceDot.online;
+    return [
+      TicketDetailRow(
+        icon: Icons.alternate_email,
+        label: 'Username',
+        value: peer,
+        isCopyable: true,
+      ),
+      if (role.isNotEmpty)
+        TicketDetailRow(
+          icon: Icons.badge_outlined,
+          label: 'Role',
+          value: role,
+          isCopyable: true,
+        ),
+      if (status.isNotEmpty)
+        TicketDetailRow(
+          icon: Icons.chat_bubble_outline,
+          label: 'About',
+          value: status,
+          isCopyable: true,
+        ),
+      if (isOnline)
+        const TicketDetailRow(
+          icon: Icons.circle_outlined,
+          label: 'Status',
+          value: 'Online',
+        ),
+    ];
+  }
+
+  /// A group in common opens that chat.
+  void openGroup(Conversation group) => ConversationRoute.open(group.convId);
 
   RecordRenameController? get renamer {
     final c = conversation;

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'app_long_text.dart';
 
 import 'package:connectum/core/theme/theme.dart';
 
@@ -33,7 +34,7 @@ class AppDetailRow extends StatelessWidget {
         children: [
           Text(caption, style: AppText.readable),
           const SizedBox(height: AppSpacing.xxs),
-          Text(value, style: AppText.body.copyWith(color: valueColor)),
+          AppLongText(value, style: AppText.body.copyWith(color: valueColor)),
         ],
       ),
     );

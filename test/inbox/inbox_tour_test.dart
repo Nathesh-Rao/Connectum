@@ -200,9 +200,9 @@ void main() {
       expect(find.byType(ApprovalCard), findsNWidgets(2));
       expect(find.text('Connection request'), findsOneWidget);
       expect(find.text('Expense claim'), findsOneWidget);
-      expect(find.text('Approve'), findsNWidgets(2));
-      expect(find.text('Decline'), findsNWidgets(2));
-      expect(find.text('Return'), findsOneWidget);
+      expect(find.byTooltip('Approve'), findsNWidgets(2));
+      expect(find.byTooltip('Decline'), findsNWidgets(2));
+      expect(find.byTooltip('Return'), findsOneWidget);
       expect(c.badgeOf(InboxTab.approvals), 0, reason: 'no badge from samples');
 
       await tester.tap(find.text(TourTexts.done));

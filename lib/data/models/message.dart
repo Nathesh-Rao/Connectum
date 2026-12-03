@@ -32,6 +32,10 @@ class Message {
   final String sender;
   final bool isMine;
   final String kind;
+
+  /// The kinds the server sends (`chat`, `form`); any other is drawn as a
+  /// neutral card and never hidden.
+  bool get isKnownKind => kind.isEmpty || kind == 'chat' || kind == 'form';
   final String text;
   final int ts;
   final String? replyTo;

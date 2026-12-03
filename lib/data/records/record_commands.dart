@@ -68,6 +68,10 @@ class RecordEvents {
 
   static const changed = 'submissions_changed';
   static const assigned = 'ticket_assigned';
+
+  /// Sent for a decline and for a return (`data.status`).
+  static const rejected = 'submission_rejected';
+  static const resync = 'resync';
   static const feedItem = 'feed_item';
   static const formMessage = 'form_message';
   static const formMessageUpdated = 'form_message_updated';

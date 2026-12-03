@@ -2,11 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import 'package:connectum/core/theme/theme.dart';
-import 'package:connectum/core/widgets/widgets.dart';
+import 'package:connectum/core/utils/utils.dart';
 import 'package:connectum/features/conversation/conversation.dart';
 import 'package:connectum/features/forms/forms.dart';
 import '../workspace_controller.dart';
-import 'workspace_context_bar.dart';
 
 /// The workspace composer: `#` opens the commands list, `@name text` messages
 /// that person, and any other text is a note of mine (kept on the server, sent
@@ -20,7 +19,7 @@ class WorkspaceComposer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = controller;
-    return Column(
+    final column = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -33,75 +32,40 @@ class WorkspaceComposer extends StatelessWidget {
           panelKey: c.commandsTour?.panelKey,
           rowKeyOf: c.commandsTour?.rowKeyOf,
         ),
-        Obx(
-          () => WorkspaceContextBar(
-            message: c.editing.value,
-            label: 'Editing note',
-            cancelLabel: 'Cancel edit',
-            onCancel: c.cancelEdit,
-          ),
-        ),
-        Obx(
-          () => WorkspaceContextBar(
-            message: c.replying.value,
-            label: 'Replying to note',
-            cancelLabel: 'Cancel reply',
-            onCancel: c.cancelReply,
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.sm,
-            AppSpacing.xs,
-            AppSpacing.sm,
-            AppSpacing.xs,
-          ),
-          child: Container(
-            padding: const EdgeInsets.all(AppSpacing.composerPad),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              border: Border.all(color: AppColors.line),
-              borderRadius: const BorderRadius.all(
-                Radius.circular(AppRadius.bubble),
+        Obx(() {
+          final edited = c.editing.value;
+          final quoted = c.replying.value;
+          final surface = ComposerSurface(
+            contextCard: edited != null
+                ? ComposerEditCard(
+                    label: 'Edit note',
+                    words: AttachmentMessage.shortOf(edited.text),
+                    onClose: c.cancelEdit,
+                  )
+                : quoted != null
+                ? ComposerReplyCard(
+                    message: quoted,
+                    quote: AttachmentMessage.shortOf(quoted.text),
+                    onClose: c.cancelReply,
+                  )
+                : null,
+            input: Obx(
+              () => ComposerInputRow(
+                textController: c.text,
+                focusNode: c.focus,
+                emoji: c.emoji,
+                hint: WorkspaceController.placeholder,
+                onForms: () => FormsPickerSheet.show(context, c.picker),
+                onChanged: c.onChanged,
+                isSendActive: c.length.value > 0 && !c.runner.isRunning.value,
+                onSend: c.send,
+                sendKey: c.commandsTour?.sendKey,
               ),
             ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                FormsButton(
-                  onTap: () => FormsPickerSheet.show(context, c.picker),
-                ),
-                Expanded(
-                  child: AppTextField(
-                    controller: c.text,
-                    focusNode: c.focus,
-                    hint: WorkspaceController.placeholder,
-                    textStyle: AppText.chatInput,
-                    minLines: 1,
-                    maxLines: 5,
-                    minHeight: AppSpacing.composerButton,
-                    horizontalPadding: AppSpacing.xxs,
-                    fillColor: Colors.transparent,
-                    hasFocusRing: false,
-                    borderColor: Colors.transparent,
-                    borderRadius: BorderRadius.zero,
-                    keyboardType: TextInputType.multiline,
-                    textCapitalization: TextCapitalization.sentences,
-                    textInputAction: TextInputAction.newline,
-                    onChanged: c.onChanged,
-                  ),
-                ),
-                Obx(
-                  () => ComposerSendButton(
-                    key: c.commandsTour?.sendKey,
-                    isActive: c.length.value > 0 && !c.runner.isRunning.value,
-                    onTap: c.send,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+          );
+          return surface;
+        }),
+        EmojiPanelSlot(emoji: c.emoji),
         Obx(() {
           final hint = c.nudge.value;
           if (hint == null) return const SizedBox.shrink();
@@ -117,5 +81,6 @@ class WorkspaceComposer extends StatelessWidget {
         }),
       ],
     );
+    return EmojiBackGuard(emoji: c.emoji, child: column);
   }
 }

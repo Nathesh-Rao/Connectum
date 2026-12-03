@@ -89,7 +89,7 @@ class _SubmissionTileState extends State<SubmissionTile> {
                 if (widget.row.preview.isNotEmpty)
                   const SizedBox(height: AppSpacing.sm),
                 for (var i = 0; i < widget.row.preview.length; i++)
-                  AppKeyValueRow(entry: widget.row.preview[i]),
+                  AppKeyValueRow(entry: widget.row.preview[i], isPreview: true),
                 const SizedBox(height: AppSpacing.xs),
                 Text('View details →', style: AppText.action),
               ],

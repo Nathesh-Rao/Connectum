@@ -28,6 +28,7 @@ class AppBottomSheet {
       shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheetTop),
       clipBehavior: Clip.antiAlias,
       constraints: BoxConstraints(
+        maxWidth: AppSpacing.contentMaxWidth,
         maxHeight: MediaQuery.sizeOf(context).height * 0.9,
       ),
       sheetAnimationStyle: AnimationStyle(
@@ -39,7 +40,7 @@ class AppBottomSheet {
       builder: (context) => _SheetLifetime(
         onDispose: onDispose,
         child: RepaintBoundary(
-          child: _SheetBody(
+          child: AppSheetBody(
             title: title,
             titleWidget: titleWidget,
             hasClose: hasClose,
@@ -70,6 +71,7 @@ class AppBottomSheet {
       shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheetTop),
       clipBehavior: Clip.antiAlias,
       constraints: BoxConstraints(
+        maxWidth: AppSpacing.contentMaxWidth,
         maxHeight: MediaQuery.sizeOf(context).height * maxHeightFraction,
       ),
       sheetAnimationStyle: AnimationStyle(
@@ -122,6 +124,7 @@ class AppBottomSheet {
       useSafeArea: true,
       enableDrag: true,
       isDismissible: true,
+      constraints: const BoxConstraints(maxWidth: AppSpacing.contentMaxWidth),
       backgroundColor: Colors.transparent,
       barrierColor: AppColors.sheetBackdrop,
       elevation: 0,
@@ -214,8 +217,11 @@ class _FixedSheetBody extends StatelessWidget {
   }
 }
 
-class _SheetBody extends StatelessWidget {
-  const _SheetBody({
+/// The sheet's content: handle, title row and [child]. The studio draws it in a
+/// frame; the sheet routes wrap it.
+class AppSheetBody extends StatelessWidget {
+  const AppSheetBody({
+    super.key,
     required this.title,
     required this.child,
     this.titleWidget,

@@ -3,10 +3,7 @@ import 'package:connectum/data/models/conversation.dart';
 import 'package:connectum/data/models/thread_names.dart';
 import 'package:connectum/data/repositories/conversation_repository.dart';
 import 'package:connectum/data/socket/socket_service.dart';
-import 'package:connectum/features/chats/chats_controller.dart';
 import 'package:connectum/features/chats/record_rename_controller.dart';
-import 'package:connectum/features/chats/widgets/conversation_actions_sheet.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
@@ -52,11 +49,6 @@ class _Db extends Fake implements AppDatabase {
     String sql, [
     List<Object?> args = const [],
   ]) async => [];
-}
-
-class _Chats extends Fake implements ChatsController {
-  @override
-  bool get isOffline => false;
 }
 
 void main() {
@@ -131,27 +123,6 @@ void main() {
         Conversation.fromRow(_row('group:rec-ticket-12')).canRename,
         isFalse,
       );
-    });
-  });
-
-  group('the row menu', () {
-    Future<void> open(WidgetTester t, Conversation c) => t.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: ConversationActionsSheet(conversation: c, controller: _Chats()),
-        ),
-      ),
-    );
-
-    testWidgets('shows Rename when canRename is true', (t) async {
-      await open(t, _conv('group:rec-ticket-12', canRename: true));
-      expect(find.text('Rename'), findsOneWidget);
-      expect(find.text('Pin'), findsOneWidget);
-    });
-    testWidgets('hides Rename when canRename is false', (t) async {
-      await open(t, _conv('group:rec-ticket-12'));
-      expect(find.text('Rename'), findsNothing);
-      expect(find.text('Pin'), findsOneWidget);
     });
   });
 

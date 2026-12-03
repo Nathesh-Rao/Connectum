@@ -72,6 +72,8 @@ class TicketForm {
     this.fields = const {},
     this.hasThread = false,
     this.table,
+    this.creatorCanEdit = true,
+    this.hiddenFields = const {},
   });
 
   final String key;
@@ -81,6 +83,13 @@ class TicketForm {
   final Map<String, String> fields;
   final bool hasThread;
   final TicketTable? table;
+
+  /// False when the form turned off the author's Edit.
+  final bool creatorCanEdit;
+
+  /// `hiddenFields`: names the form hides. A record still holds them;
+  /// drawing it skips them.
+  final Set<String> hiddenFields;
 
   String labelOf(String name) => fields[name] ?? name;
 
@@ -97,6 +106,14 @@ class TicketForm {
       },
       hasThread: raw['recordThread'] == true,
       table: TicketTable.tryParse(raw['status']),
+      creatorCanEdit: raw['creatorCanEdit'] != false,
+      hiddenFields: switch (raw['hiddenFields']) {
+        final List l => {
+          for (final n in l)
+            if (idText(n).isNotEmpty) idText(n),
+        },
+        _ => const {},
+      },
     );
   }
 
@@ -109,6 +126,45 @@ class TicketForm {
       }
     }
     return forms;
+  }
+}
+
+/// One file a record holds, as `submission.get` names it (`files`).
+class SavedFile {
+  const SavedFile({
+    required this.id,
+    required this.name,
+    this.mime = '',
+    this.size = 0,
+  });
+
+  final String id;
+  final String name;
+  final String mime;
+  final int size;
+
+  /// `files` of `submission.get`: `{ field: [{id, name, mime, size}] }` (and
+  /// `"section.row.field"` for a repeating section), by file id. Anything
+  /// else is none.
+  static Map<String, SavedFile> parseAll(Object? raw) {
+    final out = <String, SavedFile>{};
+    if (raw is! Map) return out;
+    for (final list in raw.values) {
+      if (list is! List) continue;
+      for (final f in list) {
+        if (f is! Map) continue;
+        final id = idText(f['id']);
+        final name = idText(f['name']);
+        if (id.isEmpty || name.isEmpty) continue;
+        out[id] = SavedFile(
+          id: id,
+          name: name,
+          mime: idText(f['mime']),
+          size: intOf(f['size']),
+        );
+      }
+    }
+    return out;
   }
 }
 
@@ -132,6 +188,9 @@ class Ticket {
     this.participants = const [],
     this.editedTs = 0,
     this.form,
+    this.canEdit,
+    this.isResendable = false,
+    this.files = const {},
   });
 
   final int id;
@@ -156,6 +215,18 @@ class Ticket {
   final int editedTs;
   final TicketForm? form;
 
+  /// `submission.get`'s own `canEdit` (false for the author of a record of a
+  /// form that stopped it); null when the reply did not say.
+  final bool? canEdit;
+
+  /// `rejection.allowResubmit` (or `returned`) of the record: an old decline
+  /// that allowed a resend, read as a return.
+  final bool isResendable;
+
+  /// The files of the record by id, named by `submission.get` (the person's
+  /// own uploads list only theirs).
+  final Map<String, SavedFile> files;
+
   TicketTable? get table => form?.table;
 
   /// The form has a status field.
@@ -166,6 +237,18 @@ class Ticket {
   /// Saved, but not a record yet: it waits for someone to approve it.
   bool get isAwaitingApproval => recordStatus.toLowerCase() == 'pending';
 
+  /// Sent back to be fixed and sent again: status `returned`, or an old
+  /// `rejected` that carries `rejection.allowResubmit` (read as returned, no
+  /// rewrite). The only unsettled status that may be edited and resent.
+  bool get isReturned {
+    final s = recordStatus.toLowerCase();
+    return s == 'returned' || (s == 'rejected' && isResendable);
+  }
+
+  /// Declined for good: `rejected` and not a return. Never edited or resent.
+  bool get isDeclined =>
+      recordStatus.toLowerCase() == 'rejected' && !isReturned;
+
   String get ref => '$caption #$id';
 
   /// The first filled value of the form, or `<caption> #<id>` when empty.
@@ -174,6 +257,7 @@ class Ticket {
     final order = form?.fields.keys ?? values.keys;
     for (final key in order) {
       if (t != null && t.headerFields.contains(key)) continue;
+      if (form?.hiddenFields.contains(key) ?? false) continue;
       final text = _plain(values[key]);
       if (text.isNotEmpty && text.length <= 80) return text;
     }
@@ -219,6 +303,9 @@ class Ticket {
       participants: participants,
       editedTs: editedTs,
       form: form,
+      canEdit: canEdit,
+      isResendable: isResendable,
+      files: files,
     );
   }
 
@@ -229,6 +316,7 @@ class Ticket {
     String? assignor,
     int? completion,
     TicketForm? form,
+    bool? isResendable,
   }) => Ticket(
     id: id,
     by: by,
@@ -245,6 +333,9 @@ class Ticket {
     participants: participants,
     editedTs: editedTs,
     form: form ?? this.form,
+    canEdit: canEdit,
+    isResendable: isResendable ?? this.isResendable,
+    files: files,
   );
 
   static Ticket? tryParse(Object? raw, Map<String, TicketForm> forms) {
@@ -271,6 +362,15 @@ class Ticket {
       participants: _strings(raw['participants']),
       editedTs: intOf(raw['editedTs']),
       form: forms[tstruct],
+      canEdit: switch (raw['canEdit']) {
+        final bool b => b,
+        _ => null,
+      },
+      isResendable: switch (raw['rejection']) {
+        final Map r => r['allowResubmit'] == true || r['returned'] == true,
+        _ => false,
+      },
+      files: SavedFile.parseAll(raw['files']),
     );
   }
 }

@@ -17,8 +17,9 @@ import 'inbox_card_frame.dart';
 AppTone inboxToneOf(InboxState s) => switch (s) {
   InboxState.completed => AppTones.green,
   InboxState.rejected => AppTones.red,
+  InboxState.returned => AppTones.yellow,
   InboxState.waiting => AppTones.violet,
-  InboxState.pending => AppTones.yellow,
+  InboxState.pending => AppTones.violet,
   InboxState.assigned => AppTones.blue,
 };
 

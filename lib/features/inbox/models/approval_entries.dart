@@ -83,8 +83,7 @@ class ApprovalEntries {
   }
 
   /// A return counts as a rejection and says so.
-  static bool isReturned(Approval a) =>
-      a.returned || a.status.trim().toLowerCase() == 'returned';
+  static bool isReturned(Approval a) => a.isReturned;
 
   /// It waits for this person's answer: pending and the server lets them.
   static bool waitsForMe(Approval a) => a.isPending && a.canRespond;

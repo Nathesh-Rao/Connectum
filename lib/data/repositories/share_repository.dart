@@ -4,7 +4,6 @@ import 'package:connectum/data/socket/socket.dart';
 import 'attachment_repository.dart';
 import 'attachment_sender.dart';
 import 'conversation_repository.dart';
-import 'message_repository.dart';
 
 /// A file on this phone that is offered to Connectum chats, with the name the
 /// receiver sees.
@@ -56,12 +55,10 @@ class ShareRepository {
 
   static const noFilesReason =
       'Files can be sent in direct messages and groups.';
-  static const maxCaption = 500;
+  static const maxNote = SelfConversation.maxLength;
   int _seq = 0;
 
   bool get isOnline => socket.isOnline;
-
-  MessageRepository get _messages => sender.messages;
 
   /// Reads the chat list again and returns it recent-first. Throws
   /// [StateError] when SQLite could not be read.
@@ -89,9 +86,11 @@ class ShareRepository {
     for (final f in files) attachments.describeFile(f.path, f.name),
   ]);
 
-  /// Sends every file (and the caption, as a text) to each chat in turn. One
-  /// chat failing never stops the others. A plain upload is made once and
-  /// reused for every plain chat; a sealed chat gets its own sealed blob.
+  /// Sends ONE message to each chat: the note (may be empty) and a tag per
+  /// file, built by [AttachmentSender.sendTray] (the tray's own words-plus-tags
+  /// path). One chat failing never stops the others. A plain upload is made
+  /// once and reused for every plain chat; a sealed chat gets its own sealed
+  /// blob. A note over [maxNote] characters is refused for every chat.
   Future<List<ShareResult>> send({
     required List<PickedAttachment> files,
     required List<Conversation> chats,
@@ -99,31 +98,36 @@ class ShareRepository {
   }) async {
     final plain = <String, UploadedFile>{};
     final results = <ShareResult>[];
-    final trimmed = caption.trim();
-    final text = trimmed.length > maxCaption
-        ? trimmed.substring(0, maxCaption)
-        : trimmed;
+    final words = caption.trim();
     for (final chat in chats) {
       try {
-        for (final file in files) {
-          final upload = PendingUpload(
-            id: 'share${_seq++}',
-            file: file,
-            uploaded: plain[file.path],
+        final uploads = [
+          for (final file in files)
+            PendingUpload(
+              id: 'share${_seq++}',
+              file: file,
+              uploaded: plain[file.path],
+            ),
+        ];
+        final failed = await sender.sendTray(
+          uploads,
+          chat.convId,
+          words: words,
+        );
+        if (failed > 0) {
+          final bad = uploads.firstWhere((u) => u.isFailed.value);
+          results.add(
+            ShareResult(
+              chat,
+              problem: bad.error.value ?? 'Could not be shared.',
+              isRetryable: bad.canRetry.value,
+            ),
           );
-          await sender.send(upload, chat.convId);
-          if (!upload.isEncrypted && upload.uploaded != null) {
-            plain[file.path] = upload.uploaded!;
-          }
+          continue;
         }
-        if (text.isNotEmpty) {
-          final result = await _messages.sendText(chat.convId, text);
-          if (result != SendResult.queued) {
-            throw AttachmentException(
-              _messages.lastBlock.isEmpty
-                  ? "The note couldn't be sent."
-                  : _messages.lastBlock,
-            );
+        for (final u in uploads) {
+          if (!u.isEncrypted && u.uploaded != null) {
+            plain[u.file.path] = u.uploaded!;
           }
         }
         results.add(ShareResult(chat));

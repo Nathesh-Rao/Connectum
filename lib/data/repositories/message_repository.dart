@@ -116,33 +116,19 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
   @visibleForTesting
   int Function() clock = () => DateTime.now().millisecondsSinceEpoch;
 
-  /// Server time minus the device clock, from the `now` of the last history
-  /// answer; zero until one arrived. Only the chat edit window uses it.
-  int _serverSkewMs = 0;
-
-  int get _serverNow => clock() + _serverSkewMs;
-
   final _notices = StreamController<String>.broadcast();
 
   /// Short plain-words lines about a note command that ended without the
   /// person asking (an edit that came too late, a delete that failed).
   Stream<String> get notices => _notices.stream;
 
-  static const cantEditYet = "Can't edit this note yet";
-  static const tooOldToEdit = 'Too old to edit';
   static const couldNotEditMessage = "Couldn't edit this message";
 
-  /// The server's `CHAT_EDIT_WINDOW_SEC` (900 s) for direct chats and groups,
-  /// counted from the message's server time to the moment the server
-  /// receives the edit.
-  static const chatEditWindow = Duration(minutes: 15);
+  /// Words for `edit_denied` `expired`: only an operator limit
+  /// (`CHAT_EDIT_WINDOW_SEC`) sends it; there is no limit by default.
+  static const editLimitReached = 'This message can no longer be edited';
   static const couldNotEdit = "Couldn't edit this note";
   static const couldNotDelete = "Couldn't delete the note";
-
-  void _learnServerTime(Object? serverNow) {
-    final now = serverNow is int ? serverNow : int.tryParse('$serverNow');
-    if (now != null && now > 0) _serverSkewMs = now - clock();
-  }
 
   void _notify(String text) {
     if (!_notices.isClosed) _notices.add(text);
@@ -222,6 +208,7 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
 
   @override
   void onClose() {
+    _otherDeviceTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.onClose();
   }
@@ -475,9 +462,12 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
     }
   }
 
-  /// Toggles my reaction on a message. Online only and never queued: the
-  /// server toggles, so a repeat would undo it. The answer is the pushed
-  /// reaction set (stored by [_onReaction]); nothing is predicted here.
+  /// Sets my reaction on a message: one per person, a different emoji
+  /// replaces mine and the same emoji removes it (the server's rule). Online
+  /// only and never queued. The row changes at once as the server will
+  /// change it, the old list is kept, and the pushed reaction list
+  /// ([_onReaction]) settles it. A refusal (`error` for `react`) or no answer
+  /// within [_reactionWait] puts the old list back and says so.
   Future<ReactResult> react(Message m, String emoji) async {
     final target = ConversationRepository.targetOf(m.convId);
     final command = switch (ConversationRepository.kindOf(m.convId)) {
@@ -489,8 +479,64 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
     if (command == null || numericId(m.msgId) == null) {
       return ReactResult.notSupported;
     }
-    if (!await _socket.sendCommand(command)) return ReactResult.needsConnection;
+    final me = _me?.toLowerCase();
+    if (me == null || _org == null) return ReactResult.notSupported;
+    final id = m.msgId;
+    final pending = _pendingReactions[id];
+    final before =
+        pending?.before ?? await _storedReactions(id) ?? m.reactionsJson;
+    final current = pending?.shown ?? before;
+    final shown = Reaction.applyMine(current, me, emoji);
+    await _setReactions(m.convId, id, shown);
+    if (!await _socket.sendCommand(command)) {
+      await _setReactions(m.convId, id, before);
+      _pendingReactions.remove(id)?.timer.cancel();
+      return ReactResult.needsConnection;
+    }
+    pending?.timer.cancel();
+    _pendingReactions[id] = _PendingReaction(
+      convId: m.convId,
+      before: before,
+      shown: shown,
+      expected: Reaction.mineOf(shown, me),
+      timer: reactionTimer(_reactionWait, () => _rollBackReaction(id)),
+    );
     return ReactResult.sent;
+  }
+
+  static const _reactionWait = Duration(seconds: 10);
+
+  @visibleForTesting
+  Timer Function(Duration, void Function()) reactionTimer = Timer.new;
+
+  static const couldNotReact = "Couldn't change your reaction";
+  final _pendingReactions = <String, _PendingReaction>{};
+
+  Future<String?> _storedReactions(String id) async {
+    final rows = await _db.query(
+      'SELECT reactions_json FROM messages WHERE org_id = ? AND user_id = ? AND msg_id = ?',
+      [_org, _me, id],
+    );
+    return rows.isEmpty ? null : rows.first['reactions_json'] as String?;
+  }
+
+  Future<void> _setReactions(String convId, String id, String? json) async {
+    await _db.update(
+      'UPDATE messages SET reactions_json = ? WHERE org_id = ? AND user_id = ? AND msg_id = ?',
+      [json, _org, _me, id],
+    );
+    await _reload(convId);
+  }
+
+  /// The server refused or never answered: the list goes back to what it
+  /// held before my tap, and the person is told.
+  Future<void> _rollBackReaction(String id, {String? why}) async {
+    final p = _pendingReactions.remove(id);
+    if (p == null) return;
+    p.timer.cancel();
+    AppLog.w('reaction', 'rolled back');
+    await _setReactions(p.convId, id, p.before);
+    _notify(why != null && why.isNotEmpty ? why : couldNotReact);
   }
 
   void setOpenConversation(String? convId) {
@@ -574,7 +620,9 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
     final isSelf = SelfConversation.isSelf(convId);
     final body = text.trim();
     if (body.isEmpty) return SendResult.invalid;
-    if (body.length > SelfConversation.maxLength) return SendResult.tooLong;
+    if (!AttachmentMessage.fitsLine(body, SelfConversation.maxLength)) {
+      return SendResult.tooLong;
+    }
     if (isSelf && isCommandLike(body)) {
       // `#` lines run as commands and are never stored as notes.
       lastBlock = _noCommands;
@@ -701,22 +749,75 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
     } on FormatException {
       return SendResult.invalid;
     }
-    return _sendTagged(convId, text, tag, replyTo: replyTo);
+    return _sendTagged(convId, text, [tag], replyTo: replyTo);
   }
 
-  /// A forward of an attachment: [text] is the forward line and the tag as it
-  /// was received, kept byte for byte (the key and iv are in it). The same
-  /// policy match as [sendAttachment] applies to the target conversation.
+  /// An encrypted message's envelope may be 120000 characters at most; a
+  /// longer one is refused before it is sent, never cut.
+  static bool isEnvelopeTooLarge(String envelope) =>
+      envelope.length > SelfConversation.maxEnvelope;
+
+  static const tooManyFiles = 'Too many attachments (max 10)';
+  static const messageTooLong =
+      'Message too long. The words, and each file, can be at most 2000 characters';
+
+  /// The words for a server refusal of the send, when the app knows it: more
+  /// than 10 files, or words or a file tag over 2000 characters. Null when
+  /// [raw] is anything else.
+  static String? sendRefusalText(String raw) {
+    final lower = raw.toLowerCase();
+    if (lower.contains('too many attachments')) return tooManyFiles;
+    if (lower.contains('message too long')) return messageTooLong;
+    return null;
+  }
+
+  /// ONE message with [words] (may be empty) and a tag per file, in order,
+  /// through the same outbox path as any message. Refused here, never built
+  /// wrong: more than 10 files, words over 2000 characters, a tag that cannot
+  /// fit in 2000.
+  Future<SendResult> sendAttachments(
+    String convId,
+    String words,
+    List<AttachmentTag> files, {
+    String? replyTo,
+  }) async {
+    if (files.isEmpty) return SendResult.invalid;
+    if (files.length > AttachmentMessage.maxFiles) {
+      lastBlock = tooManyFiles;
+      return SendResult.blocked;
+    }
+    if (words.trim().characters.length > SelfConversation.maxLength) {
+      lastBlock = messageTooLong;
+      return SendResult.blocked;
+    }
+    final List<String> tags;
+    try {
+      tags = [for (final f in files) f.build()];
+    } on FormatException {
+      return SendResult.invalid;
+    }
+    return _sendTagged(
+      convId,
+      AttachmentMessage.compose(words, tags),
+      files,
+      replyTo: replyTo,
+    );
+  }
+
+  /// A forward of an attachment message: [text] is the forward line with the
+  /// words and every tag as received, kept byte for byte (the keys and ivs are
+  /// in them). The same policy match as [sendAttachment] applies to the target
+  /// conversation, for every file.
   Future<SendResult> sendForwardedAttachment(
     String convId,
     String text,
-    AttachmentTag tag,
-  ) => _sendTagged(convId, text, tag);
+    List<AttachmentTag> files,
+  ) => _sendTagged(convId, text, files);
 
   Future<SendResult> _sendTagged(
     String convId,
     String text,
-    AttachmentTag tag, {
+    List<AttachmentTag> files, {
     String? replyTo,
   }) async {
     final facts = await _facts(convId);
@@ -726,8 +827,9 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
       return SendResult.blocked;
     }
     final isSecure = gate.isEncrypt || facts.isE2e;
-    if (isSecure != tag.isEncrypted) {
-      lastBlock = tag.isEncrypted
+    final mismatch = files.where((f) => f.isEncrypted != isSecure).firstOrNull;
+    if (mismatch != null) {
+      lastBlock = mismatch.isEncrypted
           ? _unconfirmedEncryption
           : encryptedAttachmentBlock;
       return SendResult.blocked;
@@ -744,7 +846,10 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
     final org = _org;
     final user = _me;
     final body = text.trim();
-    if (org == null || user == null || body.isEmpty || body.length > 2000) {
+    if (org == null ||
+        user == null ||
+        body.isEmpty ||
+        !AttachmentMessage.fitsLine(body, 2000)) {
       return false;
     }
     final rows = await _db.query(
@@ -779,9 +884,6 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
       );
     } else {
       if (!canEditChat(message)) {
-        if (_isChatEditCandidate(message) && !_isInChatWindow(message.ts)) {
-          _notify(tooOldToEdit);
-        }
         return false;
       }
       if (message.isEncrypted && isCommandLike(body)) {
@@ -870,17 +972,13 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
       !m.isEncryptedUnsupported;
 
   /// True when [m] can be edited now: my sent note, readable and not already
-  /// being edited. Notes have no age limit ([SelfConversation.hasEditWindow]).
+  /// being edited. There is no age limit.
   bool canEditNote(Message m) =>
       canReplyToNote(m) &&
       m.isMine &&
       m.kind == 'chat' &&
       !m.isEditPending &&
-      AttachmentTag.parse(m.text) == null &&
-      SelfConversation.isInEditWindow(m.ts, clock());
-
-  bool _isInChatWindow(int ts) =>
-      _serverNow - ts <= chatEditWindow.inMilliseconds;
+      !AttachmentMessage.parse(m.text).hasFiles;
 
   /// What decides Edit apart from the age: my own readable text message that
   /// the server has, in a direct chat, group or the general room.
@@ -901,21 +999,20 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
         !m.isEditPending &&
         !m.isEncryptedUnsupported &&
         m.text.trim().isNotEmpty &&
-        AttachmentTag.parse(m.text) == null;
+        _isEditableText(m.text);
+  }
+
+  /// A text an edit may change: plain words, or a message with several files
+  /// (an edit then keeps its tags). One file is not edited, as on the web.
+  static bool _isEditableText(String text) {
+    final parsed = AttachmentMessage.parse(text);
+    return !parsed.hasFiles || parsed.isMany;
   }
 
   /// True when [m] can be edited now: the web's rule (my own text message,
-  /// not failed, deleted, unreadable or a file) and the server's 15 minutes.
-  bool canEditChat(Message m) =>
-      _isChatEditCandidate(m) && _isInChatWindow(m.ts);
-
-  bool _isEditable(OutboxEntry e) {
-    final ts = e.payload['noteTs'] ?? e.payload['msgTs'];
-    if (ts is! int) return true;
-    return SelfConversation.isSelf(e.convId)
-        ? SelfConversation.isInEditWindow(ts, clock())
-        : _isInChatWindow(ts);
-  }
+  /// not failed, deleted, unreadable or a file), at any age. The server is
+  /// the judge.
+  bool canEditChat(Message m) => _isChatEditCandidate(m);
 
   /// Queues an edit of a sent note: the new text shows at once with a clock
   /// until the server confirms, and the old state is kept to put back.
@@ -923,14 +1020,7 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
     final org = _org;
     final user = _me;
     if (org == null || user == null) return false;
-    if (!canEditNote(message)) {
-      if (SelfConversation.hasEditWindow &&
-          message.isMine &&
-          !message.isEditPending) {
-        _notify(cantEditYet);
-      }
-      return false;
-    }
+    if (!canEditNote(message)) return false;
     if (isCommandLike(body)) {
       lastBlock = _noCommands;
       return false;
@@ -1135,15 +1225,6 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
       await _fail(entry, _tooOldReason(entry));
       return _Outcome.finished;
     }
-    if (entry.kind == 'edit' && !_isEditable(entry)) {
-      // The server counts the window to the moment it receives the edit, so
-      // an edit that waited too long is not sent at all (and never retried).
-      await _dropSelfCommand(
-        entry,
-        notice: isSelf ? cantEditYet : tooOldToEdit,
-      );
-      return _Outcome.finished;
-    }
     // The only place chat text is put on the socket. The decision is asked
     // again here, so a key change or a new device after composing is caught.
     // A delete carries no text: nothing to decide or seal.
@@ -1185,8 +1266,8 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
     // A file goes out the way it was made: sealed with its key inside an
     // encrypted send, plain in a plain one. Any other pairing would put the
     // file or its key where the server can read them.
-    final tag = AttachmentTag.parse('${entry.payload['text']}');
-    if (tag != null && tag.isEncrypted != decision.isEncrypt) {
+    final files = AttachmentMessage.parse('${entry.payload['text']}').files;
+    if (files.any((f) => f.isEncrypted != decision.isEncrypt)) {
       await _fail(entry, '${E2eSendDecision.failTag}$encryptedAttachmentBlock');
       return _Outcome.finished;
     }
@@ -1222,13 +1303,16 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
         );
         return _Outcome.finished;
       }
-      if (isSelf && envelope.length > SelfConversation.maxEnvelope) {
-        // Never cut: the note is refused before it is sent.
+      if (isEnvelopeTooLarge(envelope)) {
+        // Never cut: the message is refused before it is sent.
         AppLog.w(
           'outbox',
-          'note envelope too large boxes=${decision.recipients.length}',
+          'envelope too large boxes=${decision.recipients.length}',
         );
-        await _fail(entry, '${E2eSendDecision.failTag}$_tooLargeNote');
+        await _fail(
+          entry,
+          '${E2eSendDecision.failTag}${isSelf ? _tooLargeNote : tooLargeEnvelope}',
+        );
         return _Outcome.finished;
       }
     }
@@ -1514,6 +1598,77 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
       await _fail(entry, _tooOldReason(entry));
     } else {
       await _backToPending(entry, countAttempt: countAttempt);
+    }
+  }
+
+  // ---- the same account on another device ---------------------------------
+  // The server does not push a message I sent from my web session to this
+  // phone: it sends `sd_event conv_changed {by}` (no chat, no id) and the
+  // phone reads again. Workspace notes are the exception (`self_message`).
+
+  Timer? _otherDeviceTimer;
+  bool _isOtherDeviceSyncing = false;
+  bool _isOtherDeviceAgain = false;
+
+  /// A burst of events is one read, 300 ms after the last one.
+  void _onConvChanged(Map<String, dynamic> data) {
+    final by = idText(data['by']);
+    AppLog.i('sync', 'conv_changed by=${by.isEmpty ? '?' : by}');
+    if (by == 'mobile') return;
+    _otherDeviceTimer?.cancel();
+    _otherDeviceTimer = holdTimer(
+      const Duration(milliseconds: 300),
+      () => fireAndLog('message_repository.other_device', syncOtherDevice),
+    );
+  }
+
+  /// Reads again what my other device changed: `conv.list` (unread, read
+  /// positions, newest ids), then the latest page of every open conversation
+  /// and of every one whose newest id is above what this phone holds. The
+  /// pages go through the normal history path (dedupe by id, decrypt, no
+  /// unread for my own messages, preview and time from the newest row).
+  Future<void> syncOtherDevice() async {
+    if (_isOtherDeviceSyncing) {
+      _isOtherDeviceAgain = true;
+      return;
+    }
+    final org = _org;
+    final user = _me;
+    if (org == null || user == null || !_socket.isOnline) return;
+    _isOtherDeviceSyncing = true;
+    try {
+      do {
+        _isOtherDeviceAgain = false;
+        await _conversations.syncInbox();
+        if (_org != org || _me != user || !_socket.isOnline) return;
+        final rows = await _db.query(
+          'SELECT c.conv_id, c.last_id, s.last_server_id FROM conversations c '
+          'LEFT JOIN sync_cursor s ON s.org_id = c.org_id AND s.user_id = c.user_id AND s.conv_id = c.conv_id '
+          'WHERE c.org_id = ? AND c.user_id = ? AND c.is_archived = 0',
+          [org, user],
+        );
+        var count = 0;
+        for (final row in rows) {
+          final convId = idText(row['conv_id']);
+          final kind = ConversationRepository.kindOf(convId);
+          if (kind != 'dm' && kind != 'group' && kind != 'global') continue;
+          final lastId = row['last_id'] == null ? null : idText(row['last_id']);
+          final held = row['last_server_id'] == null
+              ? null
+              : idText(row['last_server_id']);
+          final isBehind =
+              lastId != null &&
+              numericId(lastId) != null &&
+              (held == null || isNewerId(lastId, held));
+          if (!isBehind && !_lists.containsKey(convId)) continue;
+          if (_org != org || _me != user || !_socket.isOnline) return;
+          await _syncConversation(convId);
+          count++;
+        }
+        AppLog.i('sync', 'other device read $count conversations');
+      } while (_isOtherDeviceAgain);
+    } finally {
+      _isOtherDeviceSyncing = false;
     }
   }
 
@@ -1822,6 +1977,9 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
         if (event == 'receipt') {
           await _onReceipt((e['data'] as Map?)?.cast<String, dynamic>() ?? {});
         }
+        if (event == 'conv_changed') {
+          _onConvChanged((e['data'] as Map?)?.cast<String, dynamic>() ?? {});
+        }
         if (event == 'submission_rejected') {
           await _onRejected((e['data'] as Map?)?.cast<String, dynamic>() ?? {});
         }
@@ -2074,6 +2232,13 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
 
   Future<void> _onError(Map<String, dynamic> e) async {
     final code = idText(e['code']);
+    if (idText(e['cmd']) == 'react' && _pendingReactions.isNotEmpty) {
+      await _rollBackReaction(
+        _pendingReactions.keys.first,
+        why: idText(e['text']).trim(),
+      );
+      return;
+    }
     if (code == 'e2e_stale_devices') {
       await _onStaleDevices(e);
       return;
@@ -2094,7 +2259,10 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
     for (final entry in _inFlight.values.toList()) {
       if (entry.isChat &&
           entry.convId.toLowerCase() == idText(conv).toLowerCase()) {
-        await _fail(entry, idText(e['code'] ?? e['text']));
+        final raw = idText(e['code'] ?? e['text']);
+        final known = sendRefusalText(raw);
+        await _fail(entry, known ?? raw);
+        if (known != null) _notify(known);
         return;
       }
     }
@@ -2106,6 +2274,9 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
     final convId = idText(data['conversation']).toLowerCase();
     final upTo = idText(data['upTo']);
     if (!convId.startsWith('dm:') || numericId(upTo) == null) return;
+    if (_isMe(data['by']) || convId == 'dm:${(_me ?? '').toLowerCase()}') {
+      return;
+    }
     final isRead = data['kind'] == 'read';
     final rows = await _db.query(
       'SELECT peer_read_id, peer_delivered_id FROM conversations WHERE org_id = ? AND user_id = ? AND conv_id = ?',
@@ -2202,7 +2373,13 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
     await _reload(convId);
   }
 
+  bool _isMe(Object? name) {
+    final who = idText(name).toLowerCase();
+    return who.isNotEmpty && who == (_me ?? '').toLowerCase();
+  }
+
   Future<void> _onRead(String peer) async {
+    if (peer.isEmpty || _isMe(peer)) return;
     await _db.update(
       'UPDATE messages SET status = ? WHERE org_id = ? AND user_id = ? AND conv_id = ? '
       "AND is_mine = 1 AND status IN ('sent','delivered')",
@@ -2494,6 +2671,8 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
     return prev is Map && prev['enc'] == 1;
   }
 
+  static const tooLargeEnvelope =
+      'This message is too big to send encrypted. Send fewer files or shorten the words';
   static const _tooLargeNote = 'That note is too large to send securely';
 
   /// The `mid` of every envelope sealed for a note is kept with its outbox
@@ -2678,10 +2857,14 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
     await _fail(entry, 'delete denied: ${idText(e['reason'])}');
   }
 
-  /// `edit_denied` for an edit of a note. `expired` and any other refusal put
+  /// `edit_denied` for an edit. `expired` and any other refusal put
   /// the old text back and are never retried; `deleted` and `not_found` mean
   /// the note is gone.
-  Future<void> _denySelfEdit(OutboxEntry entry, String reason) async {
+  Future<void> _denySelfEdit(
+    OutboxEntry entry,
+    String reason, {
+    String serverText = '',
+  }) async {
     AppLog.w('outbox', 'edit denied reason=$reason cid=${entry.cid}');
     final isSelf = SelfConversation.isSelf(entry.convId);
     switch (reason) {
@@ -2691,12 +2874,14 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
       case 'expired':
         await _dropSelfCommand(
           entry,
-          notice: isSelf ? cantEditYet : tooOldToEdit,
+          notice: serverText.isNotEmpty ? serverText : editLimitReached,
         );
       default:
         await _dropSelfCommand(
           entry,
-          notice: isSelf ? couldNotEdit : couldNotEditMessage,
+          notice: serverText.isNotEmpty
+              ? serverText
+              : (isSelf ? couldNotEdit : couldNotEditMessage),
         );
     }
   }
@@ -2753,13 +2938,23 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
     final id = idText(e['messageId']);
     for (final entry in _inFlight.values.toList()) {
       if (entry.kind == 'edit' && entry.refId == id) {
-        await _denySelfEdit(entry, idText(e['reason']));
+        await _denySelfEdit(
+          entry,
+          idText(e['reason']),
+          serverText: idText(e['text']).trim(),
+        );
         return;
       }
     }
     // The answer of an edit sent before a reconnect: its entry is queued.
     final queued = await _entryOf('edit', id);
-    if (queued != null) await _denySelfEdit(queued, idText(e['reason']));
+    if (queued != null) {
+      await _denySelfEdit(
+        queued,
+        idText(e['reason']),
+        serverText: idText(e['text']).trim(),
+      );
+    }
   }
 
   Future<void> _setDeleted(String id) async {
@@ -2775,10 +2970,24 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
   }
 
   Future<void> _onReaction(Map<String, dynamic> e) async {
-    if (kDebugMode) debugPrint('REACT event: ${jsonEncode(e)}');
+    final id = idText(e['messageId']);
+    final me = _me?.toLowerCase();
+    var json = jsonEncode(e['reactions'] ?? []);
+    final p = _pendingReactions[id];
+    if (p != null && me != null) {
+      // The server's list may be one that was sent before my tap: it settles
+      // my tap only when it already holds what I asked for; otherwise mine
+      // stays shown on top of it until my own answer comes.
+      if (Reaction.mineOf(json, me).length == p.expected.length &&
+          Reaction.mineOf(json, me).containsAll(p.expected)) {
+        _pendingReactions.remove(id)?.timer.cancel();
+      } else {
+        json = Reaction.withMine(json, me, p.expected);
+      }
+    }
     await _db.update(
       'UPDATE messages SET reactions_json = ? WHERE org_id = ? AND user_id = ? AND msg_id = ?',
-      [jsonEncode(e['reactions'] ?? []), _org, _me, idText(e['messageId'])],
+      [json, _org, _me, id],
     );
     await _reloadAll();
   }
@@ -2949,7 +3158,6 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
       if (isDelta) {
         // Only what changed: the newest-id cursor and paging stay as they are.
         await _setCursor(sql, convId, null, now: intOf(e['now']));
-        _learnServerTime(e['now']);
       } else if (isOlder) {
         // Fetching locked messages again must not move the "load older" spot.
         if (convId != _unlockingConv) {
@@ -2967,7 +3175,6 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
           items.isEmpty ? null : idText(items.last['id']),
           now: intOf(e['now']),
         );
-        _learnServerTime(e['now']);
         await sql.update(
           'UPDATE sync_cursor SET has_more = ?, next_id = ? '
           'WHERE org_id = ? AND user_id = ? AND conv_id = ? AND has_more IS NULL',
@@ -3182,3 +3389,21 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
 }
 
 enum _Outcome { inFlight, finished, deferred, stopped }
+
+/// A reaction tap waiting for the server's list: what to show again if it is
+/// refused, what is shown now and which emoji of mine the server should hold.
+class _PendingReaction {
+  const _PendingReaction({
+    required this.convId,
+    required this.before,
+    required this.shown,
+    required this.expected,
+    required this.timer,
+  });
+
+  final String convId;
+  final String? before;
+  final String shown;
+  final Set<String> expected;
+  final Timer timer;
+}

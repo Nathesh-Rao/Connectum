@@ -20,7 +20,7 @@ Lifetime: **15 days, a hard limit** (confirmed by the backend developer; the old
    - Unknown email, never invited: error `no_account`. Invalid email: `invalid`. Limits: `rate_limited`.
    - Otherwise a 6-digit code is emailed. Answer: `{"sent":true,"expiresInSec":300}`. If a code was sent less than 30 s ago: `{"sent":false,"retryAfter":<seconds>}` (show a countdown; web UI uses 30 s).
    - On a remembered device (valid `trust`) no code is sent: the answer is already the signed-in object plus `"trusted":true`.
-2. `POST login/verify` `{"email":"a@b.com","otp":"123456","deviceId":"<uuid>"}` returns:
+2. `POST login/verify` `{"email":"a@b.com","otp":"123456","deviceId":"<uuid>","remember":true}` (`remember` only when the box is ticked) returns:
 ```json
 {"token":"<ACCT_TOKEN>","expiresTs":1791500000000,"identity":{"connectumId":"XXXX-XXXX","email":"a@b.com","username":"alice"},
  "enterprises":[{"enterprise":"4C4D-3FAH","name":"Acme","city":"Pune","username":"alice","category":"employee","status":"active","landing":false}],
@@ -28,7 +28,7 @@ Lifetime: **15 days, a hard limit** (confirmed by the backend developer; the old
 ```
    - Code rules: valid 300 s, max 5 wrong tries then `otp_locked` (request a new code), wrong code `otp_invalid`, expired `otp_invalid`. One code per 30 s per address.
    - `enterprises[].status`: `active`, `pending` (waiting for approval, cannot enter), `rejected`, deactivated.
-3. `trust` = remembered-device token, valid 15 days (env `CONNECTUM_TRUST_DAYS`). Web stores it per email and keeps it after sign-out. If a later `login/start` with it fails, the web client discards it.
+3. `trust` = remembered-device token, valid 15 days (env `CONNECTUM_TRUST_DAYS`). It is given **only when the request carried `"remember": true`** (a real JSON boolean; `"yes"`, `1`, `null` or no key all mean no) in `login/verify` or `login/password`; never by `register/verify` or `setup/verify`. The web stores it per email and a sign-in without the tick deletes it. See "Remember my sign-in" below.
 4. `deviceId`: a client-generated stable UUID, created once and persisted; sent on `login/verify`, `register/verify`, `setup/verify`, `login/password`, `enter`. The backend stores it on the session; nothing else in the backend reads it (it is only stored as `deviceKey`).
 5. Optional password sign-in: `POST login/password` `{"email","password","deviceId"}` returns the same object as `login/verify` (only for accounts that set a password via `account/password/start|set|remove`, each confirmed by an emailed code). Wrong credentials: `invalid_credentials`; 8 failures in 15 min locks the password (the code still works). `docs/MULTI_ENTERPRISE.md` says "no passwords"; the code and web UI have this optional path.
 6. Register / set up (also code-confirmed): `register/start` `{username,email,mobile?,city?,state?,country?}` then `register/verify` `{email,otp,deviceId}` (error `exists` if the email has an account, `no_pending` if the pending sign-up expired after 900 s); `setup/start` `{org,name,email,mobile,...}` then `setup/verify` returns an account token plus an enterprise `session`.
@@ -98,3 +98,17 @@ Sessions, usernames, sockets and chat rooms are per enterprise (Redis keys prefi
 
 ## 7. Source files used
 `src/services/connectumApi.js`, `src/services/connectumSocket.js`, `src/services/sessionToken.js`, `src/features/connectumChat/components/ConnectumAuthScreen.jsx` (lines 22 to 235), `src/features/connectumChat/ConnectumChatScreen.jsx` (handleLoginSuccess ~3595, leaveEnterprise ~3685, forceSignOut ~3713, session poll ~3727, event handlers ~1988), `axi-chat-backend/src/sd_ident.erl`, `sd_auth.erl`, `sd_http.erl`, `sd_policy.erl`, `sd_notify.erl`, `chat_room.erl`, `chat_web.erl`, `docs/MULTI_ENTERPRISE.md`, `docs/CONNECTUM_API.md`, `docs/CHAT_PROTOCOL.md`.
+
+
+## Remember my sign-in (mobile, 30 Nov 2026; contract "Connectum Mobile Contract: Remember my sign-in", server release 0.2.83)
+
+- Box "Remember my sign-in on this device", helper "Skip the email code on this device for 15 days." Unticked by default and at every visit, never stored. Shown on the code screen (sign-in flow only) and on the password form, where the web puts it (`ConnectumAuthScreen.jsx`: after the code field and after the password field). Not on sign-up or set-up.
+- Requests: `login/verify` and `login/password` get `"remember": true` and `deviceId` only when ticked / always (`deviceId`). The device id is the install id from `SessionStore.deviceId()` (random 16 bytes in hex, secure storage), the same one sent to `register/verify`, `setup/verify` and `enter`.
+- Storage: one secure-storage key per e-mail, `trust.<trimmed lower-case e-mail>`. Nothing in preferences, logs, crash reports or error text; `trust` is masked by `LogRedaction`, `Redact` and `CrashSanitizer`.
+- `login/start` sends `trust` when held. `trusted:true` -> same answer as `login/verify` (identity saved, enterprise list opens, no code screen). `sent:true` -> the token is deleted and the code flow goes on, no message. A throttled start (`sent:false`), a rate limit or `no_account` keeps the token.
+- A sign-in that did not tick the box deletes the token for that e-mail. A password reset, and an in-app password set / change / removal, delete it (the server ends every remembered device then).
+- Two clocks, neither extended by use: the session (`expiresTs`, hard 15 days) and the trust (15 days from the token's issue). A new token is issued at every ticked sign-in; old ones work until they expire; the server lists and revokes none.
+- Sign-out: `POST logout` ends the session only; the server keeps the device remembered. The app keeps every stored trust token on Sign out, like the web (`SessionStore.shouldForgetDeviceOnSignOut = false`, one line to flip), and on a session that ended (401, `session_expired`), `session_replaced`, `connection_superseded` and an enterprise switch. "Forget this device" (Profile > Security, or the unticked "Also forget this device" box in the Log out sheet) deletes them all. Each deletion is logged with its reason (tag `trust`, no token, no e-mail).
+- Silent re-entry: on a 401 or a handshake error, if a token is held for the stored e-mail, `login/start` is tried once with it; `trusted:true` -> `enter` the same enterprise (`"client":"mobile"`) without UI; anything else -> the sign-in screen. Skipped for superseded / replaced sessions and when it ran less than 2 minutes ago (no loops).
+- `enter` always carries `"client":"mobile"`.
+- Errors shown with the server's own `error.message`: `invalid`, `no_account`, `invalid_credentials`, `rate_limited` (wait `error.retryAfter`; the send button is disabled meanwhile; a password lock offers the emailed code).

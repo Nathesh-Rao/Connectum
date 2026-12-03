@@ -250,9 +250,10 @@ void main() {
           .firstWhere((s) => s.title == TourTexts.chatOptionsTitle);
       expect(
         options.body,
-        'The bar shows Reply, Edit, Delete and Forward. More has Copy. '
-        'You can edit your own message for 15 minutes.',
+        'The bar shows Reply, Edit, Delete and Forward. More has Copy.',
       );
+      expect(options.body, isNot(contains('15 minutes')));
+      expect(options.body, isNot(contains('minutes')));
       // Chats never offer save or pin of a message.
       expect(options.body, isNot(contains('Save')));
       expect(options.body, isNot(contains('Pin')));
@@ -349,8 +350,14 @@ void main() {
       await pumpTour(tester);
 
       expect(find.text(TourTexts.sampleTag), findsNWidgets(2));
-      expect(find.text(TourTexts.sampleWelcome), findsOneWidget);
-      expect(find.text(TourTexts.sampleReply), findsOneWidget);
+      expect(
+        find.textContaining(TourTexts.sampleWelcome, findRichText: true),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining(TourTexts.sampleReply, findRichText: true),
+        findsOneWidget,
+      );
       // Samples take no touch.
       expect(
         find.descendant(
@@ -362,10 +369,18 @@ void main() {
 
       await next(tester); // composer
       await next(tester); // hash
-      final restX = tester.getTopLeft(find.text(TourTexts.sampleWelcome)).dx;
+      final restX = tester
+          .getTopLeft(
+            find.textContaining(TourTexts.sampleWelcome, findRichText: true),
+          )
+          .dx;
       await next(tester); // swipe
       expect(find.text(TourTexts.chatSwipeTitle), findsOneWidget);
-      final slidX = tester.getTopLeft(find.text(TourTexts.sampleWelcome)).dx;
+      final slidX = tester
+          .getTopLeft(
+            find.textContaining(TourTexts.sampleWelcome, findRichText: true),
+          )
+          .dx;
       expect(slidX, greaterThan(restX + 20), reason: 'the row slid right');
 
       await next(tester); // hold
@@ -373,7 +388,11 @@ void main() {
       expect(find.text(TourTexts.chatHoldTitle), findsOneWidget);
       expect(tour.demo.selection.isActive, isTrue);
       expect(find.byType(SelectionReactionBar), findsOneWidget);
-      final backX = tester.getTopLeft(find.text(TourTexts.sampleWelcome)).dx;
+      final backX = tester
+          .getTopLeft(
+            find.textContaining(TourTexts.sampleWelcome, findRichText: true),
+          )
+          .dx;
       expect(backX, closeTo(restX, 1), reason: 'the swipe was undone');
       expect(real.isActive, isFalse, reason: 'the real selection is untouched');
 

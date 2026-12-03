@@ -37,6 +37,7 @@ class SmartViewBinding extends Bindings {
           tickets: Get.find<TicketRepository>(),
           files: Get.find<FormFileRepository>(),
           connectivity: Get.find<ConnectivityService>(),
+          submissions: Get.find<SubmissionRepository>(),
         ),
       ),
     );

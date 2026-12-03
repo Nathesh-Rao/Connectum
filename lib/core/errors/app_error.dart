@@ -130,7 +130,7 @@ class AppError implements Exception {
       CallProblemKind.other => switch (e.code) {
         'invalid_values' => ErrorKind.invalid,
         'in_progress' => ErrorKind.server,
-        'submission_locked' => ErrorKind.conflict,
+        'submission_locked' || 'not_resubmittable' => ErrorKind.conflict,
         'unauthenticated' ||
         'session_expired' ||
         'session_ended' => ErrorKind.unauthorized,

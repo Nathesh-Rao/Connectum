@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:connectum/core/theme/theme.dart';
+import 'package:connectum/core/utils/utils.dart';
 import 'package:connectum/data/models/models.dart';
 
 /// The reactions under a bubble or a card: an emoji and its count, muted,
@@ -42,6 +43,7 @@ class _Chip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = reaction;
+    final p = ChatPalette.of(context);
     final chip = Semantics(
       button: true,
       selected: r.isMine,
@@ -58,11 +60,9 @@ class _Chip extends StatelessWidget {
             vertical: AppSpacing.xxs / 2,
           ),
           decoration: BoxDecoration(
-            color: r.isMine ? AppColors.primarySoft : AppColors.bubbleIn,
+            color: r.isMine ? p.softStrong : p.incoming,
             borderRadius: AppRadius.pillAll,
-            border: Border.all(
-              color: r.isMine ? AppColors.primaryBright : AppColors.line,
-            ),
+            border: Border.all(color: r.isMine ? p.accent : p.incomingBorder),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -72,7 +72,7 @@ class _Chip extends StatelessWidget {
               Text(
                 '${r.count}',
                 style: AppText.caption.copyWith(
-                  color: r.isMine ? AppColors.primaryStrong : AppColors.muted,
+                  color: r.isMine ? p.accent : p.incomingMeta,
                 ),
               ),
             ],

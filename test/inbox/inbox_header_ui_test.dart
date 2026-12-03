@@ -173,6 +173,10 @@ void main() {
       expect(find.text('5 Nov 2026 to 20 Nov 2026'), findsOneWidget);
       expect(find.text('Open only'), findsOneWidget);
       final reads = rig.asked.where((a) => a == 'records.query').length;
+      await t.ensureVisible(
+        find.byKey(const ValueKey('inbox-selected-status')),
+      );
+      await t.pump();
       await t.tap(find.byKey(const ValueKey('inbox-selected-status')));
       await settle(t);
       expect(c.filter.value.status, isEmpty);
@@ -182,6 +186,8 @@ void main() {
         greaterThan(reads),
       );
       for (final id in ['form-t', 'createdBy-me', 'days']) {
+        await t.ensureVisible(find.byKey(ValueKey('inbox-selected-$id')));
+        await t.pump();
         await t.tap(find.byKey(ValueKey('inbox-selected-$id')));
         await settle(t);
       }

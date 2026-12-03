@@ -4,6 +4,7 @@ import 'package:dio/dio.dart' show FormData;
 import 'package:flutter/foundation.dart';
 
 import '../../data/records/record_commands.dart';
+import '../network/api_endpoints.dart';
 
 /// Turns an API request or response into a safe log string. Every list below
 /// is meant to be edited: add a new secret-like key or a new sensitive action
@@ -46,6 +47,9 @@ class LogRedaction {
     'credential',
     'devicekey',
     'salt',
+    // The remembered-device token: as sensitive as a password for 15 days.
+    'trust',
+    'trusttoken',
   };
 
   /// Key prefixes (same normal form) that are secret: `wrappedKey`, ...
@@ -104,15 +108,7 @@ class LogRedaction {
   /// prefixes (sign-in, OTP, passwords, device approval, registration).
   static const List<String> sensitivePrefixes = [
     'e2e.',
-    '/login',
-    '/password',
-    '/register',
-    '/setup',
-    '/enter',
-    '/authentication',
-    '/session',
-    '/device',
-    '/e2e',
+    ...ApiEndpoints.sensitivePrefixes,
   ];
 
   static const Set<String> headerAllowlist = {

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:get/get.dart';
 
 import '../../core/debug/seed_ui.dart';
+import 'package:connectum/core/widgets/widgets.dart';
 import '../../data/e2e/e2e_models.dart';
 import '../../data/e2e/e2e_texts.dart';
 import 'package:connectum/core/log/log.dart';
@@ -31,6 +32,7 @@ class SecurityController extends GetxController {
   final isBusy = false.obs;
   final busyId = RxnString();
   final problem = RxnString();
+  final isForgetting = false.obs;
 
   bool get isOffline =>
       !SeedUi.isActive && connectivity.state.value != AppConnectivity.online;
@@ -247,6 +249,22 @@ class SecurityController extends GetxController {
       await e2e.setUpAgain();
     } finally {
       isBusy.value = false;
+    }
+  }
+
+  /// "Forget this device": deletes every remembered-device token on this
+  /// phone. The next sign-in asks for an email code again.
+  Future<void> forgetDevice() async {
+    if (isForgetting.value) return;
+    isForgetting.value = true;
+    try {
+      await store.clearAllTrust('forget this device');
+      AppNotices.info('This device is forgotten.');
+    } on Object catch (e, st) {
+      AppLog.e('security_controller', e, st, 'forget this device');
+      AppNotices.info("Couldn't forget this device. Try again.");
+    } finally {
+      isForgetting.value = false;
     }
   }
 

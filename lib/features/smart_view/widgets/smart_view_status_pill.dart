@@ -32,6 +32,7 @@ class SmartViewStatusPill extends StatelessWidget {
     if (const {'declined', 'rejected', 'cancelled', 'canceled'}.contains(t)) {
       return AppTones.red;
     }
+    if (t == 'returned') return AppTones.yellow;
     if (const {'waiting for approval', 'pending', 'on hold'}.contains(t)) {
       return AppTones.violet;
     }

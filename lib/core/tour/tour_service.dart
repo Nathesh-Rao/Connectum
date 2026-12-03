@@ -19,9 +19,10 @@ import 'widgets/tour_card.dart';
 import 'widgets/tour_card_layer.dart';
 import 'widgets/tour_intro_dialog.dart';
 import 'widgets/tour_pointer.dart';
+import 'widgets/tour_shown.dart';
 
 /// Why [TourService.start] did or did not show a tour. [notReady] means the
-/// tour it has to wait for (`after`) has not been seen yet on this account.
+/// tour it has to wait for (`after`) has not been seen yet on this install.
 enum TourStart { started, seen, notReady, tooFewSteps, blocked, busy, failed }
 
 /// Runs the first-run tours. Screens use this and never the package behind it.
@@ -84,29 +85,15 @@ class TourService extends GetxService with WidgetsBindingObserver {
     return _store.isSeen(user, id);
   }
 
-  Future<void> markSeen(TourId id) async {
-    final user = _userId();
-    if (user == null) return;
-    await _store.markSeen(user, id);
-  }
+  Future<void> markSeen(TourId id) => _store.markSeen(id);
 
-  Future<void> reset(TourId id) async {
-    final user = _userId();
-    if (user == null) return;
-    await _store.reset(user, id);
-  }
+  Future<void> reset(TourId id) => _store.reset(id);
 
-  /// Every tour and the intro dialog play again.
-  Future<void> resetAll() async {
-    final user = _userId();
-    if (user != null) await _store.resetIntro(user);
-    for (final id in TourId.values) {
-      await reset(id);
-    }
-  }
+  /// Every tour and the intro dialog play again, for the whole install.
+  Future<void> resetAll() => _store.resetAll();
 
   /// [after] is a tour that must have been finished or skipped first (on
-  /// this account); until then nothing starts. [allowKeyboard] is for a tour
+  /// this install); until then nothing starts. [allowKeyboard] is for a tour
   /// that points at what the person is typing in: it may start, and stay,
   /// while the keyboard is open.
   Future<TourStart> start(
@@ -197,10 +184,10 @@ class TourService extends GetxService with WidgetsBindingObserver {
           return TourStart.blocked;
         }
         final choice = await TourIntroDialog.show(context);
-        await _store.markIntroSeen(user);
+        await _store.markIntroSeen();
         if (choice == TourIntroChoice.skip) {
           for (final tour in TourId.values) {
-            await _store.markSeen(user, tour);
+            await _store.markSeen(tour);
           }
           AppLog.i(_tag, 'tour intro: tours skipped');
           return TourStart.seen;
@@ -400,23 +387,27 @@ class TourService extends GetxService with WidgetsBindingObserver {
                 side: step.side,
                 spotPadding: _padding,
                 bottomBar: () => bottomBarKey,
-                child: TourCard(
-                  step: step,
-                  index: i,
-                  total: steps.length,
-                  isReduced: isReduced,
-                  onNext: () {
-                    HapticFeedback.lightImpact();
-                    if (i == steps.length - 1) {
-                      _finish();
-                    } else {
-                      fireAndLog(
-                        _tag,
-                        () => _advance(controller, id, steps, i, isReduced),
-                      );
-                    }
-                  },
-                  onSkip: skip,
+                child: TourShown(
+                  key: ValueKey(i),
+                  onShown: step.onShown,
+                  child: TourCard(
+                    step: step,
+                    index: i,
+                    total: steps.length,
+                    isReduced: isReduced,
+                    onNext: () {
+                      HapticFeedback.lightImpact();
+                      if (i == steps.length - 1) {
+                        _finish();
+                      } else {
+                        fireAndLog(
+                          _tag,
+                          () => _advance(controller, id, steps, i, isReduced),
+                        );
+                      }
+                    },
+                    onSkip: skip,
+                  ),
                 ),
               ),
             ),

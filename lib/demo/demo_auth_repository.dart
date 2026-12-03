@@ -38,12 +38,20 @@ class DemoAuthRepository extends AuthRepository {
       Future<void>.delayed(_delay);
 
   @override
-  Future<IdentityInfo> verifyLogin(String email, String otp) => _accept(email);
+  Future<IdentityInfo> verifyLogin(
+    String email,
+    String otp, {
+    bool shouldRemember = false,
+  }) => _accept(email);
 
   /// `demo1234` signs in with any email; anything else is the same
   /// `invalid_credentials` the server answers.
   @override
-  Future<IdentityInfo> loginWithPassword(String email, String password) async {
+  Future<IdentityInfo> loginWithPassword(
+    String email,
+    String password, {
+    bool shouldRemember = false,
+  }) async {
     await Future<void>.delayed(_delay);
     if (password != 'demo1234') {
       throw const ApiException(

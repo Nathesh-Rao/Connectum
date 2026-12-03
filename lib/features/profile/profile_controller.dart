@@ -82,6 +82,9 @@ class ProfileController extends GetxController {
   final photoProgress = Rxn<double>();
   final isCopied = false.obs;
   final isLoggingOut = false.obs;
+
+  /// "Also forget this device" in the Sign out sheet; unticked at every visit.
+  final shouldForgetDevice = false.obs;
   final version = RxnString();
   Timer? _copiedTimer;
 
@@ -297,6 +300,9 @@ class ProfileController extends GetxController {
       HomeReload.retireHome = null;
       retire?.call();
       await WidgetsBinding.instance.endOfFrame;
+      if (shouldForgetDevice.value) {
+        await store.clearAllTrust('forget this device (sign out)');
+      }
       await session.logOut(notice: "You're logged out.");
     } finally {
       isLoggingOut.value = false;

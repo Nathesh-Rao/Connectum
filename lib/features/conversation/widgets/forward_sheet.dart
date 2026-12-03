@@ -73,7 +73,7 @@ class ForwardSheet extends StatelessWidget {
         Row(
           children: [
             Icon(
-              Forward.tagOf(message) == null
+              Forward.filesOf(message).isEmpty
                   ? Icons.chat_bubble_outline
                   : Icons.attach_file,
               size: 16,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:connectum/core/theme/theme.dart';
+import 'package:connectum/core/utils/utils.dart';
 
 /// Three dots that rise in turn, beside a line such as "Priya is typing".
 /// Still under reduced motion.
@@ -42,6 +43,7 @@ class _TypingDotsState extends State<TypingDots>
 
   @override
   Widget build(BuildContext context) {
+    final p = ChatPalette.of(context);
     return Row(
       children: [
         AnimatedBuilder(
@@ -58,7 +60,7 @@ class _TypingDotsState extends State<TypingDots>
                       height: 7,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: AppColors.noDot.withValues(
+                        color: p.accent.withValues(
                           alpha: 0.55 + 0.45 * _wave(i),
                         ),
                       ),
@@ -74,7 +76,7 @@ class _TypingDotsState extends State<TypingDots>
             widget.label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppText.caption,
+            style: AppText.caption.copyWith(color: p.incomingMeta),
           ),
         ),
       ],

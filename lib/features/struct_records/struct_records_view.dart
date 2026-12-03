@@ -140,12 +140,12 @@ class _List extends StatelessWidget {
                   );
                 }
                 final row = rows[i];
-                final canChange = c.canChange(row);
+                final canEdit = c.canEdit(row);
                 return StructRecordCard(
                   key: ValueKey('struct-record-${row.id}'),
                   data: StructRecordCardData.of(source!, row),
                   isBusy: busy.contains(row.id),
-                  onEdit: canChange ? () => c.editRecord(row) : null,
+                  onEdit: canEdit ? () => c.editRecord(row) : null,
                   onDelete: c.canDelete(row)
                       ? () async {
                           if (await confirmDeleteRecord(context, row)) {

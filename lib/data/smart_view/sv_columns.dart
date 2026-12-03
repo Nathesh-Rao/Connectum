@@ -3,6 +3,7 @@ import 'models/sv_source.dart';
 import 'sv_card_content.dart';
 import 'sv_cell_format.dart';
 import 'sv_file.dart';
+import 'package:connectum/core/utils/long_text.dart';
 
 enum SvColType {
   text,
@@ -41,9 +42,19 @@ class SvColumn {
 /// A cell: the text to show (never null; [SmartViewColumns.empty] when blank)
 /// and the value as the row holds it.
 class SvCellValue {
-  const SvCellValue(this.text, this.typed, {this.files = const []});
+  const SvCellValue(
+    this.text,
+    this.typed, {
+    this.files = const [],
+    String? full,
+  }) : _full = full;
 
+  /// What a card, a row or a cell prints: a long text is cut.
   final String text;
+  final String? _full;
+
+  /// The whole text, for the record details.
+  String get fullText => _full ?? text;
   final Object? typed;
 
   /// The files of a file field (empty for any other cell). A hidden field is
@@ -254,10 +265,14 @@ class SmartViewColumns {
     final files = column.type == SvColType.file
         ? row.filesOf(f.name)
         : const <SvFile>[];
+    final shown = _shown(
+      SvCell.of(f, raw, labels: row.labels, files: row.files),
+    );
     return SvCellValue(
-      _shown(SvCell.of(f, raw, labels: row.labels, files: row.files)),
+      LongText.clip(shown),
       raw,
       files: files,
+      full: LongText.isLong(shown) ? shown : null,
     );
   }
 

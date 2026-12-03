@@ -33,6 +33,7 @@ import '../../data/profile_photo/profile_photo_picker.dart';
 import '../../demo/demo_profile_photo_picker.dart';
 import '../debug/seed_saved_views.dart';
 import '../../data/session_store.dart';
+import 'app_clip_invite_importer.dart';
 import 'deep_link_service.dart';
 import 'invite_service.dart';
 import '../../demo/demo_ai_repository.dart';
@@ -111,6 +112,13 @@ class InitialBinding extends Bindings {
       ),
       permanent: true,
     );
+    if (Platform.isIOS && !isDemo) {
+      links.appClip = AppClipInviteImporter(
+        IosAppClipInviteSource(),
+        store,
+        links,
+      );
+    }
     final db = Get.put(AppDatabase(), permanent: true);
     final api = Get.put(ApiClient(store), permanent: true);
     if (!kReleaseMode && !isDemo && AppConfig.isConfigured) {
@@ -165,6 +173,7 @@ class InitialBinding extends Bindings {
       FormOptionsRepository(db, store, socket),
       permanent: true,
     );
+    Get.put(EmojiRecentsRepository(db, store), permanent: true);
     final submissions = Get.put(
       SubmissionRepository(db, store, socket, messages, formOptions),
       permanent: true,
@@ -331,6 +340,7 @@ class InitialBinding extends Bindings {
           : AuthRepository(api, store, session),
       permanent: true,
     );
+    auth.attachSilentRelogin();
     links.claimResolver = auth.claimInvite;
     links.membershipStatus = auth.membershipStatus;
     links.scanner = (target) =>

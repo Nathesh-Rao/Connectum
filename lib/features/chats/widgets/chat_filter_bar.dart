@@ -4,7 +4,7 @@ import 'package:get/get.dart';
 import 'package:connectum/core/widgets/widgets.dart';
 import '../models/chat_filter.dart';
 
-/// The chips above the Chats list: All, Direct & Teams and, while a thread
+/// The chips above the Chats list: All, Chats and, while a thread
 /// exists, Threads with the unread of its conversations.
 class ChatFilterBar extends StatelessWidget {
   const ChatFilterBar({
@@ -35,7 +35,7 @@ class ChatFilterBar extends StatelessWidget {
         size: AppPillSize.compact,
         pills: [
           const AppPill(label: 'All'),
-          const AppPill(label: 'Direct & Teams'),
+          const AppPill(label: 'Chats'),
           if (hasThreadsChip)
             AppPill(label: 'Threads', count: threadUnread.value),
         ],

@@ -68,6 +68,8 @@ class ChatInfoData {
     this.hasTicketGap = false,
     this.canRename = false,
     this.canAddPeople = false,
+    this.photo,
+    this.commonGroups = const [],
   });
 
   /// More than this many members: a search field shows above the list.
@@ -93,9 +95,38 @@ class ChatInfoData {
   final bool canRename;
   final bool canAddPeople;
 
+  /// The picture address of the header avatar (a person's); null when none.
+  final String? photo;
+
+  /// A direct chat only: the groups both people are in, from the groups
+  /// stored on this phone.
+  final List<Conversation> commonGroups;
+
   String get title => conversation.title;
   bool get hasSearch => members.length > searchThreshold;
   bool get hasMembers => kind != ChatInfoKind.personal;
+
+  /// The groups (not record or care threads) that [me] and [peer] are both
+  /// members of, by name. Only the groups stored on this phone are known.
+  static List<Conversation> commonGroupsOf(
+    Iterable<Conversation> all, {
+    required String me,
+    required String peer,
+  }) {
+    final a = me.toLowerCase();
+    final b = peer.toLowerCase();
+    if (a.isEmpty || b.isEmpty || a == b) return const [];
+    final list = [
+      for (final c in all)
+        if (c.kind == 'group' &&
+            ChatInfoData.kindOf(c) == ChatInfoKind.group &&
+            c.members.any((m) => m.toLowerCase() == a) &&
+            c.members.any((m) => m.toLowerCase() == b))
+          c,
+    ];
+    list.sort((x, y) => x.title.toLowerCase().compareTo(y.title.toLowerCase()));
+    return list;
+  }
 
   static ChatInfoKind kindOf(Conversation c, {bool isTicket = false}) {
     if (c.kind == 'dm') return ChatInfoKind.personal;

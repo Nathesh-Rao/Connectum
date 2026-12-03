@@ -56,8 +56,9 @@ class TourTexts {
     return 'Switch between $head and ${names.last} down here.';
   }
 
-  static const chatRowTitle = 'Your chats';
-  static const chatRowBody = 'Long-press a chat for more options.';
+  static const chatRowTitle = 'Swipe a chat for quick actions';
+  static const chatRowBody =
+      'Swipe left or right on any conversation to pin, mute and more.';
 
   // First chat. Every sentence is true for the chat it is shown in: the
   // pieces depend on what that chat allows.
@@ -96,8 +97,6 @@ class TourTexts {
     ];
     return parts.isEmpty ? 'Tap the arrow to leave.' : parts.join(' ');
   }
-
-  static const editWindowNote = 'You can edit your own message for 15 minutes.';
 
   static String _list(List<String> names) => names.length < 2
       ? names.join()
@@ -202,8 +201,8 @@ class TourTexts {
       'The filter button at the top chooses which requests show. The chips under the tabs say what is on; tap the cross on one to take it off.';
   static const inboxApprovalsTitle = 'Answer a request';
   static String inboxApprovalsBody({required bool isSample}) => isSample
-      ? 'A request waiting for you has Approve and Decline. A form can also be Returned. These are sample requests.'
-      : 'A request waiting for you has Approve and Decline. A form can also be Returned.';
+      ? 'A request waiting for you has three buttons at the right: the tick approves it, the arrow sends a form back to be fixed, and the cross declines it for good. Each one asks first. Tap the card to see the buttons with their names and the rest of its details. These are sample requests.'
+      : 'A request waiting for you has three buttons at the right: the tick approves it, the arrow sends a form back to be fixed, and the cross declines it for good. Each one asks first. Tap the card to see the buttons with their names and the rest of its details.';
   static const inboxSampleName = 'Maya Rao';
 
   // Notifications.

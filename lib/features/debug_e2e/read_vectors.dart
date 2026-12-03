@@ -135,36 +135,33 @@ class ReadVectors {
         return null;
       },
     );
-    await _check('placeholders: three are worded for a phone', () async {
+    await _check('placeholders: three only wait, in one short line', () async {
       const codes = [
         'not_for_this_device',
         'no_device',
         'unknown_sender_device',
       ];
       for (final c in codes) {
-        final t = E2eTexts.unreadableFor(c);
-        if (t == E2eTexts.unreadable) return 'generic: $c';
-        if (t.contains('browser') || t.contains('page')) {
-          return 'web wording: $c';
+        if (E2eTexts.unreadableFor(c) != E2eTexts.waitingShort) {
+          return 'not the waiting line: $c';
         }
-      }
-      final before = E2eTexts.unreadableFor('not_for_this_device');
-      if (!before.contains(
-        'Approve this device on another device you already use',
-      )) {
-        return 'approve advice lost';
+        if (UnreadableReason.of(c) == null) return 'no reason: $c';
       }
       return null;
     });
-    await _check('placeholders: every code has its own text', () async {
-      final texts = {
-        for (final c in E2eTexts.unreadableCodes) E2eTexts.unreadableFor(c),
-      };
-      if (E2eTexts.unreadableCodes.length != 8) return 'expected 8 codes';
-      return texts.length == 8 && !texts.contains(E2eTexts.unreadable)
-          ? null
-          : 'two codes share a text';
-    });
+    await _check(
+      'placeholders: the other five codes keep their text',
+      () async {
+        final texts = {
+          for (final c in E2eTexts.unreadableCodes)
+            if (UnreadableReason.of(c) == null) E2eTexts.unreadableFor(c),
+        };
+        if (E2eTexts.unreadableCodes.length != 8) return 'expected 8 codes';
+        return texts.length == 5 && !texts.contains(E2eTexts.unreadable)
+            ? null
+            : 'two codes share a text';
+      },
+    );
     await _check(
       'placeholders: other codes and none get the generic line',
       () async {

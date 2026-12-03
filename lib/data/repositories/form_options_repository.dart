@@ -39,9 +39,7 @@ class FormOptionsRepository extends GetxService {
 
   static const recentCount = 3;
 
-  /// How long a kept list is reused when the server gives no time (0), and how
-  /// long one is still shown when the server can't be asked.
-  static const defaultReuse = Duration(minutes: 5);
+  /// How long a kept list is still shown when the server can't be asked.
   static const staleLimit = Duration(days: 2);
 
   final AppDatabase _db;
@@ -350,11 +348,11 @@ class FormOptionsRepository extends GetxService {
     return jsonEncode({for (final n in names) n: values[n]});
   }
 
-  /// A kept list is reused for the server's `cacheSec`, or [defaultReuse]
-  /// when that is 0.
+  /// A kept list is reused for the server's `cacheSec`. 0 means live: it is
+  /// never reused, the server is asked every time.
   static bool isFresh(int fetchedTs, int cacheSec, int nowTs) {
-    final reuse = cacheSec > 0 ? Duration(seconds: cacheSec) : defaultReuse;
-    return nowTs - fetchedTs < reuse.inMilliseconds;
+    if (cacheSec <= 0) return false;
+    return nowTs - fetchedTs < Duration(seconds: cacheSec).inMilliseconds;
   }
 
   /// With no connection, a kept list is still shown for [staleLimit].
@@ -534,6 +532,16 @@ class FormOptionsRepository extends GetxService {
       'DELETE FROM form_choice_cache WHERE org_id = ? AND user_id = ? AND form = ?',
       [o, u, form],
     );
+  }
+
+  /// A record was saved or submitted from this device: lists read from
+  /// another form's records may have changed, so every kept list of this
+  /// person goes.
+  Future<void> dropAfterSave() async {
+    final o = _org;
+    final u = _me;
+    if (o == null || u == null) return;
+    await clearScope(o, u);
   }
 
   /// `options_changed`: every kept list of the organisation.

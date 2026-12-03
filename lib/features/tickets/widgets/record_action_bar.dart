@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import 'package:connectum/core/log/log.dart';
 import 'package:connectum/core/theme/theme.dart';
 import 'package:connectum/core/widgets/widgets.dart';
 import 'package:connectum/data/models/models.dart';
-import '../../inbox/approval_texts.dart';
 import '../../inbox/models/approval_rules.dart';
-import '../../inbox/widgets/approval_reason_sheet.dart';
+import '../../inbox/widgets/approval_action_bar.dart';
+import '../../inbox/widgets/approval_answer_sheet.dart';
 import '../models/ticket_action_style.dart';
 import '../ticket_detail_controller.dart';
 import '../tickets_texts.dart';
@@ -15,20 +14,13 @@ import 'ticket_action_sheet.dart';
 
 /// The sticky bar at the foot of the record screen: only what applies to this
 /// kind of record and this person. The answers of an approval (Approve,
-/// Decline, Return, Dismiss), the server's menu (`record.actions`: Send,
+/// Return, Decline, as pills), the server's menu (`record.actions`: Send,
 /// Update status) and Edit. It never takes more than 45% of the screen; past
 /// that it scrolls.
 class RecordActionBar extends StatelessWidget {
   const RecordActionBar({super.key, required this.controller});
 
   final TicketDetailController controller;
-
-  static String labelOf(ApprovalAction a) => switch (a) {
-    ApprovalAction.accept => ApprovalTexts.approve,
-    ApprovalAction.reject => ApprovalTexts.decline,
-    ApprovalAction.returnIt => ApprovalTexts.returnIt,
-    ApprovalAction.ignore => ApprovalTexts.dismiss,
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -45,15 +37,6 @@ class RecordActionBar extends StatelessWidget {
       if (answers.isEmpty && items.isEmpty && !canEdit) {
         return const SizedBox.shrink();
       }
-      final request = c.approval;
-      final main = [
-        for (final a in answers)
-          if (a == ApprovalAction.accept || a == ApprovalAction.reject) a,
-      ];
-      final more = [
-        for (final a in answers)
-          if (a != ApprovalAction.accept && a != ApprovalAction.reject) a,
-      ];
       return DecoratedBox(
         key: const ValueKey('record-action-bar'),
         decoration: const BoxDecoration(
@@ -70,45 +53,12 @@ class RecordActionBar extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (main.isNotEmpty)
-                  Row(
-                    children: [
-                      for (var i = 0; i < main.length; i++) ...[
-                        if (i > 0) const SizedBox(width: AppSpacing.xs),
-                        Expanded(
-                          child: main[i] == ApprovalAction.accept
-                              ? AppButton.primary(
-                                  label: labelOf(main[i]),
-                                  isCompact: true,
-                                  isCentered: true,
-                                  isLoading: isBusy,
-                                  onPressed: isBusy
-                                      ? null
-                                      : () => _answer(context, main[i]),
-                                )
-                              : AppButton.secondary(
-                                  label: labelOf(main[i]),
-                                  isDanger: true,
-                                  onPressed: isBusy
-                                      ? null
-                                      : () => _answer(context, main[i]),
-                                ),
-                        ),
-                      ],
-                    ],
-                  ),
-                if (more.isNotEmpty && request != null)
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: AppSpacing.xs,
-                    children: [
-                      for (final a in more)
-                        AppButton.text(
-                          label: labelOf(a),
-                          tone: AppTextButtonTone.accent,
-                          onPressed: isBusy ? null : () => _answer(context, a),
-                        ),
-                    ],
+                if (answers.isNotEmpty)
+                  ApprovalActionBar(
+                    actions: answers,
+                    isBusy: isBusy,
+                    busyAction: c.busyAction.value,
+                    onTap: (a) => _answer(context, a),
                   ),
                 if (answers.isNotEmpty && (items.isNotEmpty || canEdit))
                   const SizedBox(height: AppSpacing.xs),
@@ -135,7 +85,9 @@ class RecordActionBar extends StatelessWidget {
                 if (canEdit) ...[
                   if (items.isNotEmpty) const SizedBox(height: AppSpacing.xs),
                   AppButton.secondary(
-                    label: TicketsTexts.edit,
+                    label: c.canFix
+                        ? TicketsTexts.fixAndSend
+                        : TicketsTexts.edit,
                     icon: Icons.edit_outlined,
                     onPressed: isBusy ? null : c.edit,
                   ),
@@ -151,20 +103,12 @@ class RecordActionBar extends StatelessWidget {
   void _answer(BuildContext context, ApprovalAction a) {
     final request = controller.approval;
     if (request == null) return;
-    if (ApprovalRules.opensSheet(request, a)) {
-      ApprovalReasonSheet.showFor(
-        context,
-        request,
-        a,
-        (reason, note, allowResubmit) => controller.respond(
-          a,
-          reason: reason,
-          comment: note,
-          allowResubmit: allowResubmit,
-        ),
-      );
-    } else {
-      fireAndLog('record_action_bar', () => controller.respond(a));
-    }
+    ApprovalAnswerSheet.showFor(
+      context,
+      request,
+      a,
+      (reason, comment, to) =>
+          controller.respond(a, reason: reason, comment: comment, to: to),
+    );
   }
 }

@@ -11,6 +11,7 @@ class InboxForm {
     this.fields = const {},
     this.statusField = '',
     this.finals = const [],
+    this.hiddenFields = const {},
   });
 
   final String key;
@@ -20,6 +21,10 @@ class InboxForm {
   final Map<String, String> fields;
   final String statusField;
   final List<String> finals;
+
+  /// `structures[form].hiddenFields`: names the form hides. A record still
+  /// holds them; drawing it skips them.
+  final Set<String> hiddenFields;
 
   static InboxForm? tryParse(String key, Object? raw) {
     if (raw is! Map) return null;
@@ -38,8 +43,16 @@ class InboxForm {
         if (status is Map && status['final'] is List)
           for (final s in status['final'] as List) idText(s),
       ],
+      hiddenFields: hiddenNames(raw['hiddenFields']),
     );
   }
+
+  /// The names of a `hiddenFields` list; anything else is none.
+  static Set<String> hiddenNames(Object? raw) => {
+    if (raw is List)
+      for (final n in raw)
+        if (idText(n).isNotEmpty) idText(n),
+  };
 
   static Map<String, InboxForm> parseAll(Object? raw) => {
     if (raw is Map)
@@ -88,6 +101,7 @@ class InboxRow {
     this.links,
     this.actedBy = '',
     this.externalId = '',
+    this.hiddenFields = const {},
   });
 
   final int id;
@@ -128,12 +142,17 @@ class InboxRow {
   final String actedBy;
   final String externalId;
 
+  /// The form's hidden field names: not drawn, still in [values].
+  final Set<String> hiddenFields;
+
   /// The status chip's colour family: 'done' at a final status, else 'live'.
   String get tone => isFinal ? 'done' : 'live';
 
   /// The answer of the approval flow for a record with no status of its own.
   String get approvalAnswer => recordStatus == 'approved'
       ? 'Approved'
+      : recordStatus == 'returned'
+      ? 'Returned'
       : recordStatus == 'rejected'
       ? 'Rejected'
       : '';
@@ -202,6 +221,7 @@ class InboxRow {
     isFinal: isFinal || (recordStatus == 'approved' && state.isEmpty),
     isWaiting: isWaiting,
     isDeclined: recordStatus == 'rejected',
+    isReturned: recordStatus == 'returned',
     statusText: state,
     holder: holder,
     via: via,
@@ -215,7 +235,10 @@ class InboxRow {
     String caption,
     int id,
   ) {
-    final skip = keptParts(form?.statusField ?? '');
+    final skip = {
+      ...keptParts(form?.statusField ?? ''),
+      ...?form?.hiddenFields,
+    };
     if (form != null && form.statusField.isNotEmpty) skip.add(form.statusField);
     bool short(MapEntry<String, dynamic> e) =>
         !skip.contains(e.key) &&
@@ -301,6 +324,7 @@ class InboxRow {
       links: links,
       actedBy: idText(raw['actedBy']).toLowerCase(),
       externalId: idText(raw['externalId']),
+      hiddenFields: form?.hiddenFields ?? const {},
     );
   }
 }

@@ -65,7 +65,13 @@ class ApprovalRepository extends GetxService with WidgetsBindingObserver {
 
   Stream<int> get counts => count.stream;
 
+  /// The server sent `canReturnToPrevious` on some request the person may
+  /// answer: it speaks the new Return (`to`, status `returned`). Without
+  /// that, a return is sent the old way (see [returnPayload]).
+  bool _knowsReturn = false;
+
   bool _isStarted = false;
+  bool _isKept = false;
   int _seq = 0;
   int _teamSeq = 0;
 
@@ -118,7 +124,12 @@ class ApprovalRepository extends GetxService with WidgetsBindingObserver {
 
   /// The Inbox was shown: from now on the list is kept up to date, and it is
   /// read once at once.
-  Future<void> start() {
+  ///
+  /// [isKept]: a screen that lives as long as the person is signed in (the
+  /// Chats list, for the previews) needs the list too, so a [reset] (another
+  /// person or organisation) leaves it started and reads it again.
+  Future<void> start({bool isKept = false}) {
+    if (isKept) _isKept = true;
     if (_isStarted) return Future.value();
     _isStarted = true;
     return refresh();
@@ -128,7 +139,8 @@ class ApprovalRepository extends GetxService with WidgetsBindingObserver {
   void reset() {
     _seq++;
     _teamSeq++;
-    _isStarted = false;
+    _isStarted = _isKept;
+    _knowsReturn = false;
     all.clear();
     team.clear();
     hasReports.value = false;
@@ -137,6 +149,7 @@ class ApprovalRepository extends GetxService with WidgetsBindingObserver {
     isReading.value = false;
     hasError.value = false;
     isOfflineError.value = false;
+    if (_isKept) scheduleRefresh();
   }
 
   /// Reads every request again (any status), a page at a time through the
@@ -160,6 +173,7 @@ class ApprovalRepository extends GetxService with WidgetsBindingObserver {
         if (!read.hasMore || read.requests.isEmpty) break;
       }
       all.assignAll(rows);
+      _noteContract(rows);
       _recount();
       hasRead.value = true;
       hasError.value = false;
@@ -209,6 +223,24 @@ class ApprovalRepository extends GetxService with WidgetsBindingObserver {
       rows.clear();
     }
     team.assignAll(rows);
+    _noteContract(rows);
+  }
+
+  void _noteContract(Iterable<Approval> rows) {
+    if (rows.any((r) => r.isSubmission && r.canRespond && r.knowsReturnTo)) {
+      _knowsReturn = true;
+    }
+  }
+
+  /// The server speaks the new Return, seen on any request read so far or on
+  /// [id] itself.
+  bool speaksReturnTo([int? id]) {
+    if (_knowsReturn) return true;
+    if (id == null) return false;
+    for (final r in [...all, ...team]) {
+      if (r.id == id && r.knowsReturnTo) return true;
+    }
+    return false;
   }
 
   void _recount() {
@@ -224,21 +256,28 @@ class ApprovalRepository extends GetxService with WidgetsBindingObserver {
     if (i < 0) {
       if (isCreated) all.insert(0, request);
     } else if (!isCreated) {
-      all[i] = all[i].copyWith(
-        status: request.status,
-        canRespond: false,
-        resolvedTs: request.resolvedTs,
-        resolvedBy: request.resolvedBy,
-        resolvedByName: request.resolvedByName.isEmpty
-            ? null
-            : request.resolvedByName,
-        resolvedByDesignation: request.resolvedByDesignation,
-        reason: request.reason.isEmpty ? null : request.reason,
-        returned: request.returned,
-      );
+      all[i] = _answered(all[i], request);
     }
+    final t = team.indexWhere((r) => r.id == request.id);
+    if (t >= 0 && !isCreated) team[t] = _answered(team[t], request);
     _recount();
   }
+
+  static Approval _answered(Approval old, Approval request) => old.copyWith(
+    status: request.status,
+    canRespond: false,
+    resolvedTs: request.resolvedTs,
+    resolvedBy: request.resolvedBy,
+    resolvedByName: request.resolvedByName.isEmpty
+        ? null
+        : request.resolvedByName,
+    resolvedByDesignation: request.resolvedByDesignation,
+    reason: request.reason.isEmpty ? null : request.reason,
+    returned: request.returned,
+    comment: request.comment.isEmpty ? null : request.comment,
+    returnTo: request.returnTo.isEmpty ? null : request.returnTo,
+    fellBack: request.fellBack,
+  );
 
   void scheduleRefresh() {
     _burst?.cancel();
@@ -298,24 +337,47 @@ class ApprovalRepository extends GetxService with WidgetsBindingObserver {
     return ApprovalPage.parse(data);
   }
 
-  /// [action]: accept | reject | return | ignore.
+  /// What `req.respond` carries (section 1.1 of the Return contract):
+  /// `{id, action, reason?, comment?, to?}`. `to` goes only with a return.
+  /// [isLegacy] is a server that does not know `return` with `to` yet: a return
+  /// is then a `reject` with `allowResubmit: true` (which it reads as a return
+  /// to the initiator). `allowResubmit` is never sent otherwise.
+  static Map<String, dynamic> payload(
+    int id,
+    String action, {
+    String? reason,
+    String? comment,
+    String? to,
+    bool isLegacy = false,
+  }) {
+    final isReturn = action == 'return';
+    final legacyReturn = isReturn && isLegacy;
+    return {
+      'id': id,
+      'action': legacyReturn ? 'reject' : action,
+      if (reason != null && reason.isNotEmpty) 'reason': reason,
+      if (comment != null && comment.isNotEmpty) 'comment': comment,
+      if (isReturn && !isLegacy) 'to': to ?? 'initiator',
+      if (legacyReturn) 'allowResubmit': true,
+    };
+  }
+
+  /// [action]: accept | reject | return. [to] (`initiator` | `previous`) is
+  /// for a return only. A failure throws the [SocketCallError] (`forbidden`,
+  /// `already_resolved`, `not_found`, `invalid`, `busy`...).
   Future<Approval> respond(
     int id,
     String action, {
     String? reason,
     String? comment,
-    bool? allowResubmit,
+    String? to,
   }) async {
     final Approval answered;
     if (SeedTasks.isActive) {
       SeedTasks.failIfAsked();
       final old = SeedTasks.requests.firstWhere((r) => r.id == id);
       answered = old.copyWith(
-        status: switch (action) {
-          'accept' => Approval.accepted,
-          'ignore' => Approval.ignored,
-          _ => Approval.rejected,
-        },
+        status: action == 'accept' ? Approval.accepted : Approval.rejected,
         canRespond: false,
         resolvedTs: DateTime.now().millisecondsSinceEpoch,
         resolvedBy: SeedTasks.me,
@@ -326,19 +388,26 @@ class ApprovalRepository extends GetxService with WidgetsBindingObserver {
         for (final r in SeedTasks.requests) r.id == id ? answered : r,
       ];
     } else {
-      final data = await _socket.sdCall('req.respond', {
-        'id': id,
-        'action': action,
-        if (reason != null && reason.isNotEmpty) 'reason': reason,
-        if (comment != null && comment.isNotEmpty) 'comment': comment,
-        'allowResubmit': ?allowResubmit,
-      });
-      answered =
+      final data = await _socket.sdCall(
+        'req.respond',
+        payload(
+          id,
+          action,
+          reason: reason,
+          comment: comment,
+          to: to,
+          isLegacy: !speaksReturnTo(id),
+        ),
+      );
+      final request =
           Approval.tryParse(data['request'], viewer: me) ??
           (throw const SocketCallError('error', 'The server sent no request.'));
+      answered = data['fellBack'] == true && !request.fellBack
+          ? request.copyWith(fellBack: true)
+          : request;
     }
-    final done = action == 'return' && !answered.returned
-        ? answered.copyWith(returned: true)
+    final done = action == 'return' && !answered.isReturned
+        ? answered.copyWith(returned: true, returnTo: to ?? 'initiator')
         : answered;
     _put(done, isCreated: false);
     _feed.scheduleRefresh();

@@ -25,6 +25,8 @@ import 'package:connectum/features/forms/forms.dart';
 import 'package:connectum/features/home_shell/home_shell.dart';
 import 'package:connectum/features/person_profile/person_profile.dart';
 import 'package:connectum/features/tickets/tickets.dart';
+import 'chat_approvals.dart';
+import 'emoji/composer_emoji.dart';
 import 'conversation_tour.dart';
 import '../../core/debug/seed_ui.dart';
 import '../../core/routes/app_routes.dart';
@@ -77,15 +79,16 @@ class ConversationController extends GetxController
     required this.aiRepository,
     required this.aiSetup,
     this.avatars,
+    this.approvals,
     this.tour,
     this.commandsTour,
+    this.emojiRecents,
   });
 
   static const maxLength = 2000;
   static const _nearBottom = 120.0;
   static const _typingEvery = Duration(seconds: 3);
   static const _readDelay = Duration(milliseconds: 400);
-  static const _runGap = Duration(minutes: 5);
   static const _flashFor = Duration(milliseconds: 1600);
 
   final String conversationId;
@@ -93,9 +96,27 @@ class ConversationController extends GetxController
   /// People's pictures for mentions; null in tests.
   final PeopleAvatars? avatars;
 
+  /// The approval cards of a direct chat; null where they are not set up.
+  final ChatApprovals? approvals;
+  Worker? _approvalWorker;
+  final _loggedKinds = <String>{};
+
   /// The first-run tours of this chat; null where tours are not set up.
   final ConversationTour? tour;
   final CommandsTour? commandsTour;
+
+  /// What the emoji panel remembers; null keeps it in memory only.
+  final EmojiRecentsRepository? emojiRecents;
+
+  ComposerEmoji? _emoji;
+
+  /// The emoji button, panel and suggestions of this composer.
+  ComposerEmoji get emoji => _emoji ??= ComposerEmoji(
+    text: text,
+    focus: focus,
+    onEdited: onChanged,
+    recents: emojiRecents,
+  );
   late final TourTrigger _tourTrigger = TourTrigger(
     canTry: _canTryTour,
     start: _startTour,
@@ -142,8 +163,6 @@ class ConversationController extends GetxController
     isAdmin: () => commands.isAdmin.value,
     carePerson: CareSummaryText.personOf(conversationId),
   );
-
-  bool get canUseAi => aiAvailableIn(conversationId);
 
   /// The "#" commands list of the composer.
   late final prompt = CommandPrompt(commands);
@@ -213,8 +232,9 @@ class ConversationController extends GetxController
   final editing = Rxn<Message>();
   StreamSubscription<String>? _noticesSub;
 
-  /// Photos being uploaded, newest last; shown after the last message.
-  final uploads = <PendingUpload>[].obs;
+  /// The files picked for the next message (the tray above the box). They
+  /// stay local until send; leaving the conversation empties it.
+  final tray = AttachmentTray();
 
   /// Bumped to make an image that failed to load try again.
   final imageRetries = <String, int>{}.obs;
@@ -244,13 +264,11 @@ class ConversationController extends GetxController
   /// Urls of documents already on this phone (the blob, for an encrypted one).
   final savedFiles = <String>{}.obs;
   final _savedChecked = <String>{};
-  int _uploadSeq = 0;
   late final _sender = AttachmentSender(
     messages: messages,
     attachments: attachments,
     e2e: e2e,
   );
-  bool _hasSeedFailed = false;
   final notice = RxnString();
 
   final _byId = <String, Message>{};
@@ -258,6 +276,7 @@ class ConversationController extends GetxController
   final _fresh = <String>{};
   RxList<Message>? _list;
   Worker? _listWorker;
+  Worker? _noticeRowWorker;
   Worker? _onlineWorker;
   Worker? _setupWorker;
   Timer? _readTimer;
@@ -296,6 +315,9 @@ class ConversationController extends GetxController
   Conversation get avatarConversation =>
       conversation ??
       Conversation(convId: conversationId, kind: kind, title: title);
+
+  /// The chat's colours, from the same name as its avatar in the chat list.
+  ChatPalette get palette => chatPaletteFor(avatarConversation);
 
   String get title {
     final t = conversation?.title ?? '';
@@ -485,7 +507,7 @@ class ConversationController extends GetxController
       m.status != MessageStatus.failed &&
       m.status != MessageStatus.pending &&
       m.status != MessageStatus.sending &&
-      (d.canEdit(me) || d.canFix(me));
+      (d.canEdit(me, form: formOf(d)) || d.canFix(me));
 
   /// Tapping a card opens it; a failed one is fixed or sent again instead.
   void tapForm(Message m, FormCardData d) {
@@ -770,6 +792,16 @@ class ConversationController extends GetxController
     isLoaded.value = true;
     fireAndLog('conversation_controller', () => _runJump());
     _listWorker = ever(list, (_) => _rebuild());
+    final cards = isDirect ? approvals : null;
+    if (cards != null) {
+      _approvalWorker = ever(cards.approvals.all, (_) => _rebuild());
+      cards.start();
+    }
+    _noticeRowWorker = everAll([
+      isLocked,
+      isBlocked,
+      hasMore,
+    ], (_) => _rebuild());
     WidgetsBinding.instance.addPostFrameCallback((_) => _initialScroll());
     if (!SeedUi.isActive) {
       fireAndLog('conversation_controller', () => _checkEncryptedOnline());
@@ -814,6 +846,16 @@ class ConversationController extends GetxController
 
   /// The member whose key changed, for the review sheet (set with the gate).
   String? keyChangeMember;
+
+  /// The same flag as the green lock in the header.
+  bool get isEncryptedChat => isLocked.value || isBlocked.value;
+
+  /// The step "enter your recovery code" is shown only when the account has
+  /// recovery on and this phone can use the code.
+  bool get hasRecoveryStep =>
+      e2e.isRecoveryOn.value && E2eRepository.canUseRecoveryHere;
+
+  void openEncryptionSetup() => Get.toNamed(AppRoutes.security);
 
   Future<void> recheckGate() => _refreshGate(isLookup: true);
 
@@ -926,33 +968,69 @@ class ConversationController extends GetxController
       _formJson[m.msgId] = json;
       if (before != null && before != json && !isFirst) _highlight(m.msgId);
     }
+    for (final m in asc) {
+      if (!m.isKnownKind && _loggedKinds.add(m.kind)) {
+        AppLog.w('conversation', 'unsupported message kind=${m.kind}');
+      }
+    }
     final out = <ChatItem>[];
+    final names = <String, String>{};
+    final cards = isDirect
+        ? (approvals?.cards ?? const <Approval>[])
+        : const [];
+    var nextCard = 0;
+    int? prevTs;
     Message? prev;
+    void addDay(int ts) {
+      if (prevTs == null || !ChatTime.isSameDay(prevTs!, ts)) {
+        out.add(ChatItem.day(ChatTime.day(ts, now)));
+      }
+      prevTs = ts;
+    }
+
+    void addCards(int upTo) {
+      while (nextCard < cards.length &&
+          ApprovalChatCards.stampOf(cards[nextCard]) <= upTo) {
+        final card = cards[nextCard++];
+        addDay(ApprovalChatCards.stampOf(card));
+        out.add(ChatItem.approval(card));
+        prev = null;
+      }
+    }
+
     for (var i = 0; i < asc.length; i++) {
       final m = asc[i];
-      final isNewDay = prev == null || !ChatTime.isSameDay(prev.ts, m.ts);
-      if (isNewDay) out.add(ChatItem.day(ChatTime.day(m.ts, now)));
+      if (m.ts > 0) addCards(m.ts);
+      addDay(m.ts);
       final isUnreadStart = m.msgId == _firstUnreadId;
       if (isUnreadStart) out.add(ChatItem.unread(_unreadLabel));
       final next = i + 1 < asc.length ? asc[i + 1] : null;
-      final startsRun =
-          prev == null || isNewDay || isUnreadStart || _breaks(prev, m);
+      final nextIsCard =
+          nextCard < cards.length &&
+          next != null &&
+          next.ts > 0 &&
+          ApprovalChatCards.stampOf(cards[nextCard]) <= next.ts;
+      final startsRun = isUnreadStart || ChatRuns.starts(prev, m);
       final endsRun =
-          next == null ||
-          !ChatTime.isSameDay(m.ts, next.ts) ||
-          next.msgId == _firstUnreadId ||
-          _breaks(m, next);
+          nextIsCard ||
+          (next?.msgId == _firstUnreadId) ||
+          ChatRuns.ends(m, next);
       out.add(
         ChatItem.message(
           m,
           isFirstOfRun: startsRun,
           isLastOfRun: endsRun,
           showName: !m.isMine && !isDirect && startsRun,
+          isGrouped: !m.isMine && !isDirect,
+          senderName: !m.isMine && !isDirect
+              ? (names[m.sender] ??= tickets.nameOf(m.sender))
+              : '',
           isFresh: _fresh.contains(m.cid ?? m.msgId),
         ),
       );
       prev = m;
     }
+    addCards(1 << 62);
     final reversed = out.reversed.toList();
     if (isLoadingOlder.value) {
       reversed.add(const ChatItem.status(ChatItemKind.loadingOlder));
@@ -960,6 +1038,15 @@ class ConversationController extends GetxController
       reversed.add(const ChatItem.status(ChatItemKind.olderError));
     } else if (hasMore.value == false && asc.isNotEmpty) {
       reversed.add(const ChatItem.status(ChatItemKind.start));
+    }
+    if (E2eNoticeRule.isShown(
+      isEncrypted: isEncryptedChat,
+      isEmpty: asc.isEmpty,
+      hasMore: hasMore.value,
+      isLoadingOlder: isLoadingOlder.value,
+      hasOlderError: hasOlderError.value,
+    )) {
+      reversed.add(const ChatItem.status(ChatItemKind.e2eNotice));
     }
     items.assignAll(reversed);
     _scheduleRead();
@@ -998,11 +1085,6 @@ class ConversationController extends GetxController
     highlighted.add(msgId);
     Timer(AppDurations.slow * 3, () => highlighted.remove(msgId));
   }
-
-  bool _breaks(Message a, Message b) =>
-      a.isMine != b.isMine ||
-      a.sender != b.sender ||
-      (b.ts - a.ts) > _runGap.inMilliseconds;
 
   // ---- scrolling -----------------------------------------------------------
 
@@ -1131,8 +1213,18 @@ class ConversationController extends GetxController
 
   bool get canSend {
     final n = length.value;
-    return text.text.trim().isNotEmpty && n <= maxLength;
+    return (text.text.trim().isNotEmpty ||
+            _isEditingFiles ||
+            tray.isNotEmpty) &&
+        n <= maxLength &&
+        !tray.isSending.value;
   }
+
+  /// An edit of a message with files: its words may be emptied.
+  bool get _isEditingFiles => switch (editing.value) {
+    final m? => AttachmentMessage.parse(m.text).hasFiles,
+    null => false,
+  };
 
   void _say(String message) {
     notice.value = message;
@@ -1179,7 +1271,7 @@ class ConversationController extends GetxController
     if (!messages.canEditChat(m)) return;
     reply.value = null;
     editing.value = m;
-    _setText(m.text);
+    _setText(AttachmentMessage.parse(m.text).words);
   }
 
   void cancelEdit() {
@@ -1196,7 +1288,11 @@ class ConversationController extends GetxController
       return;
     }
     messages.lastBlock = '';
-    final isDone = await messages.editText(message.msgId, body);
+    // The words are edited; the same tags go out again, in their order.
+    final isDone = await messages.editText(
+      message.msgId,
+      AttachmentMessage.parse(message.text).withWords(body),
+    );
     if (isDone) {
       editing.value = null;
       text.clear();
@@ -1216,9 +1312,11 @@ class ConversationController extends GetxController
 
   Future<void> send() async {
     final body = text.text.trim();
-    if (body.isEmpty) return;
     final edited = editing.value;
+    // A message with files may have its words cleared; the files stay.
+    if (body.isEmpty && !_isEditingFiles && tray.isEmpty) return;
     if (edited != null) return _saveEdit(edited, body);
+    if (tray.isNotEmpty) return _sendTray(body);
     if (CommandRepository.isHashLine(body) || CommandLine.isEscape(body)) {
       return _runHash(body);
     }
@@ -1278,9 +1376,12 @@ class ConversationController extends GetxController
     return null;
   }
 
+  /// Why no more files can be added now (ten are staged), or null.
+  String? get trayFullReason => tray.isFull ? AttachmentTray.fullNotice : null;
+
   /// True when the attach sheet may open; otherwise says why in the notice.
   bool tapAttach() {
-    final reason = attachBlock;
+    final reason = attachBlock ?? trayFullReason;
     if (reason != null) {
       _say(reason);
       return false;
@@ -1292,128 +1393,191 @@ class ConversationController extends GetxController
     return true;
   }
 
+  /// Adds what the person picks to the tray: several photos or documents in
+  /// one go, one photo from the camera. Nothing is uploaded yet.
   Future<void> attach(AttachSource source) async {
-    final PickedAttachment? file;
+    if (tray.isSending.value) {
+      _say(AttachmentTray.busyNotice);
+      return;
+    }
+    final room = tray.remaining;
+    if (room == 0) {
+      _say(AttachmentTray.fullNotice);
+      return;
+    }
+    final PickedBatch? batch;
     try {
-      file = source == AttachSource.document
-          ? await attachments.pickDocument()
-          : await attachments.pick(source);
+      batch = switch (source) {
+        AttachSource.library => await attachments.pickPhotos(limit: room),
+        AttachSource.document => await attachments.pickDocuments(),
+        AttachSource.camera => switch (await attachments.pick(source)) {
+          final photo? => PickedBatch([photo], const []),
+          null => null,
+        },
+      };
     } on AttachmentException catch (e) {
       _say(e.message);
       return;
     }
-    if (file == null) return;
-    final replied = reply.value;
-    reply.value = null;
-    final upload = PendingUpload(
-      id: 'u${_uploadSeq++}',
-      file: file,
-      replyTo: replied?.msgId,
-    );
-    uploads.add(upload);
-    WidgetsBinding.instance.addPostFrameCallback((_) => scrollToLatest());
-    fireAndLog('conversation_controller', () => _runUpload(upload));
+    if (batch == null || isClosed) return;
+    final refusal = tray.add(batch.files, refused: batch.refused);
+    if (refusal != null) _say(refusal);
   }
 
-  /// Upload, then the ordinary send of the tag. No tag is built before the
-  /// server returned a url; a failure leaves the photo here with a retry.
-  /// In an encrypted thread the file is sealed with a fresh key first and only
-  /// the blob is uploaded; the key goes into the tag, which is sent sealed.
-  /// An upload that already succeeded is reused, with its key, by every retry.
-  Future<void> _runUpload(PendingUpload upload) async {
-    upload.isFailed.value = false;
-    upload.error.value = null;
-    upload.progress.value = 0;
-    upload.cancel = CancelToken();
+  /// The "+" card: true when the attach sheet may open, else says why.
+  bool tapAddMore() {
+    if (tray.isSending.value) {
+      _say(AttachmentTray.busyNotice);
+      return false;
+    }
+    return tapAttach();
+  }
+
+  /// Takes every file out of the tray (not while the files are on their way).
+  void clearTray() {
+    if (tray.isSending.value || tray.isEmpty) return;
+    tray.clear();
+    _clearNotice();
+  }
+
+  /// Opens the photo editor on a staged photo and puts what it hands back in
+  /// the tray in the photo's place. Not while the photo is on its way.
+  Future<void> editPhoto(PendingUpload upload) async {
+    if (!tray.canEdit(upload)) {
+      _say(AttachmentTray.editBusyNotice);
+      return;
+    }
+    // Untyped: GetX builds a GetPageRoute<dynamic>, which a typed
+    // pushNamed<PhotoEditResult> cannot accept.
+    final answer = await Get.toNamed(
+      AppRoutes.photoEdit,
+      arguments: {'upload': upload, 'tray': tray},
+    );
+    final result = answer is PhotoEditResult ? answer : null;
+    if (result == null || isClosed) {
+      _deleteIfUnused(result);
+      return;
+    }
+    final refusal = tray.applyEdit(upload, result);
+    if (refusal != null) {
+      _deleteIfUnused(result);
+      _say(refusal);
+    }
+  }
+
+  /// An edited copy that did not go in is not used by anyone: delete it.
+  void _deleteIfUnused(PhotoEditResult? result) {
+    final path = result?.file?.path;
+    if (path == null) return;
+    fireAndLog('conversation_controller', () async {
+      final f = File(path);
+      if (await f.exists()) await f.delete();
+    });
+  }
+
+  /// Moves a staged file to a new place (the order of the tags in the message).
+  void moveInTray(int from, int to) => tray.move(from, to);
+
+  /// Takes one file out of the tray (not while the files are on their way).
+  void removeFromTray(PendingUpload upload) {
+    if (!tray.remove(upload)) return;
+    if (tray.isEmpty) _clearNotice();
+  }
+
+  /// Send again after a failed upload: the files already on the server stay
+  /// there, the others are tried again.
+  void retryTray() => fireAndLog('conversation_controller', send);
+
+  void _clearNotice() {
+    _noticeTimer?.cancel();
+    notice.value = null;
+  }
+
+  static const _noCommandsWithFiles =
+      "Commands can't be sent with files. Remove the files first.";
+
+  /// The tray and the words as ONE message. Uploads happen now, three at a
+  /// time; if any fails nothing is sent and the files stay, with their reason.
+  Future<void> _sendTray(String body) async {
+    if (tray.isSending.value) return;
+    if (CommandRepository.isHashLine(body) || CommandLine.isEscape(body)) {
+      _say(_noCommandsWithFiles);
+      return;
+    }
+    if (body.characters.length > maxLength) {
+      _say('Messages can be up to $maxLength characters.');
+      return;
+    }
+    if (!SeedUi.isActive && !socket.isOnline) {
+      _say('Attachments need a connection');
+      return;
+    }
+    final replied = reply.value;
+    tray.isSending.value = true;
     try {
       if (SeedUi.isActive) {
-        await _seedUpload(upload);
+        await _seedTray(body, replied?.msgId);
       } else {
-        await _uploadFor(upload);
-      }
-      upload.progress.value = 1;
-      final tag = AttachmentTag(
-        kind: upload.file.kind,
-        name: upload.file.name,
-        size: AttachmentTag.sizeText(upload.file.bytes),
-        url: SeedUi.isActive
-            ? '/uploads/seed-upload.${upload.file.isImage ? 'jpg' : 'pdf'}'
-            : upload.uploaded!.url,
-        type: upload.file.mime,
-        e2eKey: upload.e2eKey,
-        e2eIv: upload.e2eIv,
-      );
-      if (SeedUi.isActive) {
-        SeedMessages.send(
+        final failed = await _sender.sendTray(
+          tray.items.toList(),
           conversationId,
-          tag.build(),
-          replyTo: upload.replyTo,
-          isEncrypted: isLocked.value,
+          words: body,
+          replyTo: replied?.msgId,
         );
-      } else {
-        final result = await messages.sendAttachment(
-          conversationId,
-          tag,
-          replyTo: upload.replyTo,
-        );
-        switch (result) {
-          case SendResult.queued:
-            break;
-          case SendResult.blocked:
-            await _refreshGate();
-            throw AttachmentException(messages.lastBlock);
-          case SendResult.tooLong:
-          case SendResult.invalid:
-          case SendResult.noSession:
-            throw AttachmentException(
-              "That ${upload.file.isImage ? 'photo' : 'file'} couldn't be sent.",
-            );
+        if (failed > 0) {
+          if (!isClosed) _say(AttachmentSender.failedText(failed));
+          return;
         }
       }
-      uploads.remove(upload);
+      if (isClosed) return;
+      tray.clear();
+      text.clear();
+      length.value = 0;
+      reply.value = null;
+      prompt.close();
+      _lastTyping = DateTime.fromMillisecondsSinceEpoch(0);
       WidgetsBinding.instance.addPostFrameCallback((_) => scrollToLatest());
     } on AttachmentException catch (e) {
-      if (!uploads.contains(upload)) return;
-      upload.isFailed.value = true;
-      upload.error.value = e.message;
-      upload.canRetry.value = e.isRetryable;
+      if (isClosed) return;
+      _say(e.message);
+      await _refreshGate();
     } catch (e, st) {
       AppLog.e('conversation_controller', e, st);
-      if (!uploads.contains(upload)) return;
-      upload.isFailed.value = true;
-      upload.error.value =
-          "That ${upload.file.isImage ? 'photo' : 'file'} couldn't be sent. Try again.";
-      upload.canRetry.value = true;
+      if (!isClosed) _say("That message couldn't be sent. Try again.");
+    } finally {
+      tray.isSending.value = false;
     }
   }
 
-  /// Makes sure the server holds this file in the form the thread needs. The
-  /// thread is asked again every time: a blob made for another answer (plain
-  /// for an encrypted thread, or the reverse) is dropped, never sent.
-  Future<void> _uploadFor(PendingUpload upload) =>
-      _sender.uploadFor(upload, conversationId);
-
-  /// Debug only: walks the progress, and fails once so the retry shows.
-  Future<void> _seedUpload(PendingUpload upload) async {
-    for (var i = 1; i <= 10; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 150));
-      if (upload.cancel.isCancelled) {
-        throw const AttachmentException('Cancelled.');
-      }
-      upload.progress.value = i / 10;
-      if (i == 6 && !_hasSeedFailed) {
-        _hasSeedFailed = true;
-        throw const AttachmentException('The upload failed. Tap retry.');
+  /// Debug only: walks the progress of every file, then writes the message.
+  Future<void> _seedTray(String body, String? replyTo) async {
+    final files = tray.items.toList();
+    for (var i = 1; i <= 5; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      for (final u in files) {
+        u.isUploading.value = true;
+        u.progress.value = i / 5;
       }
     }
-  }
-
-  void retryUpload(PendingUpload upload) =>
-      fireAndLog('conversation_controller', () => _runUpload(upload));
-
-  void cancelUpload(PendingUpload upload) {
-    upload.cancel.cancel();
-    uploads.remove(upload);
+    for (final u in files) {
+      u.isUploading.value = false;
+      u.isReady.value = true;
+    }
+    SeedMessages.send(
+      conversationId,
+      AttachmentMessage.compose(body, [
+        for (final u in files)
+          AttachmentTag(
+            kind: u.file.kind,
+            name: u.file.name,
+            size: AttachmentTag.sizeText(u.file.bytes),
+            url: '/uploads/seed-upload.${u.file.isImage ? 'jpg' : 'pdf'}',
+            type: u.file.mime,
+          ).build(),
+      ]),
+      replyTo: replyTo,
+      isEncrypted: isLocked.value,
+    );
   }
 
   /// The picture of an image attachment: the cached file when there is one, a
@@ -1466,7 +1630,7 @@ class ConversationController extends GetxController
 
   /// A wrong key, a damaged or a short blob. The same words for each, and no
   /// file name.
-  static const undecryptable = "This file can't be decrypted";
+  static const undecryptable = 'Could not open this file';
 
   Future<void> _cacheImage(AttachmentTag tag) async {
     try {
@@ -1772,7 +1936,7 @@ class ConversationController extends GetxController
         !m.isDeleted &&
         !m.isEncryptedUnsupported &&
         !isForm &&
-        !(m.isEncrypted && AttachmentTag.parse(m.text) != null);
+        AttachmentMessage.copyText(m.text).trim().isNotEmpty;
     return SelectionTarget(
       id: m.msgId,
       canReply:
@@ -1802,7 +1966,7 @@ class ConversationController extends GetxController
   }
 
   /// Quick reaction on the one selected message: leaves selection, then
-  /// toggles (a second tap on my own emoji removes it).
+  /// sets it (a second tap on my own emoji removes it, another replaces it).
   Future<void> reactSelected(String emoji) async {
     final m = selectedMessages.singleOrNull;
     selection.clear();
@@ -1811,7 +1975,11 @@ class ConversationController extends GetxController
 
   Future<void> copyMany(List<Message> list) => Clipboard.setData(
     ClipboardData(
-      text: [for (final m in list) ForwardedText.parse(m.text).text].join('\n'),
+      text: [
+        for (final m in list)
+          if (!m.isEncryptedUnsupported)
+            AttachmentMessage.copyText(ForwardedText.parse(m.text).text),
+      ].join('\n'),
     ),
   );
 
@@ -1838,8 +2006,9 @@ class ConversationController extends GetxController
   List<Reaction> reactionsOf(Message m) =>
       m.isDeleted ? const [] : Reaction.parse(m.reactionsJson, me);
 
-  /// Toggles my [emoji] on [m]. Returns a plain-words problem, or null; the
-  /// chips change when the server's reaction event arrives.
+  /// Sets my [emoji] on [m] (one per person: a different emoji replaces mine,
+  /// the same one removes it). Returns a plain-words problem, or null; the
+  /// chips change at once and the server's reaction event settles them.
   Future<String?> react(Message m, String emoji) async {
     if (!canReact(m)) return "That message can't take a reaction yet.";
     if (SeedUi.isActive) {
@@ -1897,6 +2066,13 @@ class ConversationController extends GetxController
     }
   }
 
+  /// My username and display name, lower case: the author of a forward line is
+  /// shown as "You" when it matches ([ChatNames.authorOf]).
+  Set<String> get myNames {
+    final name = (store.identity.value?.name ?? '').trim().toLowerCase();
+    return {me, if (name.isNotEmpty) name};
+  }
+
   String get _myName {
     final name = store.identity.value?.name ?? '';
     return name.isNotEmpty ? name : (store.userId ?? me);
@@ -1913,14 +2089,14 @@ class ConversationController extends GetxController
   /// name, with Retry for those that failed.
   Future<void> forward(Message m, List<Conversation> chosen) async {
     final line = Forward.text(m, forwarder: _myName, author: _authorOf(m));
-    final tag = Forward.tagOf(m);
+    final files = Forward.filesOf(m);
     final failed = <Conversation>[];
     for (final c in chosen) {
       final result = SeedUi.isActive
           ? SendResult.queued
-          : tag == null
+          : files.isEmpty
           ? await messages.sendText(c.convId, line)
-          : await messages.sendForwardedAttachment(c.convId, line, tag);
+          : await messages.sendForwardedAttachment(c.convId, line, files);
       if (SeedUi.isActive) {
         SeedMessages.send(c.convId, line, isEncrypted: false);
       }
@@ -1942,8 +2118,11 @@ class ConversationController extends GetxController
     );
   }
 
-  Future<void> copy(Message m) =>
-      Clipboard.setData(ClipboardData(text: ForwardedText.parse(m.text).text));
+  Future<void> copy(Message m) => Clipboard.setData(
+    ClipboardData(
+      text: AttachmentMessage.copyText(ForwardedText.parse(m.text).text),
+    ),
+  );
 
   /// Deletes one of my messages. Returns a plain-words problem, or null.
   Future<String?> delete(Message m) async {
@@ -2024,6 +2203,7 @@ class ConversationController extends GetxController
     }
     tour?.cancel();
     commandsTour?.dispose();
+    _emoji?.dispose();
     for (final d in _ticketDetails.values) {
       d.onClose();
     }
@@ -2036,13 +2216,14 @@ class ConversationController extends GetxController
     _noticeTimer?.cancel();
     _seedTimer?.cancel();
     _listWorker?.dispose();
+    _approvalWorker?.dispose();
+    _noticeRowWorker?.dispose();
     _onlineWorker?.dispose();
     _setupWorker?.dispose();
     _noticeWorker?.dispose();
     _noticesSub?.cancel();
-    for (final upload in uploads) {
-      upload.cancel.cancel();
-    }
+    final told = tray.leave();
+    if (told != null) AppNotices.info(told);
     _imageCancel.cancel();
     for (final download in downloads.values) {
       download.cancel.cancel();

@@ -8,9 +8,11 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../core/utils/attachment_kinds.dart';
 import '../core/utils/attachment_tag.dart';
 import 'repositories/attachment_repository.dart';
 import '../core/log/app_log.dart';
+import '../core/network/api_endpoints.dart';
 
 enum OpenOutcome { opened, noApp, failed }
 
@@ -63,7 +65,7 @@ class AttachmentCache {
     if (path.startsWith('http://') || path.startsWith('https://')) {
       path = Uri.tryParse(path)?.path ?? '';
     }
-    const prefix = '/uploads/';
+    const prefix = ApiEndpoints.uploadsPrefix;
     if (!path.startsWith(prefix)) return null;
     final match = _serverName.firstMatch(path.substring(prefix.length));
     if (match == null) return null;
@@ -259,7 +261,7 @@ class AttachmentCache {
   /// when the name has no extension a document can have.
   Future<File?> writeForOpening(String name, Uint8List bytes) async {
     final ext = _extensionOf(name);
-    if (!AttachmentRepository.documentMimes.containsKey(ext)) return null;
+    if (AttachmentKinds.documentOf(ext) == null) return null;
     final stem = p
         .basenameWithoutExtension(name.split(RegExp(r'[/\\]')).last)
         .replaceAll(RegExp(r'[^A-Za-z0-9 ._()-]'), '_')

@@ -1,12 +1,13 @@
 // Port of the web's `recordTone.js`: what a record's colour says. Pure Dart.
 
 /// Where a record stands for the person looking at it.
-enum InboxState { completed, rejected, waiting, pending, assigned }
+enum InboxState { completed, rejected, returned, waiting, pending, assigned }
 
 /// The words of each state (the web's `STATE_WORDS`).
 const inboxStateWords = {
   InboxState.completed: 'Completed',
   InboxState.rejected: 'Declined',
+  InboxState.returned: 'Returned',
   InboxState.waiting: 'Waiting for approval',
   InboxState.pending: 'Pending: waiting for action',
   InboxState.assigned: 'Assigned: open, with someone else',
@@ -88,6 +89,7 @@ InboxState recordStateOf({
   bool isFinal = false,
   bool isWaiting = false,
   bool isDeclined = false,
+  bool isReturned = false,
   String statusText = '',
   String holder = '',
   List<String> via = const [],
@@ -95,6 +97,9 @@ InboxState recordStateOf({
   String view = '',
 }) {
   if (isFinal) return InboxState.completed;
+  if (isReturned || answerWord(statusText) == 'returned') {
+    return InboxState.returned;
+  }
   if (isDeclined || _wentWrong.hasMatch(answerWord(statusText))) {
     return InboxState.rejected;
   }

@@ -553,7 +553,7 @@ class SeedUi {
 
   static List<Conversation>? _conversations;
 
-  /// Pin or mute in the sample list, so the long-press menu works in this mode.
+  /// Pin or mute in the sample list, so the swipe actions work in this mode.
   static void setFlags(String convId, {bool? isPinned, bool? isMuted}) {
     _conversations = [
       for (final c in conversations())

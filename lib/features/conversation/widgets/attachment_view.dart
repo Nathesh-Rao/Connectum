@@ -56,37 +56,52 @@ class _Picture extends StatelessWidget {
                 c.viewedImage(tag);
                 AttachmentViewer.show(context, provider);
               },
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          child: SizedBox(
-            width: AppSpacing.attachmentWidth,
-            height: AppSpacing.attachmentHeight,
-            child: ColoredBox(
-              color: AppColors.fill,
-              child: isLoading
-                  ? const Center(
-                      child: AppSpinner(
-                        size: AppSpinnerSize.lg,
-                        isStandalone: true,
-                      ),
-                    )
-                  : provider == null
-                  ? error
-                  : Image(
-                      key: ValueKey('${tag.url}#$retries'),
-                      image: ResizeImage(provider, width: _decodeWidth.toInt()),
-                      fit: BoxFit.cover,
-                      frameBuilder: (context, child, frame, isSync) =>
-                          AnimatedOpacity(
-                            opacity: isSync || frame != null ? 1 : 0,
-                            duration: AppDurations.base,
-                            curve: AppCurves.out,
-                            child: child,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final width = box.maxWidth.isFinite
+                ? (box.maxWidth < AppSpacing.attachmentWidth
+                      ? box.maxWidth
+                      : AppSpacing.attachmentWidth)
+                : AppSpacing.attachmentWidth;
+            return ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.chatBubbleInner),
+              child: SizedBox(
+                width: width,
+                height:
+                    width *
+                    AppSpacing.attachmentHeight /
+                    AppSpacing.attachmentWidth,
+                child: ColoredBox(
+                  color: AppColors.fill,
+                  child: isLoading
+                      ? const Center(
+                          child: AppSpinner(
+                            size: AppSpinnerSize.lg,
+                            isStandalone: true,
                           ),
-                      errorBuilder: (context, _, _) => error,
-                    ),
-            ),
-          ),
+                        )
+                      : provider == null
+                      ? error
+                      : Image(
+                          key: ValueKey('${tag.url}#$retries'),
+                          image: ResizeImage(
+                            provider,
+                            width: _decodeWidth.toInt(),
+                          ),
+                          fit: BoxFit.cover,
+                          frameBuilder: (context, child, frame, isSync) =>
+                              AnimatedOpacity(
+                                opacity: isSync || frame != null ? 1 : 0,
+                                duration: AppDurations.base,
+                                curve: AppCurves.out,
+                                child: child,
+                              ),
+                          errorBuilder: (context, _, _) => error,
+                        ),
+                ),
+              ),
+            );
+          },
         ),
       );
     });
@@ -139,6 +154,7 @@ class _Document extends StatelessWidget {
         onOpen: () => c.openFile(tag),
         onCancel: () => c.cancelDownload(tag),
         onShare: () => c.shareFile(tag),
+        isMine: isMine,
       );
     });
   }

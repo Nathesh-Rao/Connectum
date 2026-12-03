@@ -104,7 +104,9 @@ class _TourPointerState extends State<TourPointer>
   Future<void> play(Rect target, TourGesture gesture) async {
     final rect = _local(target.topLeft) & target.size;
     final isSwipe =
-        gesture == TourGesture.swipeRight || gesture == TourGesture.swipeLeft;
+        gesture == TourGesture.swipe ||
+        gesture == TourGesture.swipeRight ||
+        gesture == TourGesture.swipeLeft;
     final start = isSwipe
         ? Offset(rect.left + rect.width * 0.25, rect.center.dy)
         : rect.center;
@@ -125,7 +127,7 @@ class _TourPointerState extends State<TourPointer>
       case TourGesture.longPress:
         _act.duration = AppDurations.tourHold;
         await _guard(_act.forward(from: 0));
-      case TourGesture.swipeRight || TourGesture.swipeLeft:
+      case TourGesture.swipe || TourGesture.swipeRight || TourGesture.swipeLeft:
         final sign = gesture == TourGesture.swipeRight ? 1.0 : -1.0;
         final reach = (rect.width * 0.5).clamp(0.0, TourPointer.swipeReach);
         _trailFrom = start;

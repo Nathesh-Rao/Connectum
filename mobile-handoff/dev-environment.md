@@ -17,6 +17,8 @@ Facts from the backend's dev doc (13 Nov 2026) and `reference/test-env/MOBILE_TE
 
 ## Run the app against dev
 
+**Defaults are production** (`https://connectum.app`, `wss://connectum.app/ws`). Local dev against the BE machine needs the two `--dart-define`s below; without them the app talks to production. The host in use is logged at startup (`AppLog` tag `config`, Profile > Logs).
+
 `BASE_URL` has no `/api/sd`: the app appends it (`AppConfig.apiBase`). `WS_URL` is used exactly as given, so it includes `/ws`.
 
 ```
@@ -65,3 +67,6 @@ The record flow is live on dev (`records.mine`, `record.*`, `submission.history`
 3. Dev values of `CHAT_RATE_LIMIT_MAX`, `CONNECTUM_E2E` and `CONNECTUM_API_ALLOW_PRIVATE`.
 4. Whether the dev instance has a file storage profile (attachments).
 5. ~~Is the record flow live on dev?~~ Answered 13 Nov: yes (PR #752, release `061ed545`); `status.*` is gone (`unknown_action`) and `task.get` stays (there is no `task.fetch`). The app uses the record flow only: `mobile-handoff/records-and-tickets.md`.
+
+## REST endpoints in the app
+Every REST path lives in `lib/core/network/api_endpoints.dart` (`ApiEndpoints`). Paths are relative to `AppConfig.apiBase` (`BASE_URL` + `ApiEndpoints.prefix`, `/api/sd`); names ending `FromOrigin` start at the server origin (`/upload`, `/api/sd/files...`). To add an endpoint, add a constant or a static method there; `test/core/no_hardcoded_endpoints_test.dart` fails on a literal anywhere else in `lib/`.

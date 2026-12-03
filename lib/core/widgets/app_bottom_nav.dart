@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:connectum/core/theme/theme.dart';
+import 'app_content_width.dart';
 import 'app_png_icon.dart';
 
 class AppNavItem {
@@ -53,19 +54,21 @@ class AppBottomNav extends StatelessWidget {
           AppSpacing.xxs,
           AppSpacing.navPaddingBottom + MediaQuery.paddingOf(context).bottom,
         ),
-        child: SizedBox(
-          height: AppSpacing.navItemHeight,
-          child: Row(
-            children: [
-              for (var i = 0; i < items.length; i++)
-                Expanded(
-                  child: _NavButton(
-                    item: items[i],
-                    isActive: i == index,
-                    onTap: () => onSelected(i),
+        child: AppContentWidth(
+          child: SizedBox(
+            height: AppSpacing.navItemHeight,
+            child: Row(
+              children: [
+                for (var i = 0; i < items.length; i++)
+                  Expanded(
+                    child: _NavButton(
+                      item: items[i],
+                      isActive: i == index,
+                      onTap: () => onSelected(i),
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

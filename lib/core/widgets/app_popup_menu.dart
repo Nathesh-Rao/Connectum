@@ -62,9 +62,26 @@ class AppPopupMenuCard extends StatelessWidget {
 
   final List<AppMenuItem> items;
 
-  static Future<void> show(BuildContext anchor, List<AppMenuItem> items) {
-    final box = anchor.findRenderObject()! as RenderBox;
-    final bottom = box.localToGlobal(Offset(0, box.size.height)).dy;
+  static Future<void> show(BuildContext anchor, List<AppMenuItem> items) =>
+      _open(anchor, items, isBeside: false, isLeft: false);
+
+  /// Opens at the anchor itself, lined up with its left or right edge, and
+  /// above it when there is no room below.
+  static Future<void> showBeside(
+    BuildContext anchor,
+    List<AppMenuItem> items, {
+    required bool isLeft,
+  }) => _open(anchor, items, isBeside: true, isLeft: isLeft);
+
+  static Future<void> _open(
+    BuildContext anchor,
+    List<AppMenuItem> items, {
+    required bool isBeside,
+    required bool isLeft,
+  }) {
+    final box = anchor.findRenderObject();
+    if (box is! RenderBox) return Future<void>.value();
+    final rect = box.localToGlobal(Offset.zero) & box.size;
     final isStill = MediaQuery.disableAnimationsOf(anchor);
     return showGeneralDialog<void>(
       context: anchor,
@@ -78,6 +95,12 @@ class AppPopupMenuCard extends StatelessWidget {
           AppSpacing.popupMenuMaxWidth,
           media.size.width - 2 * AppSpacing.popupMenuMargin,
         );
+        final height =
+            items.length * AppSpacing.popupMenuRow + 2 * AppSpacing.xs;
+        final isAbove =
+            isBeside &&
+            rect.bottom + height > media.size.height - media.padding.bottom;
+        final room = math.max(0.0, media.size.width - width);
         return MediaQuery(
           data: media.copyWith(
             textScaler: media.textScaler.clamp(
@@ -88,8 +111,25 @@ class AppPopupMenuCard extends StatelessWidget {
           child: Stack(
             children: [
               Positioned(
-                top: bottom,
-                right: AppSpacing.popupMenuMargin,
+                top: isAbove ? null : rect.bottom,
+                bottom: isAbove ? media.size.height - rect.top : null,
+                left: isBeside && isLeft
+                    ? math.min(
+                        math.max(rect.left, AppSpacing.popupMenuMargin),
+                        room,
+                      )
+                    : null,
+                right: !isBeside
+                    ? AppSpacing.popupMenuMargin
+                    : isLeft
+                    ? null
+                    : math.min(
+                        math.max(
+                          media.size.width - rect.right,
+                          AppSpacing.popupMenuMargin,
+                        ),
+                        room,
+                      ),
                 width: width,
                 child: AppPopupMenuCard(items: items),
               ),
@@ -103,7 +143,7 @@ class AppPopupMenuCard extends StatelessWidget {
           opacity: t,
           child: ScaleTransition(
             scale: Tween<double>(begin: 0.9, end: 1).animate(t),
-            alignment: Alignment.topRight,
+            alignment: isLeft ? Alignment.topLeft : Alignment.topRight,
             child: child,
           ),
         );

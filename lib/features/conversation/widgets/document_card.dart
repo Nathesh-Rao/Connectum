@@ -20,6 +20,7 @@ class DocumentCard extends StatelessWidget {
     required this.onShare,
     this.progress = 0,
     this.error,
+    this.isMine = false,
   });
 
   final AttachmentTag tag;
@@ -28,6 +29,11 @@ class DocumentCard extends StatelessWidget {
   /// 0 to 1; 0 while the length is unknown.
   final double progress;
   final String? error;
+
+  /// Drawn inside my own (strong colour) bubble: a lighter translucent
+  /// surface with light text. In a received bubble it is a soft tint of the
+  /// chat's accent.
+  final bool isMine;
   final VoidCallback onDownload;
   final VoidCallback onOpen;
   final VoidCallback onCancel;
@@ -35,6 +41,9 @@ class DocumentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = ChatPalette.of(context);
+    final nameColor = isMine ? p.onOutgoing : p.onIncoming;
+    final detailColor = isMine ? p.onOutgoingMeta : p.onSoft;
     final info = DocumentInfo.of(tag);
     final isFailed = state == DocumentButtonState.failed;
     final isBusy = state == DocumentButtonState.downloading;
@@ -72,45 +81,57 @@ class DocumentCard extends StatelessWidget {
           DocumentButtonState.done => onOpen,
         },
         onLongPress: onShare,
-        child: Container(
-          width: AppSpacing.attachmentWidth,
-          padding: const EdgeInsets.all(AppSpacing.xs),
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: AppColors.cardLine),
-          ),
-          child: Row(
-            children: [
-              _TypeTile(info: info),
-              const SizedBox(width: AppSpacing.xs),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      info.shortName,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.readableStrong,
-                    ),
-                    Text(
-                      detail,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: isFailed ? AppText.error : AppText.caption,
-                    ),
-                  ],
+        child: LayoutBuilder(
+          builder: (context, box) => Container(
+            width:
+                box.maxWidth.isFinite &&
+                    box.maxWidth < AppSpacing.attachmentWidth
+                ? box.maxWidth
+                : AppSpacing.attachmentWidth,
+            padding: const EdgeInsets.all(AppSpacing.xs),
+            decoration: BoxDecoration(
+              color: p.innerFor(isMine: isMine),
+              borderRadius: BorderRadius.circular(kBubbleInnerRadius),
+            ),
+            child: Row(
+              children: [
+                _TypeTile(info: info, isMine: isMine),
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        info.shortName,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.readableStrong.copyWith(
+                          color: nameColor,
+                        ),
+                      ),
+                      Text(
+                        detail,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.caption.copyWith(
+                          color: isFailed && !isMine
+                              ? AppColors.error
+                              : detailColor,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              if (state != DocumentButtonState.done)
-                _ActionButton(
-                  state: state,
-                  progress: progress,
-                  onCancel: onCancel,
-                ),
-            ],
+                if (state != DocumentButtonState.done)
+                  _ActionButton(
+                    state: state,
+                    progress: progress,
+                    onCancel: onCancel,
+                    isMine: isMine,
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -119,27 +140,31 @@ class DocumentCard extends StatelessWidget {
 }
 
 class _TypeTile extends StatelessWidget {
-  const _TypeTile({required this.info});
+  const _TypeTile({required this.info, required this.isMine});
 
   final DocumentInfo info;
+  final bool isMine;
 
+  /// Every file type looks the same in a bubble: a translucent tone of the
+  /// bubble's text colour, the extension label in that text colour. The
+  /// per-type colours stay on the other screens.
   @override
   Widget build(BuildContext context) {
-    final palette = info.kind.palette;
+    final p = ChatPalette.of(context);
     return Container(
+      key: const ValueKey('file-tile'),
       width: AppSpacing.documentTile,
       height: AppSpacing.documentTile,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: palette.background,
-        borderRadius: BorderRadius.circular(AppRadius.control),
-        border: Border.all(color: palette.border),
+        color: p.fileTileFor(isMine: isMine),
+        borderRadius: BorderRadius.circular(kBubbleInnerRadius),
       ),
       child: Text(
         info.tileLabel,
         maxLines: 1,
         style: AppText.label.copyWith(
-          color: palette.foreground,
+          color: p.textFor(isMine: isMine),
           fontWeight: FontWeight.w800,
         ),
       ),
@@ -152,14 +177,19 @@ class _ActionButton extends StatelessWidget {
     required this.state,
     required this.progress,
     required this.onCancel,
+    required this.isMine,
   });
 
   final DocumentButtonState state;
   final double progress;
   final VoidCallback onCancel;
+  final bool isMine;
 
   @override
   Widget build(BuildContext context) {
+    final p = ChatPalette.of(context);
+    final fill = isMine ? p.onOutgoing : p.accent;
+    final glyph = isMine ? p.outgoing : p.onAccent;
     return ConstrainedBox(
       constraints: const BoxConstraints(
         minWidth: AppSpacing.documentAction,
@@ -172,23 +202,30 @@ class _ActionButton extends StatelessWidget {
           child: KeyedSubtree(
             key: ValueKey(state),
             child: switch (state) {
-              DocumentButtonState.idle => const _Round(
-                color: AppColors.primaryBright,
+              DocumentButtonState.idle => _Round(
+                color: fill,
                 child: Icon(
                   Icons.file_download_outlined,
                   size: 22,
-                  color: AppColors.white,
+                  color: glyph,
                 ),
               ),
               DocumentButtonState.downloading => _Ring(
                 progress: progress,
                 onCancel: onCancel,
+                color: isMine ? p.onOutgoing : p.accent,
+                track: isMine ? p.onOutgoingSoft : p.surface,
+                ink: isMine ? p.onOutgoing : p.accent,
               ),
               DocumentButtonState.done => const SizedBox.shrink(),
-              DocumentButtonState.failed => const _Round(
-                color: AppColors.white,
-                borderColor: AppColors.error,
-                child: Icon(Icons.refresh, size: 22, color: AppColors.error),
+              DocumentButtonState.failed => _Round(
+                color: isMine ? p.onOutgoing : AppColors.white,
+                borderColor: isMine ? null : AppColors.error,
+                child: Icon(
+                  Icons.refresh,
+                  size: 22,
+                  color: isMine ? p.outgoing : AppColors.error,
+                ),
               ),
             },
           ),
@@ -224,10 +261,19 @@ class _Round extends StatelessWidget {
 /// The progress ring with the percentage in it, or a cross while the length
 /// is unknown. A tap cancels.
 class _Ring extends StatelessWidget {
-  const _Ring({required this.progress, required this.onCancel});
+  const _Ring({
+    required this.progress,
+    required this.onCancel,
+    required this.color,
+    required this.track,
+    required this.ink,
+  });
 
   final double progress;
   final VoidCallback onCancel;
+  final Color color;
+  final Color track;
+  final Color ink;
 
   @override
   Widget build(BuildContext context) => GestureDetector(
@@ -243,20 +289,16 @@ class _Ring extends StatelessWidget {
             child: CircularProgressIndicator(
               value: progress > 0 ? progress : null,
               strokeWidth: 3,
-              color: AppColors.primaryBright,
-              backgroundColor: AppColors.primaryTint,
+              color: color,
+              backgroundColor: track,
             ),
           ),
           progress > 0
               ? Text(
                   '${(progress * 100).round()}%',
-                  style: AppText.label.copyWith(color: AppColors.primaryStrong),
+                  style: AppText.label.copyWith(color: ink),
                 )
-              : const Icon(
-                  Icons.close,
-                  size: 16,
-                  color: AppColors.primaryStrong,
-                ),
+              : Icon(Icons.close, size: 16, color: ink),
         ],
       ),
     ),

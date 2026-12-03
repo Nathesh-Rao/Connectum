@@ -1,5 +1,15 @@
 import 'package:flutter/painting.dart';
 
+/// The chat bubble shell's corner radius (dp): every bubble kind reads it.
+const double kBubbleRadius = 8;
+
+/// Inner cards of a bubble (file card, quote block, link preview) and media
+/// that sits inside the bubble's padding.
+const double kBubbleInnerRadius = 6;
+
+/// The border of a record bubble, drawn along the bubble path.
+const double kBubbleRecordBorderWidth = 1.5;
+
 class AppRadius {
   AppRadius._();
 
@@ -16,6 +26,13 @@ class AppRadius {
   static const double segment = 7;
   static const double badge = 4;
   static const double bubbleTail = 4;
+
+  /// The chat bubble shell: one radius for every message kind, and the radius
+  /// of media inside it (the outer radius minus the vertical padding).
+  static const double chatBubble = kBubbleRadius;
+  static const double chatBubbleInner = kBubbleInnerRadius;
+  static const double composerPill = 25;
+  static const double composerCard = 24;
 
   static const controlAll = BorderRadius.all(Radius.circular(control));
   static const mdAll = BorderRadius.all(Radius.circular(md));

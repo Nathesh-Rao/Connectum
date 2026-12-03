@@ -14,6 +14,7 @@ class OnboardingView extends GetView<OnboardingController> {
     final slides = OnboardingController.slides;
     return AppScaffold(
       isScrollable: false,
+      hasWidthLimit: false,
       // the animation slot is full-bleed; everything else keeps the page padding
       padding: EdgeInsets.zero,
       body: Column(
@@ -104,9 +105,11 @@ class OnboardingView extends GetView<OnboardingController> {
     );
   }
 
-  static Widget _pad(Widget child) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-    child: child,
+  static Widget _pad(Widget child) => AppContentWidth(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+      child: child,
+    ),
   );
 }
 

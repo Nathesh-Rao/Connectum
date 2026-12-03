@@ -142,6 +142,7 @@ class StructRecordCardData {
       approval: switch (row.recordStatus.toLowerCase()) {
         'pending' => 'Waiting for approval',
         'rejected' => 'Declined',
+        'returned' => 'Returned',
         _ => '',
       },
       by: row.byName.isNotEmpty ? row.byName : row.by,

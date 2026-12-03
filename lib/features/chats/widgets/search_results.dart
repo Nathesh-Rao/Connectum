@@ -6,8 +6,7 @@ import 'package:connectum/core/utils/utils.dart';
 import 'package:connectum/core/widgets/widgets.dart';
 import '../chats_controller.dart';
 import '../models/message_hit.dart';
-import 'conversation_actions_sheet.dart';
-import 'conversation_tile.dart';
+import 'conversation_swipe_tile.dart';
 
 class SearchResults extends StatelessWidget {
   const SearchResults({super.key, required this.controller});
@@ -33,18 +32,16 @@ class SearchResults extends StatelessWidget {
       }
       return ListView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
         children: [
           if (conversations.isNotEmpty) ...[
             const _Heading('Conversations'),
             for (final conv in conversations)
-              ConversationTile(
+              ConversationSwipeTile(
                 key: ValueKey('c-${conv.convId}'),
+                swipeId: 'search:${conv.convId}',
                 conversation: conv,
                 controller: c,
                 onTap: () => c.open(conv.convId),
-                onLongPress: () =>
-                    ConversationActionsSheet.show(context, c, conv),
               ),
           ],
           if (messages.isNotEmpty) ...[
@@ -69,7 +66,12 @@ class _Heading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: AppSpacing.lg, bottom: AppSpacing.xs),
+    padding: const EdgeInsets.fromLTRB(
+      AppSpacing.page,
+      AppSpacing.lg,
+      AppSpacing.page,
+      AppSpacing.xs,
+    ),
     child: Text(text, style: AppText.eyebrow),
   );
 }
@@ -91,6 +93,7 @@ class _MessageRow extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         decoration: const BoxDecoration(
           border: Border(bottom: BorderSide(color: AppColors.line)),

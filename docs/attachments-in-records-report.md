@@ -105,7 +105,7 @@ What is still needed once the BE adds the new fields and action:
 
 ## 5. Uploads, as they work today
 
-- Picked via `AttachmentRepository` (`image_picker`, `file_picker`), checked against 10 MB (`RecordLimits.maxFileBytes`, `record_commands.dart:66`; the picker applies about 9.5 MB).
+- Picked via `AttachmentRepository` (`image_picker`, `file_picker`), checked against 10 MB (`RecordLimits.maxFileBytes`, `record_commands.dart:66`; the picker applies the chat's per-kind limits: documents 20 MB, pictures 8 MB).
 - Uploaded **as soon as chosen**, streamed as raw bytes (`File.openRead()`, no base64, no chunking), with `onSendProgress` and a cancel token (`form_file_repository.dart:59-82`).
 - The form value is the list of ids of finished uploads (`form_controller.dart:922-927`), sent in `tstruct.submit` / `submissions.update` values.
 - Errors: 401/403 session ended, 413 too large, other 4xx the server's message, else "Couldn't upload that file. Try again." with retry per file; the temp copy is deleted after a good upload.

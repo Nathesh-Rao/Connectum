@@ -10,6 +10,7 @@ class TicketDetailRow {
     required this.label,
     required this.value,
     this.priority,
+    this.isCopyable = false,
   });
 
   final IconData icon;
@@ -18,6 +19,9 @@ class TicketDetailRow {
 
   /// The tone of a priority value; the row shows it as a pill.
   final AppTone? priority;
+
+  /// The value can be selected and copied (a handle, a role, a status).
+  final bool isCopyable;
 
   static const _icons = [
     (['also tell', 'notify', 'cc'], Icons.groups_outlined),

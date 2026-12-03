@@ -1,11 +1,12 @@
 import 'dart:async';
 
 import 'package:connectum/core/theme/app_tones.dart';
+import 'package:connectum/core/widgets/app_button.dart';
 import 'package:connectum/data/models/approval.dart';
 import 'package:connectum/data/socket/socket_service.dart';
 import 'package:connectum/features/inbox/models/approval_rules.dart';
 import 'package:connectum/features/inbox/widgets/approval_card.dart';
-import 'package:connectum/features/inbox/widgets/approval_reason_sheet.dart';
+import 'package:connectum/features/inbox/widgets/approval_answer_sheet.dart';
 import 'package:connectum/features/inbox/widgets/approval_filter_bar.dart';
 import 'package:connectum/features/inbox/widgets/approvals_pane.dart';
 import 'package:flutter/material.dart';
@@ -95,9 +96,9 @@ void main() {
         await pump(tester, card(ap(1, type: e.key)));
         expect(find.text(e.value), findsOneWidget);
         expect(find.text('Waiting for you'), findsOneWidget);
-        expect(find.text('Approve'), findsOneWidget);
-        expect(find.text('Decline'), findsOneWidget);
-        expect(find.text('Return'), findsNothing);
+        expect(find.byTooltip('Approve'), findsOneWidget);
+        expect(find.byTooltip('Decline'), findsOneWidget);
+        expect(find.byTooltip('Return'), findsNothing);
         expect(tester.takeException(), isNull);
       });
     }
@@ -110,8 +111,9 @@ void main() {
       expect(find.text('Amount'), findsOneWidget);
       expect(find.text('120'), findsOneWidget);
       expect(find.text('Step 1 of 2'), findsOneWidget);
-      expect(find.text('Return'), findsOneWidget);
-      expect(find.text('Dismiss'), findsOneWidget);
+      expect(find.byTooltip('Return'), findsOneWidget);
+      expect(find.byTooltip('Dismiss'), findsNothing);
+      expect(find.text('Dismiss'), findsNothing);
     });
   });
 
@@ -122,13 +124,13 @@ void main() {
         card(ap(1, canRespond: false, direction: Approval.outgoing)),
       );
       expect(find.text('Waiting for approval'), findsOneWidget);
-      expect(find.text('Approve'), findsNothing);
+      expect(find.byTooltip('Approve'), findsNothing);
     });
 
     testWidgets('declined', (tester) async {
       await pump(tester, card(ap(1, status: 'rejected', canRespond: false)));
       expect(find.text('Declined'), findsOneWidget);
-      expect(find.text('Approve'), findsNothing);
+      expect(find.byTooltip('Approve'), findsNothing);
     });
 
     testWidgets('approved', (tester) async {
@@ -140,7 +142,7 @@ void main() {
       await pump(tester, card(ap(1, status: 'ignored', canRespond: false)));
       expect(find.text('Waiting for you'), findsNothing);
       expect(find.text('Declined'), findsNothing);
-      expect(find.text('Approve'), findsNothing);
+      expect(find.byTooltip('Approve'), findsNothing);
     });
   });
 
@@ -153,7 +155,7 @@ void main() {
       tester,
     ) async {
       final cases = <(Approval, AppTone, String)>[
-        (ap(1), AppTones.yellow, 'Waiting for you'),
+        (ap(1), AppTones.violet, 'Waiting for you'),
         (
           ap(2, canRespond: false, direction: Approval.outgoing),
           AppTones.violet,
@@ -214,19 +216,19 @@ void main() {
       expect(find.text('v8'), findsNothing);
       await tester.tap(find.textContaining('Show more'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
       expect(find.text('v8'), findsOneWidget);
       await tester.tap(find.text('Show less'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
       expect(find.text('v8'), findsNothing);
     });
 
     testWidgets('a form footer fits 320 px at text scale 1.5', (tester) async {
       await pump(tester, card(ap(1)), width: 320, scale: 1.5);
-      expect(find.text('Approve'), findsOneWidget);
-      expect(find.text('Return'), findsOneWidget);
-      expect(find.text('Dismiss'), findsOneWidget);
+      expect(find.byTooltip('Approve'), findsOneWidget);
+      expect(find.byTooltip('Return'), findsOneWidget);
+      expect(find.byTooltip('Decline'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -245,7 +247,7 @@ void main() {
           ap(1, type: 'associate'),
           ApprovalAction.reject,
         ),
-        isFalse,
+        AnswerResult.failed,
       );
       gate.complete({
         'request': {'id': 1, 'type': 'associate', 'status': 'accepted'},
@@ -262,12 +264,14 @@ void main() {
       rig.routes['req.respond'] = (args) =>
           throw const SocketCallError('forbidden');
       await pump(tester, card(ap(1, type: 'associate')));
-      await tester.tap(find.text('Approve'));
+      await tester.tap(find.byTooltip('Approve'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(AppButton, 'Approve'));
       await tester.pump();
       await tester.runAsync(settle);
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(rig.controller.approvals.leaving, isEmpty);
-      expect(find.text('Approve'), findsOneWidget);
+      expect(find.byTooltip('Approve'), findsOneWidget);
     });
   });
 
@@ -283,7 +287,7 @@ void main() {
     }
   });
 
-  testWidgets('Approve answers on one tap', (tester) async {
+  testWidgets('Approve asks first, then answers', (tester) async {
     rig.routes['req.respond'] = (args) => {
       'request': {
         'id': 1,
@@ -293,28 +297,36 @@ void main() {
       },
     };
     await pump(tester, card(ap(1, type: 'associate')));
-    await tester.tap(find.text('Approve'));
+    await tester.tap(find.byTooltip('Approve'));
+    await tester.pumpAndSettle();
+    expect(find.text('Approve this request?'), findsOneWidget);
+    expect(rig.argsOf('req.respond'), isEmpty);
+    await tester.tap(find.widgetWithText(AppButton, 'Approve'));
     await tester.pump();
     await tester.runAsync(settle);
     expect(rig.argsOf('req.respond').single, {'id': 1, 'action': 'accept'});
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets(
-    'Decline of a form opens the sheet; of a connection it does not',
-    (tester) async {
-      await pump(tester, card(ap(1)));
-      await tester.tap(find.text('Decline'));
-      await tester.pumpAndSettle();
-      expect(find.text('Decline request'), findsOneWidget);
-      expect(find.text('Allow resubmission'), findsOneWidget);
-      expect(find.text('Note'), findsOneWidget);
-      expect(rig.argsOf('req.respond'), isEmpty);
-    },
-  );
+  testWidgets('Decline of a form opens a sheet that says it is final', (
+    tester,
+  ) async {
+    await pump(tester, card(ap(1)));
+    await tester.tap(find.byTooltip('Decline'));
+    await tester.pumpAndSettle();
+    expect(find.text('Decline this record?'), findsOneWidget);
+    expect(find.textContaining('A decline is final'), findsOneWidget);
+    expect(find.text('Allow resubmission'), findsNothing);
+    expect(find.byType(Switch), findsNothing);
+    expect(rig.argsOf('req.respond'), isEmpty);
+  });
 
   group('the status strip', () {
-    Finder strip() => find.byKey(const ValueKey('inbox-status-strip'));
+    Finder strip() => find.byWidgetPredicate(
+      (w) =>
+          w.key == const ValueKey('inbox-status-strip') ||
+          w.key == const ValueKey('approval-action-bar'),
+    );
 
     testWidgets('each state shows its words in the strip, no pill', (
       tester,
@@ -330,6 +342,7 @@ void main() {
       ];
       for (final (a, word) in cases) {
         await pump(tester, card(a));
+        await tester.pumpAndSettle();
         expect(strip(), findsOneWidget, reason: word);
         expect(
           find.descendant(of: strip(), matching: find.text(word)),
@@ -339,15 +352,19 @@ void main() {
       }
     });
 
-    testWidgets('the strip is above the action buttons, below the rows', (
+    testWidgets('the status words sit left of the buttons, below the rows', (
       tester,
     ) async {
       await pump(tester, card(ap(1)));
       final rows = tester.getTopLeft(find.text('Amount')).dy;
-      final s = tester.getTopLeft(strip()).dy;
-      final buttons = tester.getTopLeft(find.text('Approve')).dy;
-      expect(rows, lessThan(s));
-      expect(s, lessThan(buttons));
+      final bar = tester.getRect(strip());
+      final words = tester.getRect(find.text('Waiting for you'));
+      final approve = tester.getRect(find.byTooltip('Approve'));
+      final decline = tester.getRect(find.byTooltip('Decline'));
+      expect(rows, lessThan(bar.top));
+      expect(words.right, lessThan(approve.left));
+      expect(approve.right, lessThan(decline.left));
+      expect(bar.right - decline.right, lessThan(20));
     });
 
     testWidgets('the circle sits at the right edge (no menu)', (tester) async {
@@ -371,7 +388,7 @@ void main() {
     });
   });
 
-  group('the reason sheet', () {
+  group('the answer sheet', () {
     Future<void> open(
       WidgetTester tester,
       Approval a,
@@ -383,7 +400,7 @@ void main() {
         tester,
         Builder(
           builder: (context) => TextButton(
-            onPressed: () => ApprovalReasonSheet.show(
+            onPressed: () => ApprovalAnswerSheet.show(
               context,
               rig.controller.approvals,
               a,
@@ -399,30 +416,9 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('the form decline sheet opens with Send and takes typing', (
+    testWidgets('fits 320 px at text scale 1.5 and cuts typing at 500', (
       tester,
     ) async {
-      await open(tester, ap(1), ApprovalAction.reject);
-      Finder send() => find.text('Send');
-      expect(send(), findsOneWidget);
-      await tester.enterText(find.byType(TextField).first, 'No receipt');
-      await tester.pump();
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('Return has no resubmission switch', (tester) async {
-      await open(tester, ap(1), ApprovalAction.returnIt);
-      expect(find.text('Return to sender'), findsOneWidget);
-      expect(find.text('Allow resubmission'), findsNothing);
-      expect(find.byType(Switch), findsNothing);
-    });
-
-    testWidgets('the switch starts off on a form decline', (tester) async {
-      await open(tester, ap(1), ApprovalAction.reject);
-      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
-    });
-
-    testWidgets('fits 320 px at text scale 1.5', (tester) async {
       await open(tester, ap(1), ApprovalAction.reject, width: 320, scale: 1.5);
       expect(tester.takeException(), isNull);
       await tester.enterText(find.byType(TextField).first, 'x' * 600);
@@ -507,7 +503,7 @@ void main() {
     expect(find.text('Rejected 0'), findsOneWidget);
     expect(find.text('Closed 1'), findsNothing);
     await tester.tap(find.text('Pending 1'));
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Apply'));
     await tester.pump(const Duration(milliseconds: 500));
     expect(

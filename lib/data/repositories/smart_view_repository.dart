@@ -723,7 +723,9 @@ class SmartViewRepository extends GetxService with WidgetsBindingObserver {
           values: row.values,
           labels: held?.labels ?? const {},
           files: held?.files ?? row.files,
-          canEdit: held?.canEdit ?? false,
+          canEdit: raw is Map && raw['canEdit'] is bool
+              ? row.canEdit
+              : held?.canEdit ?? false,
           isReceived: held?.isReceived ?? !isMine,
         ),
       );

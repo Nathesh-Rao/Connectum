@@ -12,6 +12,12 @@ import 'package:get/get.dart';
 
 class _FakeChats extends Fake implements ChatsController {
   @override
+  final designationTick = 0.obs;
+
+  @override
+  String designationOf(Conversation c) => '';
+
+  @override
   final minute = DateTime.now().obs;
 
   final _isOnline = false.obs;

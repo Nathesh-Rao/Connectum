@@ -47,6 +47,8 @@ class ChatsBinding extends Bindings {
         messages: Get.find<MessageRepository>(),
         presence: Get.find<PresenceRepository>(),
         profiles: Get.find<PeopleProfiles>(),
+        approvals: Get.find<ApprovalRepository>(),
+        inbox: Get.find<InboxRepository>(),
         feed: Get.find<FeedRepository>(),
         store: store,
         connectivity: connectivity,

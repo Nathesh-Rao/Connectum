@@ -39,6 +39,15 @@ class LogoutSheet extends StatelessWidget {
             style: AppText.error,
           ),
         ],
+        const SizedBox(height: AppSpacing.md),
+        Obx(
+          () => AppCheckbox(
+            value: c.shouldForgetDevice.value,
+            onChanged: (v) => c.shouldForgetDevice.value = v,
+            label: 'Also forget this device',
+            helper: 'Next sign-in will ask for an email code again.',
+          ),
+        ),
         const SizedBox(height: AppSpacing.lg),
         Obx(
           () => AppButton.secondary(

@@ -66,6 +66,16 @@ class SecuritySheets {
     ).whenComplete(() => _isIssueOpen = false);
   }
 
+  /// Asks before every remembered-device token on this phone is deleted.
+  static Future<void> confirmForgetDevice(
+    BuildContext context,
+    SecurityController c,
+  ) => AppBottomSheet.show<void>(
+    context,
+    title: 'Forget this device?',
+    child: _ConfirmForget(controller: c),
+  );
+
   /// Asks before a removal and runs it. Returns true when it was removed.
   static Future<void> confirmRemove(
     BuildContext context,
@@ -193,6 +203,43 @@ class _ConfirmRemove extends StatelessWidget {
             onPressed: () async {
               final isOk = await c.remove(device);
               if (isOk && context.mounted) Navigator.of(context).pop();
+            },
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        AppButton.secondary(
+          label: 'Cancel',
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ],
+    );
+  }
+}
+
+class _ConfirmForget extends StatelessWidget {
+  const _ConfirmForget({required this.controller});
+
+  final SecurityController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Next sign-in will ask for an email code again.',
+          style: AppText.readable,
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        Obx(
+          () => AppButton.primary(
+            label: 'Forget this device',
+            isCentered: true,
+            isLoading: c.isForgetting.value,
+            onPressed: () async {
+              await c.forgetDevice();
+              if (context.mounted) Navigator.of(context).pop();
             },
           ),
         ),

@@ -36,5 +36,5 @@ MIT: get, dio, lottie, file_picker, quickjs_engine, pdfrx, archive. BSD-3: web_s
 flutter clean && flutter pub get
 flutter build appbundle --release --dart-define=BASE_URL=https://connectum.app --dart-define=WS_URL=wss://connectum.app/ws
 ```
-No `DEMO_MODE`, `START_ROUTE` or `CRASH_REPORTING` (the first two are ignored in release anyway). Needs `android/key.properties`. Output: `build/app/outputs/bundle/release/app-release.aab`. versionCode comes from `+N` in pubspec `version: x.y.z+N`; raise N for every upload. Upload in Play Console > Testing > Internal testing first.
+`BASE_URL` / `WS_URL` default to production, so the two defines are optional (an Xcode archive passes none). No `DEMO_MODE`, `START_ROUTE` or `CRASH_REPORTING` (the first two are ignored in release anyway). Needs `android/key.properties`. Output: `build/app/outputs/bundle/release/app-release.aab`. versionCode comes from `+N` in pubspec `version: x.y.z+N`; raise N for every upload. Upload in Play Console > Testing > Internal testing first.
 Warning: a release/Play install over the DEBUG-signed app needs an uninstall (signatures differ), which wipes app data and encryption keys. Test on another device or accept a fresh login. Never `flutter install` / `flutter run --release` onto the dev phone.

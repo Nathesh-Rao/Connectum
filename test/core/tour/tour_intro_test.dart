@@ -2,7 +2,6 @@ import 'package:connectum/core/tour/tour_demo.dart';
 import 'package:connectum/core/tour/tour_id.dart';
 import 'package:connectum/core/tour/tour_service.dart';
 import 'package:connectum/core/tour/tour_step.dart';
-import 'package:connectum/core/tour/tour_store.dart';
 import 'package:connectum/core/tour/tour_texts.dart';
 import 'package:connectum/core/tour/widgets/tour_intro_dialog.dart';
 import 'package:flutter/material.dart';
@@ -12,8 +11,7 @@ import 'tour_test_support.dart';
 
 void main() {
   late List<GlobalKey> keys;
-  late Map<String, String> data;
-  final introKey = TourStore.introKeyOf('u1');
+  late MemoryTourFile data;
   var hasSample = false;
   var isRealData = false;
 
@@ -36,7 +34,7 @@ void main() {
 
   setUp(() {
     keys = [GlobalKey(), GlobalKey(), GlobalKey()];
-    data = {};
+    data = MemoryTourFile();
     hasSample = false;
     isRealData = false;
   });
@@ -73,7 +71,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(await result, TourStart.started);
-    expect(data[introKey], '1');
+    expect(await memoryStore(data, true).isIntroSeen('u1'), isTrue);
     expect(find.text(TourTexts.introTitle), findsNothing);
     expect(find.text('T0'), findsOneWidget);
     service.skip();
@@ -81,7 +79,7 @@ void main() {
   });
 
   testWidgets('not shown again after a restart', (tester) async {
-    data[introKey] = '1';
+    await memoryStore(data, true).markIntroSeen();
     final service = newService();
     final (result, _) = await begin(tester, service);
     expect(find.text(TourTexts.introTitle), findsNothing);
@@ -103,7 +101,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(await result, TourStart.started);
-    expect(data[introKey], '1');
+    expect(await memoryStore(data, true).isIntroSeen('u1'), isTrue);
     expect(find.text('T0'), findsOneWidget);
     service.skip();
     await tester.pump(const Duration(milliseconds: 100));
@@ -144,9 +142,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(await result, TourStart.seen);
-    expect(data[introKey], '1');
+    final fresh = memoryStore(data, true);
+    expect(await fresh.isIntroSeen('u1'), isTrue);
     for (final id in TourId.values) {
-      expect(data[TourStore.keyOf('u1', id)], '1');
+      expect(await fresh.isSeen('u1', id), isTrue);
     }
     expect(hasSample, isFalse);
   });
@@ -154,10 +153,10 @@ void main() {
   testWidgets('Replay all tours brings the intro back once per round', (
     tester,
   ) async {
-    data[introKey] = '1';
+    await memoryStore(data, true).markIntroSeen();
     final service = newService();
     await service.resetAll();
-    expect(data.containsKey(introKey), isFalse);
+    expect(await memoryStore(data, true).isIntroSeen('u1'), isFalse);
     isRealData = true;
     final (result, context) = await begin(tester, service);
     expect(find.text(TourTexts.introTitle), findsOneWidget);
@@ -182,17 +181,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
   });
 
-  test('the intro flag is per user', () async {
-    final a = TourService(userId: () => 'u1', store: memoryStore(data, true));
-    final b = TourService(userId: () => 'u2', store: memoryStore(data, true));
-    data[TourStore.introKeyOf('u1')] = '1';
-    expect(TourStore.introKeyOf('u1'), isNot(TourStore.introKeyOf('u2')));
-    expect(await memoryStore(data, true).isIntroSeen('u2'), isFalse);
-    await b.resetAll();
-    expect(data[TourStore.introKeyOf('u1')], '1', reason: 'u1 is untouched');
-    await a.resetAll();
-    expect(data.containsKey(TourStore.introKeyOf('u1')), isFalse);
-  });
+  test(
+    'the intro flag is per install, and Replay resets it for everyone',
+    () async {
+      final store = memoryStore(data, true);
+      await store.markIntroSeen();
+      expect(await memoryStore(data, true).isIntroSeen('u2'), isTrue);
+      await TourService(userId: () => 'u2', store: store).resetAll();
+      expect(await memoryStore(data, true).isIntroSeen('u1'), isFalse);
+      expect(await memoryStore(data, true).isIntroSeen('u2'), isFalse);
+    },
+  );
 
   testWidgets('tap outside and back keep the dialog', (tester) async {
     final service = newService();
@@ -203,7 +202,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text(TourTexts.introTitle), findsOneWidget);
-    expect(data.containsKey(introKey), isFalse);
+    expect(await memoryStore(data, true).isIntroSeen('u1'), isFalse);
     await tester.tap(find.text(TourTexts.introStart));
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 100));

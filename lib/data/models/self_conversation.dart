@@ -53,23 +53,7 @@ class SelfConversation {
   /// new text shows at once with a clock instead of the tick).
   static const editPending = 'edit:pending';
 
-  /// Notes have no edit window: Edit shows on every sent note whatever its
-  /// age (direct chats and groups keep the server's 15 minutes). The server
-  /// may still answer `expired` until it exempts self notes (requested, not
-  /// confirmed); that edit is dropped without retry. Set this to true to bring
-  /// the local check back.
-  static const hasEditWindow = false;
-
-  /// The server's `CHAT_EDIT_WINDOW_SEC` (900 s), counted to the moment it
-  /// RECEIVES the edit. Used only while [hasEditWindow] is true.
-  static const editWindow = Duration(minutes: 15);
-
   static bool isSelf(String convId) => convId == id;
-
-  /// True while a note made at [noteTs] can be edited at [nowMs]: always,
-  /// unless [hasEditWindow].
-  static bool isInEditWindow(int noteTs, int nowMs) =>
-      !hasEditWindow || nowMs - noteTs <= editWindow.inMilliseconds;
 
   /// The marks a note can take: they have their own client, so they are
   /// never refused here.

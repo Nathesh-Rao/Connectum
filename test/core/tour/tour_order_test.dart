@@ -10,6 +10,7 @@ void main() {
   late List<GlobalKey> keys;
   late TourService service;
   late DateTime clock;
+  late String user;
 
   List<TourStep> steps() => [
     for (var i = 0; i < 3; i++)
@@ -19,8 +20,9 @@ void main() {
   setUp(() {
     keys = List.generate(3, (_) => GlobalKey());
     clock = DateTime(2026, 11, 26, 9);
+    user = 'u1';
     service = TourService(
-      userId: () => 'u1',
+      userId: () => user,
       store: memoryStore(),
       now: () => clock,
     );
@@ -47,6 +49,21 @@ void main() {
       expect(service.isActive.value, isFalse);
       expect(await service.isSeen(id), isFalse);
     }
+  });
+
+  testWidgets('the after rule holds across accounts on one install', (
+    tester,
+  ) async {
+    await tester.pumpWidget(TourHarness(keys: keys));
+    await service.markSeen(TourId.chatList);
+    user = 'u2';
+    expect(
+      await start(tester, TourId.chat, after: TourId.chatList),
+      TourStart.started,
+    );
+    await pumpTour(tester);
+    service.cancel();
+    await tester.pump();
   });
 
   testWidgets('a chatList that was only cancelled does not unlock them', (

@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import 'package:connectum/core/theme/theme.dart';
 import 'package:connectum/core/widgets/widgets.dart';
 import '../../demo/demo_mode.dart';
+import 'package:connectum/features/authentication/authentication.dart';
 import 'verification_controller.dart';
 
 class VerificationView extends GetView<VerificationController> {
@@ -118,6 +119,10 @@ class VerificationView extends GetView<VerificationController> {
                       ),
                     );
                   }),
+                  if (c.canRemember) ...[
+                    RememberSignInBox(isTicked: c.shouldRemember),
+                    const SizedBox(height: AppSpacing.xs),
+                  ],
                   const SizedBox(height: AppSpacing.xs),
                   Obx(
                     () => AppButton.primary(
@@ -128,8 +133,9 @@ class VerificationView extends GetView<VerificationController> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       AppButton.text(
                         label: 'Change email',

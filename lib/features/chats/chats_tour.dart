@@ -31,9 +31,9 @@ class ChatsTour {
   final firstRowKey = GlobalKey(debugLabel: 'tour-chats-row');
 
   /// The steps, top to bottom. My Work Space is always there (it is pinned
-  /// above the list in every state); the long-press step needs a chat, so a
+  /// above the list in every state); the swipe step needs a chat, so a
   /// person with no chats gets no chat step at all.
-  List<TourStep> steps({required bool isEmpty}) => [
+  List<TourStep> steps({required bool isEmpty, VoidCallback? onRowShown}) => [
     TourStep(
       target: switcherKey,
       icon: Icons.business_outlined,
@@ -69,7 +69,8 @@ class ChatsTour {
         title: TourTexts.chatRowTitle,
         body: TourTexts.chatRowBody,
         tone: AppTones.green,
-        gesture: TourGesture.longPress,
+        gesture: TourGesture.swipe,
+        onShown: onRowShown,
       ),
     TourStep(
       target: newChatKey,
@@ -90,12 +91,15 @@ class ChatsTour {
 
   /// Starts the tour on the chat list. The header's context is the one inside
   /// this screen's route.
-  Future<TourStart> start({required bool isEmpty}) async {
+  Future<TourStart> start({
+    required bool isEmpty,
+    VoidCallback? onRowShown,
+  }) async {
     final context = headerKey.currentContext;
     if (context == null || !context.mounted) return TourStart.blocked;
     return service.start(
       TourId.chatList,
-      steps(isEmpty: isEmpty),
+      steps(isEmpty: isEmpty, onRowShown: onRowShown),
       context: context,
     );
   }

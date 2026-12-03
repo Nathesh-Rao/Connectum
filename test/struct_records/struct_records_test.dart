@@ -234,7 +234,7 @@ void main() {
         ],
       );
       final c = await boot(tester, rig);
-      bool can(int id) => c.canChange(c.rows.firstWhere((r) => r.id == id));
+      bool can(int id) => c.canEdit(c.rows.firstWhere((r) => r.id == id));
       expect(can(1), isTrue);
       expect(can(2), isFalse, reason: "someone else's record");
       expect(can(3), isFalse, reason: 'waiting for approval');
@@ -267,7 +267,7 @@ void main() {
         final c = await boot(tester, rig);
         final row = c.rows.single;
         expect(c.canDelete(row), isDelete);
-        expect(c.canChange(row), isTrue);
+        expect(c.canEdit(row), isTrue);
         expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
         expect(
           find.byIcon(Icons.delete_outline),
@@ -278,10 +278,69 @@ void main() {
       });
     }
 
+    // me is alex. Rows: 1 is alex's, 2 is maya's.
+    for (final edit in [true, false]) {
+      for (final del in [true, false]) {
+        testWidgets('matrix: creatorCanEdit $edit, creatorCanDelete $del', (
+          tester,
+        ) async {
+          Future<StructRecordsController> as(String owner) async {
+            final def = {
+              ..._definition(owner: owner),
+              if (!edit) 'creatorCanEdit': false,
+              if (!del) 'creatorCanDelete': false,
+            };
+            return boot(
+              tester,
+              Rig(rows: [_sub(1, 'alex'), _sub(2, 'maya')], def: def),
+            );
+          }
+
+          // The author, who is not the owner (an administrator who is not the
+          // owner or a data-access editor looks the same on maya's row: no
+          // button, the server decides).
+          var c = await as('boss');
+          expect(c.canEdit(c.rows.firstWhere((r) => r.id == 1)), edit);
+          expect(c.canDelete(c.rows.firstWhere((r) => r.id == 1)), del);
+          expect(c.canEdit(c.rows.firstWhere((r) => r.id == 2)), isFalse);
+          expect(c.canDelete(c.rows.firstWhere((r) => r.id == 2)), isFalse);
+
+          // The owner: held by Edit on their own record, keeps Delete, and
+          // deletes another person's record.
+          c = await as('alex');
+          expect(c.canEdit(c.rows.firstWhere((r) => r.id == 1)), edit);
+          expect(c.canDelete(c.rows.firstWhere((r) => r.id == 1)), isTrue);
+          expect(c.canEdit(c.rows.firstWhere((r) => r.id == 2)), isFalse);
+          expect(c.canDelete(c.rows.firstWhere((r) => r.id == 2)), isTrue);
+
+          // A form made in the admin builder has no owner: with Delete off,
+          // nobody is offered it.
+          c = await as('');
+          expect(c.canEdit(c.rows.firstWhere((r) => r.id == 1)), edit);
+          expect(c.canDelete(c.rows.firstWhere((r) => r.id == 1)), del);
+          expect(c.canDelete(c.rows.firstWhere((r) => r.id == 2)), isFalse);
+        });
+      }
+    }
+
+    testWidgets('a record waiting for approval has neither, owner or not', (
+      tester,
+    ) async {
+      final c = await boot(
+        tester,
+        Rig(
+          rows: [_sub(1, 'alex', status: 'pending')],
+          def: _definition(owner: 'alex'),
+        ),
+      );
+      expect(c.canEdit(c.rows.single), isFalse);
+      expect(c.canDelete(c.rows.single), isFalse);
+    });
+
     testWidgets('a name in another case is still me', (tester) async {
       final rig = Rig(rows: [_sub(1, 'ALEX')]);
       final c = await boot(tester, rig);
-      expect(c.canChange(c.rows.single), isTrue);
+      expect(c.canEdit(c.rows.single), isTrue);
     });
 
     testWidgets("the organisation's own lists and the history are read only", (
@@ -294,7 +353,7 @@ void main() {
         final rig = Rig(def: def);
         final c = await boot(tester, rig);
         expect(c.canAdd.value, isFalse);
-        expect(c.canChange(c.rows.first), isFalse);
+        expect(c.canEdit(c.rows.first), isFalse);
         expect(find.text('New record'), findsNothing);
         expect(find.bySemanticsLabel('Edit record 1'), findsNothing);
       }

@@ -24,10 +24,16 @@ class _Auth implements AuthRepository {
   int calls = 0;
   String? lastEmail;
   String? lastPassword;
+  bool? lastShouldRemember;
 
   @override
-  Future<IdentityInfo> loginWithPassword(String email, String password) async {
+  Future<IdentityInfo> loginWithPassword(
+    String email,
+    String password, {
+    bool shouldRemember = false,
+  }) async {
     calls++;
+    lastShouldRemember = shouldRemember;
     lastEmail = email;
     lastPassword = password;
     if (failure != null) throw failure!;

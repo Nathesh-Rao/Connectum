@@ -36,6 +36,24 @@ Allowed types, limits and stored extension (the whole table is code, `chat_web_u
 
 Not accepted (so a picker must filter or convert): **HEIC/HEIF** (iPhone photos), `image/bmp`, `image/svg+xml`, `.doc`, `.xls`, `.ppt` (old Office), `text/csv`, `application/zip`, `audio/mpeg` (mp3), `audio/aac`, `audio/wav`, `video/x-matroska`, `video/3gpp`. The web composer's file input is `accept="*/*"` (`Composer.jsx:915-921`) and its comment mentions ZIP, but the server answers `415`.
 
+### 2.1a What the app sends: the one kind table (30 Nov 2026)
+
+The server takes a **content type**, not an extension: for documents only pdf, docx, xlsx, pptx and `text/plain` (`chat_web_upload.erl`, `?ALLOWED_UPLOAD_TYPES`; the bytes are checked against that type). So any file that really is plain text (valid UTF-8, no NUL byte) can go as `text/plain`, whatever its extension; the stored copy is `.txt`, and the real name travels in the tag's `name`. The app does exactly that for the text kinds below. `lib/core/utils/attachment_kinds.dart` (`AttachmentKinds`) is the single table; the document picker, the tray, "Share to Connectum" (file previews and Logs) and `AttachmentRepository.describeFile` all read it. The web composer has no list at all (`accept="*/*"`, it sends the browser's own type, so a `.md` or `.csv` gets `415` there and falls back to a local copy only the sender sees).
+
+| Extension | Sent as (upload part and tag `type`) | Tag `kind` | Limit | Bytes checked on the phone (as the server does) |
+|---|---|---|---|---|
+| pdf | `application/pdf` | file | 20 MB | starts `%PDF-` |
+| docx, xlsx, pptx | the OOXML type | file | 20 MB | starts `PK\3\4` |
+| txt, md, markdown, csv, tsv, json, rtf, log, yaml, yml | `text/plain` | file | 20 MB | the whole file is valid UTF-8 with no NUL byte |
+| png, jpg, jpeg, webp, gif | their image type | image | 8 MB | the picture's signature |
+
+Video and sound: the server takes them (video 25 MB, sound 8 MB) but the phone does not offer them from the files picker; unchanged.
+
+Still refused, with the reason shown naming the file: scripts, installers and programs (apk, exe, msi, bat, cmd, sh, jar, dmg, app, js, py and the like: they can run code); html, htm, svg, xml (open as a web page, the app never shows them); zip, rar, 7z, tar, gz (the server takes no archive: a zip cannot be sent as text); doc, xls, ppt and other old or other-vendor office files (the server takes only the three OOXML kinds: save in the newer format); video and sound from the files picker; anything else unknown. The server accepts none of the code, web-page or archive kinds, so the web cannot send them either.
+
+Encrypted chats: the file is sealed first and uploaded as `application/x-connectum-e2e` (the type and name are hidden); the same local checks and limits apply (the blob is the file plus 16 bytes), and the tag inside the encrypted message carries the real `name` and the same `type` as a plain chat would.
+
+
 Hard request cap: body at most 26 MB (`MAX_BODY_SIZE` = video 25 MB + 1 MB, `chat_web_upload.erl:11`), larger gets `413 "File too large (max 25 MB)"` (`:71`, with the body drained first so the client sees the JSON, not a reset).
 
 **Deployment trap (not a code fact, a config fact).** nginx in front of `/upload` has `client_max_body_size 9m` (`nginx/setup-tls.sh:97`) or `10m` for the whole server (`nginx/connectum.conf.reference:31`, no override in its `/upload` block). Documents up to 20 MB and video up to 25 MB are accepted by Erlang but **nginx answers `413` first** (an nginx HTML error page, not the JSON `{"error"}`). Practical limit today is about 9 MB for everything unless production differs. See question 1.

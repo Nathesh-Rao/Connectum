@@ -136,7 +136,7 @@ Message object inside `history.list`: `{id, ts, from, text, kind, private, react
 | `dm_ack` | S>C | `{"type":"dm_ack","with":"bob","status":"delivered\|queued","id":9,"ts":..}` | `/msg` accepted | `queued` = recipient offline |
 | `group_msg_ack` | S>C | `{"type":"group_msg_ack","group":"g","id":6,"ts":..}` | | |
 | `host_ack` | S>C | `{"type":"host_ack","host":"hr","status":"delivered","id":4,"ts":..}` | | |
-| `/edit global <id> <text>` / `/edit dm <user> <id> <text>` / `/edit group <group> <id> <text>` | C>S | `/edit dm bob 9 fixed` | sender only, within 900 s (env `CHAT_EDIT_WINDOW_SEC`) | `edited` / `dm_edited` / `group_edited`, or `edit_denied` |
+| `/edit global <id> <text>` / `/edit dm <user> <id> <text>` / `/edit group <group> <id> <text>` | C>S | `/edit dm bob 9 fixed` | sender only, at any age (since 27 Nov 2026 no 15-minute window; `CHAT_EDIT_WINDOW_SEC` is an optional operator limit, then `edit_denied` `expired`) | `edited` / `dm_edited` / `group_edited`, or `edit_denied` |
 | `edited` | S>C | `{"type":"edited","scope":"global","messageId":1,"text":"..","editedTs":..}` | | |
 | `dm_edited` | S>C | `{"type":"dm_edited","messageId":9,"text":"..","editedTs":..,"userA":"alice","userB":"bob"}` | | |
 | `group_edited` | S>C | `{"type":"group_edited","group":"g","messageId":5,"text":"..","editedTs":..}` | | |

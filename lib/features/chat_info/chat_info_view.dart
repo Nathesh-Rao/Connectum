@@ -5,7 +5,9 @@ import 'package:connectum/core/theme/theme.dart';
 import 'package:connectum/core/widgets/widgets.dart';
 import 'package:connectum/features/chats/chats.dart';
 import 'chat_info_controller.dart';
+import 'models/chat_info.dart';
 import 'widgets/chat_info_body.dart';
+import 'widgets/chat_info_members.dart';
 
 /// The info of a conversation: reached by tapping the conversation header.
 /// Read only; it works from what is stored.
@@ -61,7 +63,23 @@ class ChatInfoView extends GetView<ChatInfoController> {
                 onOpenTicket: c.openTicket,
                 onAddPeople: c.addPeople,
                 onOpenMember: c.openMember,
-                onOpenMemberProfile: c.openMemberProfile,
+                onOpenMemberPhoto: (m) => AppAvatarPhotoViewer.open(
+                  context,
+                  name: m.name,
+                  picture: c.pictureOf(m.user),
+                  heroTag: ChatInfoMembers.heroTagOf(m.user),
+                ),
+                onOpenPhoto:
+                    data.photo != null || data.kind == ChatInfoKind.personal
+                    ? () => AppAvatarPhotoViewer.open(
+                        context,
+                        name: data.title,
+                        picture: data.photo,
+                        heroTag: chatInfoHeaderHeroTag,
+                        kind: AppAvatarKind.person,
+                      )
+                    : null,
+                onOpenGroup: c.openGroup,
                 pictureOf: c.pictureOf,
                 onRename: () {
                   final renamer = c.renamer;

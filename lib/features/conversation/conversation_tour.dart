@@ -34,7 +34,7 @@ class ConversationTourCaps {
   final bool canAttach;
   final bool canReact;
 
-  /// Own text messages can be edited (for 15 minutes).
+  /// Own text messages can be edited (at any age).
   final bool canEdit;
   final bool canReply;
   final bool canDelete;
@@ -215,13 +215,7 @@ class ConversationTour {
           target: selectionBarKey,
           icon: Icons.checklist,
           title: TourTexts.chatOptionsTitle,
-          body: TourTexts.optionsBody(
-            bar,
-            more,
-            note: actions.contains(SelectionAction.edit)
-                ? TourTexts.editWindowNote
-                : null,
-          ),
+          body: TourTexts.optionsBody(bar, more),
           tone: AppTones.primary,
           isAllowed: () => TourService.isVisible(messageKey),
           actions: [_select()],

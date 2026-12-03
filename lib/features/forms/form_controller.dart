@@ -16,6 +16,7 @@ import 'package:connectum/data/socket/socket.dart';
 import '../../data/form_logic/form_logic_service.dart';
 import '../../data/form_logic/form_logic_values.dart';
 import '../../data/form_logic/sample_forms.dart';
+import '../../data/records/record_size.dart';
 import '../../core/routes/app_routes.dart';
 import '../../data/session_store.dart';
 import 'form_rules.dart';
@@ -467,8 +468,14 @@ class FormController extends GetxController {
         final ids = input.value.value;
         if (ids is List) {
           for (final id in ids) {
+            final known = launch.savedFiles[idText(id)];
             input.files.add(
-              FormFileItem(name: 'Attached file', size: 0, id: idText(id)),
+              FormFileItem(
+                name: known?.name ?? 'Attached file',
+                size: known?.size ?? 0,
+                mime: known?.mime ?? '',
+                id: idText(id),
+              ),
             );
           }
         }
@@ -1318,6 +1325,26 @@ class FormController extends GetxController {
       }
       final values = buildValues();
       final def = definition!;
+      final tooLarge = switch (launch.mode) {
+        FormMode.create || FormMode.resend => submissions.sizeProblem(
+          launch.name,
+          values,
+          cid: cid,
+          scope: def.scope,
+          chat: launch.mode == FormMode.create ? chatToSend : null,
+        ),
+        FormMode.edit || FormMode.resubmit => submissions.editSizeProblem(
+          launch.name,
+          '${launch.submissionId}',
+          values,
+          cid: cid,
+          isResubmit: launch.mode == FormMode.resubmit,
+        ),
+      };
+      if (tooLarge != null) {
+        _showTooLarge(tooLarge, values);
+        return;
+      }
       switch (launch.mode) {
         case FormMode.create:
           await submissions.submitForm(
@@ -1353,6 +1380,21 @@ class FormController extends GetxController {
     } finally {
       if (!_isClosing) isSubmitting.value = false;
     }
+  }
+
+  /// The record is over the 256 KB a request may be: nothing is sent and
+  /// nothing is lost; the largest fields say so, and the person cuts them.
+  void _showTooLarge(String message, Map<String, dynamic> values) {
+    GlobalKey? first;
+    for (final t in RecordSize.largest(values, count: 2)) {
+      final input = fields[t.key];
+      if (input == null) continue;
+      input.error.value =
+          'Too large to send (${RecordSize.kb(t.bytes)}). Shorten it.';
+      first ??= input.key;
+    }
+    banner.value = message;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollTo(first));
   }
 
   /// The server's own refusal, put on the fields it names.

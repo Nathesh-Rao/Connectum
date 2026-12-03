@@ -1,6 +1,7 @@
 import 'models/sv_row.dart';
 import 'models/sv_source.dart';
 import 'sv_cell_format.dart';
+import 'package:connectum/core/utils/long_text.dart';
 
 /// What one record card prints, from the web's default column order (key
 /// field, No., By, Submitted, Approval, status field, With, Progress, own
@@ -68,7 +69,7 @@ class SvCardContent {
     ].take(ownFields);
     final approval = row.approval;
     return SvCardContent(
-      title: title,
+      title: LongText.clip(title, 200),
       number: '${row.id}',
       by: row.byName.isNotEmpty ? row.byName : row.by,
       submitted: SvCell.stamp(row.ts),

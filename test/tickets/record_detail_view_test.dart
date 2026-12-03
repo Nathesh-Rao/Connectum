@@ -2,6 +2,7 @@ import 'package:connectum/core/routes/app_routes.dart';
 import 'package:connectum/core/widgets/app_state_view.dart';
 import 'package:connectum/data/socket/socket_service.dart';
 import 'package:connectum/data/records/record_commands.dart';
+import 'package:connectum/core/widgets/app_button.dart';
 import 'package:connectum/data/repositories/approval_repository.dart';
 import 'package:connectum/data/repositories/feed_repository.dart';
 import 'package:connectum/data/repositories/inbox_repository.dart';
@@ -301,13 +302,24 @@ void main() {
     expect(find.text('Approval #41'), findsOneWidget);
     expect(find.text('Waiting for approval'), findsWidgets);
     expect(find.byKey(const ValueKey('record-action-bar')), findsOneWidget);
-    expect(find.text('Approve'), findsOneWidget);
-    expect(find.text('Decline'), findsOneWidget);
-    expect(find.text('Return'), findsOneWidget);
-    expect(find.text('Dismiss'), findsOneWidget);
+    expect(find.byTooltip('Approve'), findsOneWidget);
+    expect(find.byTooltip('Return'), findsOneWidget);
+    expect(find.byTooltip('Decline'), findsOneWidget);
+    expect(find.byTooltip('Dismiss'), findsNothing);
+    expect(find.text('Dismiss'), findsNothing);
     expect(find.text('Edit'), findsNothing);
+    final approve = tester.getRect(find.byTooltip('Approve'));
+    final ret = tester.getRect(find.byTooltip('Return'));
+    final decline = tester.getRect(find.byTooltip('Decline'));
+    expect(approve.right, lessThan(ret.left));
+    expect(ret.right, lessThan(decline.left));
 
-    await tester.tap(find.text('Approve'));
+    await tester.tap(find.byTooltip('Approve'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('Approve this record?'), findsOneWidget);
+    expect(socket.calls.where((c) => c.action == 'req.respond'), isEmpty);
+    await tester.tap(find.widgetWithText(AppButton, 'Approve'));
     await tester.pump();
     await tester.runAsync(settle);
     await tester.pump(const Duration(milliseconds: 300));
@@ -327,20 +339,22 @@ void main() {
       actions: _actions(hasMenu: false, status: ''),
       requests: [_request(7, record: 41)],
     );
-    await tester.tap(find.text('Decline'));
+    await tester.tap(find.byTooltip('Decline'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
-    expect(find.text('Decline request'), findsOneWidget);
+    expect(find.text('Decline this record?'), findsOneWidget);
+    expect(find.textContaining('A decline is final'), findsOneWidget);
     expect(socket.calls.where((c) => c.action == 'req.respond'), isEmpty);
     await tester.enterText(find.byType(TextField).first, 'Missing receipt');
     await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.text('Send'));
+    await tester.tap(find.widgetWithText(AppButton, 'Decline'));
     await tester.pump();
     await tester.runAsync(settle);
     await tester.pump(const Duration(milliseconds: 500));
     final sent = socket.calls.firstWhere((c) => c.action == 'req.respond');
     expect(sent.args['action'], 'reject');
     expect(sent.args['reason'], 'Missing receipt');
+    expect(sent.args.containsKey('allowResubmit'), isFalse);
   });
 
   testWidgets('a gone record says so; no bar', (tester) async {
@@ -377,7 +391,7 @@ void main() {
         scale: 1.5,
       );
       expect(tester.takeException(), isNull);
-      expect(find.text('Approve'), findsOneWidget);
+      expect(find.byTooltip('Approve'), findsOneWidget);
       await tester.drag(find.byType(CustomScrollView), const Offset(0, -2000));
       await tester.pump();
       expect(tester.takeException(), isNull);

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:connectum/core/theme/theme.dart';
+import 'package:connectum/core/utils/utils.dart';
 import 'package:connectum/core/widgets/widgets.dart';
 
 /// Shown while the list is scrolled up: jumps to the newest message, with a
@@ -19,6 +20,7 @@ class ScrollToLatestButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = ChatPalette.of(context);
     return IgnorePointer(
       ignoring: !isVisible,
       child: AnimatedScale(
@@ -46,15 +48,12 @@ class ScrollToLatestButton extends StatelessWidget {
                     Container(
                       width: AppSpacing.scrollButton,
                       height: AppSpacing.scrollButton,
-                      decoration: const BoxDecoration(
-                        color: AppColors.white,
+                      decoration: BoxDecoration(
+                        color: p.accent,
                         shape: BoxShape.circle,
                         boxShadow: AppShadows.card,
                       ),
-                      child: const Icon(
-                        Icons.keyboard_arrow_down,
-                        color: AppColors.ink,
-                      ),
+                      child: Icon(Icons.keyboard_arrow_down, color: p.onAccent),
                     ),
                     if (count > 0)
                       Positioned(

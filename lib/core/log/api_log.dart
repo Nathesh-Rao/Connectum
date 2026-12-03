@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'app_log.dart';
 import 'log_formatter.dart';
 import 'log_redaction.dart';
+import '../network/api_endpoints.dart';
 
 /// The one place API calls are written to the log file: two lines per call
 /// (`->` request, `<-` answer) sharing a counter id. Bodies go through
@@ -121,7 +122,7 @@ class ApiCall {
   }
 
   String _headers(Map<String, Object?> h) {
-    if (h.isEmpty || action.endsWith('/version')) return '';
+    if (h.isEmpty || action.endsWith(ApiEndpoints.version)) return '';
     final kept = LogRedaction.headers(h);
     return kept.isEmpty
         ? ''

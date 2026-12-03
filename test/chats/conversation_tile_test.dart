@@ -4,6 +4,7 @@ import 'package:connectum/core/utils/relative_time.dart';
 import 'package:connectum/core/widgets/app_avatar.dart';
 import 'package:connectum/core/widgets/app_unread_badge.dart';
 import 'package:connectum/data/models/conversation.dart';
+import 'package:connectum/data/profile/presence.dart';
 import 'package:connectum/features/chats/chats_controller.dart';
 import 'package:connectum/features/chats/widgets/conversation_tile.dart';
 import 'package:flutter/material.dart';
@@ -12,10 +13,22 @@ import 'package:get/get.dart';
 
 class _FakeChats extends Fake implements ChatsController {
   @override
+  final designationTick = 0.obs;
+
+  @override
+  String designationOf(Conversation c) => '';
+
+  @override
   final minute = DateTime.now().obs;
 
   @override
-  AppPresenceDot presenceFor(Conversation c) => AppPresenceDot.none;
+  Presence? moodFor(Conversation c) => null;
+
+  @override
+  AppPresenceDot presenceFor(Conversation c) {
+    minute.value;
+    return AppPresenceDot.none;
+  }
 }
 
 final _ts = DateTime.now().millisecondsSinceEpoch;
@@ -86,5 +99,25 @@ void main() {
       find.text(RelativeTime.label(_ts, DateTime.now())),
     );
     expect(time.style!.color, AppColors.muted);
+  });
+
+  testWidgets('a waiting approval shows its line and the icon', (tester) async {
+    final c =
+        Conversation(
+          convId: 'dm:ana',
+          kind: 'dm',
+          title: 'Ana Rao',
+          lastTs: _ts,
+        ).withWaitingApproval(
+          text: 'Leave request waiting for your approval',
+          count: 2,
+        );
+    await tester.pumpWidget(host(c));
+    expect(
+      find.text('Leave request waiting for your approval'),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Icons.fact_check_outlined), findsOneWidget);
+    expect(c.unread, 2);
   });
 }

@@ -1,4 +1,7 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 
 import 'package:connectum/core/log/log.dart';
 import 'package:connectum/core/utils/utils.dart';
@@ -25,8 +28,12 @@ class AttachmentSender {
   /// Makes sure the server holds [upload]'s file in the form [convId] needs.
   /// The thread is asked again every time: a blob made for another answer
   /// (plain for an encrypted thread, or the reverse) is dropped, never sent.
-  Future<void> uploadFor(PendingUpload upload, String convId) async {
-    final mode = await messages.attachMode(convId);
+  Future<void> uploadFor(
+    PendingUpload upload,
+    String convId, {
+    AttachMode? knownMode,
+  }) async {
+    final mode = knownMode ?? await messages.attachMode(convId);
     if (mode == null) throw AttachmentException(messages.lastBlock);
     final isSealed = mode == AttachMode.encrypted;
     if (upload.isEncrypted != isSealed) {
@@ -79,6 +86,92 @@ class AttachmentSender {
     e2eKey: upload.e2eKey,
     e2eIv: upload.e2eIv,
   );
+
+  /// How many files go up at the same time (the web's `PARALLEL`).
+  static const parallel = 3;
+
+  /// "2 files could not be uploaded. Try again, or remove them; nothing was
+  /// sent."
+  static String failedText(int n) =>
+      '${n == 1 ? '1 file' : '$n files'} could not be uploaded. Try again, or remove ${n == 1 ? 'it' : 'them'}; nothing was sent.';
+
+  /// The tray as ONE message. Every file that is not on the server yet (in
+  /// the form [convId] needs) is uploaded, [parallel] at a time, strictly: no
+  /// data-url fallback. Only when every upload worked is the message queued
+  /// (the [words] and one tag per file, in order). Returns how many files
+  /// failed; above 0 nothing was sent and each failed item keeps its reason.
+  /// Throws [AttachmentException] when the chat refuses files or the message
+  /// cannot be built.
+  Future<int> sendTray(
+    List<PendingUpload> items,
+    String convId, {
+    String words = '',
+    String? replyTo,
+  }) async {
+    if (items.isEmpty) return 0;
+    final mode = await messages.attachMode(convId);
+    if (mode == null) throw AttachmentException(messages.lastBlock);
+    final list = List<PendingUpload>.of(items);
+    var next = 0;
+    Future<void> worker() async {
+      while (next < list.length) {
+        await _uploadOne(list[next++], convId, mode);
+      }
+    }
+
+    await Future.wait([
+      for (var i = 0; i < math.min(parallel, list.length); i++) worker(),
+    ]);
+    final failed = list.where((u) => u.isFailed.value).length;
+    if (failed > 0) return failed;
+    final result = await messages.sendAttachments(convId, words, [
+      for (final u in list) tagOf(u),
+    ], replyTo: replyTo);
+    switch (result) {
+      case SendResult.queued:
+        return 0;
+      case SendResult.blocked:
+        throw AttachmentException(messages.lastBlock);
+      case SendResult.tooLong:
+        throw const AttachmentException(MessageRepository.messageTooLong);
+      case SendResult.invalid:
+      case SendResult.noSession:
+        throw const AttachmentException("That message couldn't be sent.");
+    }
+  }
+
+  Future<void> _uploadOne(
+    PendingUpload upload,
+    String convId,
+    AttachMode mode,
+  ) async {
+    final isSealed = mode == AttachMode.encrypted;
+    if (upload.uploaded == null || upload.isEncrypted != isSealed) {
+      upload.isReady.value = false;
+      upload.progress.value = 0;
+    }
+    upload.isFailed.value = false;
+    upload.error.value = null;
+    upload.canRetry.value = true;
+    upload.isUploading.value = true;
+    upload.cancel = CancelToken();
+    try {
+      await uploadFor(upload, convId, knownMode: mode);
+      upload.progress.value = 1;
+      upload.isReady.value = true;
+    } on AttachmentException catch (e) {
+      upload.isFailed.value = true;
+      upload.error.value = e.message;
+      upload.canRetry.value = e.isRetryable;
+    } catch (e, st) {
+      AppLog.e('attachment_sender', e, st);
+      upload.isFailed.value = true;
+      upload.error.value =
+          "That ${upload.file.isImage ? 'photo' : 'file'} couldn't be uploaded. Try again.";
+    } finally {
+      upload.isUploading.value = false;
+    }
+  }
 
   /// Uploads, then queues the tag message in [convId]. Throws
   /// [AttachmentException] when the file cannot go there.

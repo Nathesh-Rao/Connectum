@@ -14,6 +14,7 @@ import '../debug/connect_flow_log.dart';
 import '../debug/seed_ui.dart';
 import '../widgets/app_notice_card.dart';
 import '../widgets/app_notices.dart';
+import 'app_clip_invite_importer.dart';
 import 'app_routes.dart';
 import 'home_reload.dart';
 
@@ -61,6 +62,22 @@ class DeepLinkService extends GetxService with WidgetsBindingObserver {
   final _ready = Completer<void>();
 
   final pending = Rxn<ConnectCode>();
+
+  /// Set once by the app's bindings on iOS: imports the invite the App Clip
+  /// saved. Null everywhere else.
+  AppClipInviteImporter? appClip;
+
+  /// Counts the links the person opened or scanned this run. The App Clip
+  /// import compares it before and after each await: a newer link wins.
+  int get explicitStamp => _explicitStamp;
+  int _explicitStamp = 0;
+
+  /// When the pending target was captured (null: nothing pending).
+  DateTime? get pendingSavedAt => pending.value == null ? null : _savedAt;
+
+  /// A pending target that has not expired yet.
+  bool get isPendingLive =>
+      pending.value != null && !isExpired(_savedAt, DateTime.now());
 
   /// True on an install's first start that found no invite: the welcome and
   /// sign-in screens suggest scanning the QR code again.
@@ -120,12 +137,12 @@ class DeepLinkService extends GetxService with WidgetsBindingObserver {
     });
     await safeCall('deep_link_service', _load);
     _subscription = _appLinks.uriLinkStream.listen(
-      (uri) => receive(uri.toString()),
+      (uri) => receive(uri.toString(), source: 'warm'),
       onError: streamOnError('deep_link_service'),
     );
     try {
       final initial = await _appLinks.getInitialLink();
-      if (initial != null) receive(initial.toString());
+      if (initial != null) receive(initial.toString(), source: 'cold');
     } catch (e, st) {
       AppLog.e('deep_link_service', e, st, 'initial link');
     } finally {
@@ -139,6 +156,8 @@ class DeepLinkService extends GetxService with WidgetsBindingObserver {
   /// twice. A link that is already pending wins over the referrer.
   Future<void> runFirstStart() async {
     await _ready.future.timeout(const Duration(seconds: 2), onTimeout: () {});
+    // iOS only, every start: not gated by the first-start marker below.
+    await appClip?.run();
     if (await _store.readValue(_firstStartKey) != null) return;
     var read = const ReferrerRead.inconclusive();
     try {
@@ -197,6 +216,9 @@ class DeepLinkService extends GetxService with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) resume();
   }
 
+  @visibleForTesting
+  Future<void> restoreStored() => _load();
+
   Future<void> _load() async {
     final saved = await _store.readValue(_storageKey);
     if (saved == null || pending.value != null) return;
@@ -241,6 +263,12 @@ class DeepLinkService extends GetxService with WidgetsBindingObserver {
       'person': target.isPersonLink,
       'by': ConnectFlowLog.caller(),
     });
+    AppLog.i(
+      'deep_link',
+      'pending stored codeLen=${target.code.length} '
+          'org=${target.org == null ? 'no' : 'yes'} '
+          'branch=${target.branch == null ? 'no' : 'yes'}',
+    );
     _savedAt = DateTime.now();
     fireAndLog(
       'deep_link_service',
@@ -256,9 +284,29 @@ class DeepLinkService extends GetxService with WidgetsBindingObserver {
   }
 
   /// A raw link or scanned text. Unreadable text is ignored.
-  void receive(String raw) {
+  void receive(String raw, {String source = 'warm'}) {
+    AppLog.i('deep_link', 'link received source=$source ${describe(raw)}');
     final target = ConnectLinkParser.parse(raw).value;
     if (target != null) receiveCode(target);
+  }
+
+  /// What a log line may say about a link: never the link or the code.
+  static String describe(String raw) {
+    final uri = Uri.tryParse(raw.trim());
+    if (uri == null || !uri.hasScheme) {
+      return 'scheme=none host=none connect=no codeLen=0 org=no branch=no';
+    }
+    final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+    final isConnect = uri.scheme == ConnectLinkParser.scheme
+        ? (uri.host == 'connect' && segments.length == 1) ||
+              (uri.host.isEmpty && segments.length == 1)
+        : segments.length == 2 && segments.first == 'connect';
+    final query = uri.queryParameters;
+    String yes(String key) => (query[key] ?? '').isEmpty ? 'no' : 'yes';
+    return 'scheme=${uri.scheme.toLowerCase()} host=${uri.host.toLowerCase()} '
+        'connect=${isConnect ? 'yes' : 'no'} '
+        'codeLen=${isConnect ? segments.last.length : 0} '
+        'org=${yes('org')} branch=${yes('branch')}';
   }
 
   /// A code that already went through the parser (the in-app scanner).
@@ -269,6 +317,7 @@ class DeepLinkService extends GetxService with WidgetsBindingObserver {
     if (link == _lastLink && now.difference(_lastAt) < _repeatWindow) return;
     _lastLink = link;
     _lastAt = now;
+    _explicitStamp++;
     pending.value = target;
     showScanHint.value = false;
     _reopens = 0;
@@ -282,6 +331,59 @@ class DeepLinkService extends GetxService with WidgetsBindingObserver {
     pending.value = target;
     showScanHint.value = false;
     _save(target);
+  }
+
+  /// Keeps a target imported from the App Clip. Unlike [keep] the storage
+  /// write is awaited, so the caller may acknowledge the handoff once this
+  /// returns true. False (nothing changed in memory): a newer explicit link,
+  /// a live pending target, or a storage failure.
+  Future<bool> keepImported(
+    ConnectCode target,
+    DateTime receivedAt, {
+    required int stamp,
+  }) async {
+    if (stamp != _explicitStamp || isPendingLive) return false;
+    try {
+      await _store.writeValue(_storageKey, target.linkText);
+      await _store.writeValue(
+        _savedAtKey,
+        receivedAt.millisecondsSinceEpoch.toString(),
+      );
+    } catch (e, st) {
+      AppLog.e('deep_link_service', e, st, 'imported invite write');
+      return false;
+    }
+    if (stamp != _explicitStamp || isPendingLive) {
+      await _rewriteCurrent();
+      return false;
+    }
+    ConnectFlowLog.log('pending imported', {'person': target.isPersonLink});
+    _savedAt = receivedAt;
+    pending.value = target;
+    showScanHint.value = false;
+    _reopens = 0;
+    return true;
+  }
+
+  /// Puts the storage back in line with memory after a write that lost a race
+  /// with a newer link.
+  Future<void> _rewriteCurrent() async {
+    final current = pending.value;
+    final at = _savedAt;
+    try {
+      if (current == null || at == null) {
+        await _store.deleteValue(_storageKey);
+        await _store.deleteValue(_savedAtKey);
+        return;
+      }
+      await _store.writeValue(_storageKey, current.linkText);
+      await _store.writeValue(
+        _savedAtKey,
+        at.millisecondsSinceEpoch.toString(),
+      );
+    } catch (e, st) {
+      AppLog.e('deep_link_service', e, st, 'pending rewrite');
+    }
   }
 
   /// Forgets the pending target. With [only], a newer target stays.
@@ -308,6 +410,7 @@ class DeepLinkService extends GetxService with WidgetsBindingObserver {
   void requestJoin(ConnectCode target) {
     joinRequest.value = target;
     if (Get.currentRoute != AppRoutes.enterprises) {
+      AppLog.i('deep_link', 'navigating to ${AppRoutes.enterprises}');
       Get.toNamed(AppRoutes.enterprises);
     }
   }
@@ -355,6 +458,10 @@ class DeepLinkService extends GetxService with WidgetsBindingObserver {
       );
       _isSheetOpen = true;
       _userClosed = null;
+      AppLog.i(
+        'deep_link',
+        'navigating to connect sheet over ${Get.currentRoute}',
+      );
       ConnectFlowLog.log('sheet opened', {'person': next.isPersonLink});
       fireAndLog(
         'deep_link_service',

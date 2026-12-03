@@ -20,34 +20,33 @@ class Forward {
     }
     if (m.isEncryptedUnsupported) return false;
     final body = ForwardedText.parse(m.text).text.trim();
-    final tag = AttachmentTag.parse(body);
-    if (tag != null && tag.isUnreadable) return false;
+    if (AttachmentMessage.parse(body).hasUnreadable) return false;
     return body.isNotEmpty;
   }
 
-  /// The attachment [m] carries, if any.
-  static AttachmentTag? tagOf(Message m) =>
-      AttachmentTag.parse(ForwardedText.parse(m.text).text);
+  /// The files [m] carries (empty for a text message).
+  static List<AttachmentTag> filesOf(Message m) =>
+      AttachmentMessage.parse(ForwardedText.parse(m.text).text).files;
 
-  /// Where a message may go: a plain file only to plain chats, a sealed file
-  /// only to encrypted ones (its key must never travel in plain text). Text
+  /// Where a message may go: plain files only to plain chats, sealed files
+  /// only to encrypted ones (a key must never travel in plain text). Text
   /// goes anywhere the person can write.
   static bool canGoTo(Message m, Conversation c) {
     if (!(c.kind == 'dm' || c.kind == 'group' || c.kind == 'global')) {
       return false;
     }
-    final tag = tagOf(m);
-    if (tag == null) return true;
-    return tag.isEncrypted ? c.isEncrypted : !c.isEncrypted;
+    return filesOf(m).every((f) => f.isEncrypted == c.isEncrypted);
   }
 
   /// "Photo · name" for the sheet.
   static String previewOf(Message m) {
-    final tag = tagOf(m);
-    if (tag == null) {
-      final text = ForwardedText.parse(m.text).text.trim();
+    final text = ForwardedText.parse(m.text).text.trim();
+    final files = AttachmentMessage.parse(text).files;
+    if (files.isEmpty) {
       return text.length > 80 ? '${text.substring(0, 80)}…' : text;
     }
+    if (files.length > 1) return AttachmentMessage.countLabel(files.length);
+    final tag = files.first;
     final kind = switch (tag.kind) {
       'image' => 'Photo',
       'video' => 'Video',
@@ -67,9 +66,9 @@ class Forward {
   }) {
     final parsed = ForwardedText.parse(m.text, sender: m.sender);
     var body = parsed.text.trim();
-    final tag = AttachmentTag.parse(body);
-    if (tag != null && tag.caption.trim().isEmpty) {
-      body = '${tag.name} $body';
+    final attached = AttachmentMessage.parse(body);
+    if (attached.files.length == 1 && attached.words.isEmpty) {
+      body = '${attached.files.first.name} $body';
     }
     final by = _clean(forwarder);
     var from = _clean(parsed.originalFrom ?? (m.isMine ? '' : author));

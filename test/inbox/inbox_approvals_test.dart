@@ -1,4 +1,5 @@
 import 'package:connectum/core/widgets/app_state_view.dart';
+import 'package:connectum/data/models/approval.dart';
 import 'package:connectum/data/socket/connectivity_service.dart';
 import 'package:connectum/data/socket/socket_service.dart';
 import 'package:connectum/features/inbox/inbox_controller.dart';
@@ -19,6 +20,7 @@ Map<String, dynamic> raw(
   String? resolvedBy,
   bool returned = false,
   String from = 'rhea',
+  Map<String, dynamic> extra = const {},
 }) => {
   'id': id,
   'type': type,
@@ -33,6 +35,7 @@ Map<String, dynamic> raw(
   'canRespond': canRespond,
   'createdTs': createdTs ?? 1000 + id,
   'data': {'caption': 'Expense $id'},
+  ...extra,
 };
 
 Map<String, dynamic> page(List<Map<String, dynamic>> rows) => {
@@ -225,15 +228,27 @@ void main() {
       return c;
     }
 
+    /// The server speaks the new Return: it sent `canReturnToPrevious`.
+    final modern = [
+      raw(
+        1,
+        extra: {'canReturnToPrevious': true, 'previousApproverName': 'Lee'},
+      ),
+      raw(2, type: 'associate'),
+    ];
+
     Map<String, dynamic> sent() => rig.argsOf('req.respond').last;
 
     test(
-      'approve is one tap: id and action only, then the list is read again',
+      'approve is one call: id and action only, then the list is read again',
       () async {
         final c = await ready();
         final reads = rig.asked.where((a) => a == 'req.list').length;
         final form = c.approvals.rows.firstWhere((r) => r.id == 1);
-        expect(await c.approvals.respond(form, ApprovalAction.accept), isTrue);
+        expect(
+          await c.approvals.respond(form, ApprovalAction.accept),
+          AnswerResult.done,
+        );
         expect(sent(), {'id': 1, 'action': 'accept'});
         expect(c.approvals.leaving, contains(1));
         await Future<void>.delayed(const Duration(milliseconds: 60));
@@ -243,67 +258,236 @@ void main() {
       },
     );
 
+    test('approve may carry a comment', () async {
+      final c = await ready();
+      final form = c.approvals.rows.firstWhere((r) => r.id == 1);
+      await c.approvals.respond(
+        form,
+        ApprovalAction.accept,
+        comment: ' Looks fine ',
+      );
+      expect(sent(), {'id': 1, 'action': 'accept', 'comment': 'Looks fine'});
+    });
+
     test('a form decline without a reason sends nothing', () async {
       final c = await ready();
       final form = c.approvals.rows.firstWhere((r) => r.id == 1);
       expect(
         await c.approvals.respond(form, ApprovalAction.reject, reason: ' '),
-        isFalse,
+        AnswerResult.failed,
       );
       expect(rig.argsOf('req.respond'), isEmpty);
     });
 
-    test('a form decline sends reason, comment and allowResubmit', () async {
-      final c = await ready();
+    for (final (name, rows) in [
+      ('older server', null),
+      ('new server', modern),
+    ]) {
+      test('a decline sends reason and comment, never allowResubmit '
+          '($name)', () async {
+        final c = await ready(rows);
+        final form = c.approvals.rows.firstWhere((r) => r.id == 1);
+        await c.approvals.respond(
+          form,
+          ApprovalAction.reject,
+          reason: 'No receipt',
+          comment: 'Attach it',
+        );
+        expect(sent(), {
+          'id': 1,
+          'action': 'reject',
+          'reason': 'No receipt',
+          'comment': 'Attach it',
+        });
+      });
+    }
+
+    test(
+      'a return needs a reason and goes to the initiator by default',
+      () async {
+        final c = await ready(modern);
+        final form = c.approvals.rows.firstWhere((r) => r.id == 1);
+        expect(
+          await c.approvals.respond(form, ApprovalAction.returnIt),
+          AnswerResult.failed,
+        );
+        expect(rig.argsOf('req.respond'), isEmpty);
+        await c.approvals.respond(
+          form,
+          ApprovalAction.returnIt,
+          reason: 'Missing',
+        );
+        expect(sent(), {
+          'id': 1,
+          'action': 'return',
+          'reason': 'Missing',
+          'to': 'initiator',
+        });
+      },
+    );
+
+    test('a return to the previous approver sends to: previous', () async {
+      final c = await ready(modern);
       final form = c.approvals.rows.firstWhere((r) => r.id == 1);
       await c.approvals.respond(
         form,
-        ApprovalAction.reject,
-        reason: 'No receipt',
-        comment: 'Attach it',
-        allowResubmit: true,
+        ApprovalAction.returnIt,
+        reason: 'Check stage 1',
+        comment: 'See note',
+        to: ReturnTarget.previous,
       );
       expect(sent(), {
         'id': 1,
-        'action': 'reject',
-        'reason': 'No receipt',
-        'comment': 'Attach it',
-        'allowResubmit': true,
+        'action': 'return',
+        'reason': 'Check stage 1',
+        'comment': 'See note',
+        'to': 'previous',
       });
     });
 
-    test('a return is a form only and always has a reason', () async {
+    test('previous is not sent when the server did not offer it', () async {
+      final c = await ready([
+        raw(1, extra: {'canReturnToPrevious': false}),
+      ]);
+      final form = c.approvals.rows.firstWhere((r) => r.id == 1);
+      await c.approvals.respond(
+        form,
+        ApprovalAction.returnIt,
+        reason: 'Fix',
+        to: ReturnTarget.previous,
+      );
+      expect(sent()['to'], 'initiator');
+    });
+
+    test('an older server (no canReturnToPrevious anywhere) gets a return as '
+        'reject with allowResubmit', () async {
       final c = await ready();
       final form = c.approvals.rows.firstWhere((r) => r.id == 1);
-      expect(await c.approvals.respond(form, ApprovalAction.returnIt), isFalse);
       await c.approvals.respond(
         form,
         ApprovalAction.returnIt,
         reason: 'Missing',
-        allowResubmit: true,
+        comment: 'Please',
       );
-      expect(sent(), {'id': 1, 'action': 'return', 'reason': 'Missing'});
-      expect(
-        ApprovalRules.actionsFor(c.approvals.rows.firstWhere((r) => r.id == 2)),
-        isNot(contains(ApprovalAction.returnIt)),
+      expect(sent(), {
+        'id': 1,
+        'action': 'reject',
+        'reason': 'Missing',
+        'comment': 'Please',
+        'allowResubmit': true,
+      });
+    });
+
+    test('the answered request reads as returned, not declined', () async {
+      final c = await ready(modern);
+      rig.routes['req.respond'] = (args) => {
+        'request': {
+          ...raw(1),
+          'status': 'rejected',
+          'canRespond': false,
+          'returned': true,
+          'returnTo': 'initiator',
+          'reason': 'Missing',
+          'comment': 'Please',
+          'resolvedByName': 'Ana',
+        },
+      };
+      final form = c.approvals.rows.firstWhere((r) => r.id == 1);
+      final done = await c.approvals.approvals.respond(
+        1,
+        'return',
+        reason: 'Missing',
       );
+      expect(done.isReturned, isTrue);
+      expect(done.returnTo, 'initiator');
+      expect(done.reason, 'Missing');
+      expect(done.comment, 'Please');
+      expect(form.status, 'pending');
+      final shown = c.approvals.approvals.all.firstWhere((r) => r.id == 1);
+      expect(shown.isReturned, isTrue);
+      expect(shown.status, 'rejected');
+    });
+
+    test('fellBack is kept and told', () async {
+      final c = await ready(modern);
+      rig.routes['req.respond'] = (args) => {
+        'request': {
+          ...raw(1),
+          'status': 'rejected',
+          'canRespond': false,
+          'returned': true,
+          'returnTo': 'initiator',
+          'fellBack': true,
+        },
+      };
+      final form = c.approvals.rows.firstWhere((r) => r.id == 1);
+      final result = await c.approvals.respond(
+        form,
+        ApprovalAction.returnIt,
+        reason: 'Back',
+        to: ReturnTarget.previous,
+      );
+      expect(result, AnswerResult.done);
+      final shown = c.approvals.approvals.all.firstWhere((r) => r.id == 1);
+      expect(shown.fellBack, isTrue);
     });
 
     test('a connection decline goes with no reason', () async {
       final c = await ready();
       final conn = c.approvals.rows.firstWhere((r) => r.id == 2);
-      expect(await c.approvals.respond(conn, ApprovalAction.reject), isTrue);
+      expect(
+        await c.approvals.respond(conn, ApprovalAction.reject),
+        AnswerResult.done,
+      );
       expect(sent(), {'id': 2, 'action': 'reject'});
     });
 
-    test('dismiss sends ignore', () async {
+    test('busy keeps the sheet open and can be sent again', () async {
       final c = await ready();
+      var calls = 0;
+      rig.routes['req.respond'] = (args) {
+        calls++;
+        if (calls == 1) throw const SocketCallError('busy');
+        return {
+          'request': {...raw(1), 'status': 'accepted', 'canRespond': false},
+        };
+      };
+      final reads = rig.asked.where((a) => a == 'req.list').length;
       final form = c.approvals.rows.firstWhere((r) => r.id == 1);
-      await c.approvals.respond(form, ApprovalAction.ignore);
-      expect(sent(), {'id': 1, 'action': 'ignore'});
+      expect(
+        await c.approvals.respond(form, ApprovalAction.accept),
+        AnswerResult.failed,
+      );
+      await settle();
+      expect(rig.asked.where((a) => a == 'req.list').length, reads);
+      expect(c.approvals.busy, isEmpty);
+      expect(
+        await c.approvals.respond(form, ApprovalAction.accept),
+        AnswerResult.done,
+      );
+      expect(rig.argsOf('req.respond'), hasLength(2));
     });
 
-    test('a refused answer is not replayed; the list is read again', () async {
+    test('invalid shows the server words and keeps the sheet open', () async {
+      final c = await ready(modern);
+      rig.routes['req.respond'] = (_) => throw const SocketCallError(
+        'invalid',
+        'There is no previous approver for this record: return it to the '
+            'initiator.',
+      );
+      final form = c.approvals.rows.firstWhere((r) => r.id == 1);
+      expect(
+        await c.approvals.respond(
+          form,
+          ApprovalAction.returnIt,
+          reason: 'x',
+          to: ReturnTarget.previous,
+        ),
+        AnswerResult.failed,
+      );
+    });
+
+    test('already_resolved is not replayed; the list is read again', () async {
       final c = await ready();
       rig.routes['req.respond'] = (_) => throw const SocketCallError(
         'already_resolved',
@@ -311,13 +495,28 @@ void main() {
       );
       final reads = rig.asked.where((a) => a == 'req.list').length;
       final form = c.approvals.rows.firstWhere((r) => r.id == 1);
-      expect(await c.approvals.respond(form, ApprovalAction.accept), isFalse);
+      expect(
+        await c.approvals.respond(form, ApprovalAction.accept),
+        AnswerResult.gone,
+      );
       await settle();
       expect(rig.argsOf('req.respond'), hasLength(1));
       expect(rig.asked.where((a) => a == 'req.list').length, reads + 1);
       expect(c.approvals.leaving, isEmpty);
       expect(c.approvals.busy, isEmpty);
     });
+
+    for (final code in ['forbidden', 'not_found']) {
+      test('$code also ends the sheet', () async {
+        final c = await ready();
+        rig.routes['req.respond'] = (_) => throw SocketCallError(code, 'no');
+        final form = c.approvals.rows.firstWhere((r) => r.id == 1);
+        expect(
+          await c.approvals.respond(form, ApprovalAction.accept),
+          AnswerResult.gone,
+        );
+      });
+    }
 
     test(
       'only the server decides: a request I cannot answer has no buttons',
@@ -327,5 +526,61 @@ void main() {
         expect(ApprovalRules.actionsFor(waiting), isEmpty);
       },
     );
+  });
+
+  group('the request fields of the Return', () {
+    test('canReturnToPrevious, names, reason, comment and the note', () {
+      final a = Approval.tryParse({
+        'id': 5,
+        'type': 'submission',
+        'status': 'rejected',
+        'canReturnToPrevious': true,
+        'previousApproverName': 'Lee',
+        'previousApproverActive': false,
+        'reason': 'Missing receipt',
+        'comment': 'Please add it',
+        'resolvedBy': 'ana',
+        'resolvedByName': 'Ana',
+        'returned': true,
+        'returnTo': 'previous',
+        'fellBack': true,
+        'data': {
+          'returned': {
+            'by': 'bo',
+            'byName': 'Bo',
+            'reason': 'Check totals',
+            'ts': 5,
+            'fromStage': 2,
+          },
+        },
+      })!;
+      expect(a.knowsReturnTo, isTrue);
+      expect(a.mayReturnToPrevious, isTrue);
+      expect(a.previousApproverName, 'Lee');
+      expect(a.previousApproverActive, isFalse);
+      expect(a.reason, 'Missing receipt');
+      expect(a.comment, 'Please add it');
+      expect(a.resolvedByLabel, 'Ana');
+      expect(a.isReturned, isTrue);
+      expect(a.returnTo, 'previous');
+      expect(a.fellBack, isTrue);
+      expect(a.cameBack?.label, 'Bo');
+      expect(a.cameBack?.reason, 'Check totals');
+      expect(a.cameBack?.fromStage, 2);
+    });
+
+    test('a row without the keys is the old server; a rejected request is '
+        'declined unless it says it was returned', () {
+      final a = Approval.tryParse({'id': 6, 'status': 'rejected'})!;
+      expect(a.knowsReturnTo, isFalse);
+      expect(a.mayReturnToPrevious, isFalse);
+      expect(a.previousApproverActive, isTrue);
+      expect(a.isReturned, isFalse);
+      expect(a.cameBack, isNull);
+      expect(
+        Approval.tryParse({'id': 7, 'status': 'returned'})!.isReturned,
+        isTrue,
+      );
+    });
   });
 }

@@ -1,4 +1,5 @@
 import 'ids.dart';
+import 'package:connectum/core/utils/long_text.dart';
 
 /// One row of the summary a submission request carries.
 class ApprovalLine {
@@ -6,6 +7,39 @@ class ApprovalLine {
 
   final String caption;
   final String value;
+}
+
+/// `data.returned` of a request that came back to an earlier approver:
+/// who returned it and why.
+class ApprovalCameBack {
+  const ApprovalCameBack({
+    required this.by,
+    required this.byName,
+    required this.reason,
+    this.ts = 0,
+    this.fromStage,
+  });
+
+  final String by;
+  final String byName;
+  final String reason;
+  final int ts;
+  final int? fromStage;
+
+  String get label => byName.isNotEmpty ? byName : by;
+
+  static ApprovalCameBack? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    String text(Object? v) => v is String ? v : idText(v);
+    final out = ApprovalCameBack(
+      by: text(raw['by']),
+      byName: text(raw['byName']),
+      reason: text(raw['reason']),
+      ts: intOf(raw['ts']),
+      fromStage: raw['fromStage'] == null ? null : intOf(raw['fromStage']),
+    );
+    return out.label.isEmpty && out.reason.isEmpty ? null : out;
+  }
 }
 
 /// One request (`req.list`, `request_created`, `request_resolved`). Every
@@ -38,6 +72,13 @@ class Approval {
     this.returned = false,
     this.submissionId,
     this.isTeam = false,
+    this.comment = '',
+    this.returnTo = '',
+    this.fellBack = false,
+    this.canReturnToPrevious,
+    this.previousApproverName = '',
+    this.previousApproverActive = true,
+    this.cameBack,
   });
 
   static const pending = 'pending';
@@ -85,8 +126,31 @@ class Approval {
   /// Who raised it, lower case (`fromUser`, else `username`, else `from`).
   final String fromUser;
 
-  /// A return is stored as a rejection; the request says it was returned.
+  /// A return keeps `status: rejected` on the request; this says it was a
+  /// return, not a decline. See also [isReturned].
   final bool returned;
+
+  /// What the approver wrote with an answer (any answer), '' when nothing.
+  final String comment;
+
+  /// `initiator` or `previous` on a return, else ''.
+  final String returnTo;
+
+  /// The return was asked for the previous approver but went to the
+  /// initiator.
+  final bool fellBack;
+
+  /// On a request the viewer may answer: null when the server did not send
+  /// the key at all (an older server without the new Return), else whether
+  /// "to the previous approver" may be offered.
+  final bool? canReturnToPrevious;
+  final String previousApproverName;
+
+  /// False: the earlier approver is gone, a return goes to the initiator.
+  final bool previousApproverActive;
+
+  /// `data.returned` on a request that came back to an earlier approver.
+  final ApprovalCameBack? cameBack;
 
   /// The record a submission request is about (`submissionId`).
   final int? submissionId;
@@ -95,6 +159,15 @@ class Approval {
   final bool isTeam;
 
   bool get isPending => status == pending;
+
+  /// The server speaks the new Return (it sent `canReturnToPrevious`).
+  bool get knowsReturnTo => canReturnToPrevious != null;
+
+  /// A return (status `returned` of a record, or `returned: true`).
+  bool get isReturned => returned || status.trim().toLowerCase() == 'returned';
+
+  /// "To the previous approver" may be offered.
+  bool get mayReturnToPrevious => canReturnToPrevious == true;
   bool get isSubmission => type == submissionType;
   bool get isIncoming => direction == incoming;
   bool get isOutgoing => direction == outgoing;
@@ -112,6 +185,10 @@ class Approval {
     String? resolvedByDesignation,
     String? reason,
     bool? returned,
+    String? comment,
+    String? returnTo,
+    bool? fellBack,
+    bool? isTeam,
   }) => Approval(
     id: id,
     type: type,
@@ -138,38 +215,18 @@ class Approval {
     fromUser: fromUser,
     returned: returned ?? this.returned,
     submissionId: submissionId,
-    isTeam: isTeam,
+    isTeam: isTeam ?? this.isTeam,
+    comment: comment ?? this.comment,
+    returnTo: returnTo ?? this.returnTo,
+    fellBack: fellBack ?? this.fellBack,
+    canReturnToPrevious: canReturnToPrevious,
+    previousApproverName: previousApproverName,
+    previousApproverActive: previousApproverActive,
+    cameBack: cameBack,
   );
 
   /// The same request marked as one of a direct report's (`req.team`).
-  Approval asTeam() => Approval(
-    id: id,
-    type: type,
-    status: status,
-    from: from,
-    fromName: fromName,
-    subject: subject,
-    subjectName: subjectName,
-    approvers: approvers,
-    direction: direction,
-    canRespond: canRespond,
-    createdTs: createdTs,
-    resolvedTs: resolvedTs,
-    resolvedBy: resolvedBy,
-    resolvedByName: resolvedByName,
-    resolvedByDesignation: resolvedByDesignation,
-    formId: formId,
-    caption: caption,
-    message: message,
-    reason: reason,
-    stage: stage,
-    stages: stages,
-    lines: lines,
-    fromUser: fromUser,
-    returned: returned,
-    submissionId: submissionId,
-    isTeam: true,
-  );
+  Approval asTeam() => copyWith(isTeam: true);
 
   /// Null when the map has no usable id. [viewer] works out [direction] and
   /// [canRespond] for an event, which does not carry them.
@@ -225,11 +282,22 @@ class Approval {
           : _text(data['tstruct']),
       caption: _text(data['caption']),
       message: _text(data['message']),
-      reason: _text(data['reason']),
+      reason: _text(json['reason']).isNotEmpty
+          ? _text(json['reason'])
+          : _text(data['reason']),
       stage: data['stage'] == null ? null : intOf(data['stage']),
       stages: data['stages'] == null ? null : intOf(data['stages']),
       fromUser: fromUser.toLowerCase(),
       returned: json['returned'] == true,
+      comment: _text(json['comment']),
+      returnTo: _text(json['returnTo']),
+      fellBack: json['fellBack'] == true,
+      canReturnToPrevious: json['canReturnToPrevious'] is bool
+          ? json['canReturnToPrevious'] as bool
+          : null,
+      previousApproverName: _text(json['previousApproverName']),
+      previousApproverActive: json['previousApproverActive'] != false,
+      cameBack: ApprovalCameBack.tryParse(data['returned']),
       submissionId: json['type'] == submissionType
           ? idNumber(json['submissionId'])
           : null,
@@ -237,7 +305,11 @@ class Approval {
       lines: [
         if (summary is List)
           for (final s in summary)
-            if (s is Map) ApprovalLine(_text(s['caption']), _text(s['value'])),
+            if (s is Map)
+              ApprovalLine(
+                _text(s['caption']),
+                LongText.clip(_text(s['value'])),
+              ),
       ],
     );
   }

@@ -85,6 +85,9 @@ class AppFormCard extends StatefulWidget {
     this.statusMark,
     this.actions,
     this.text,
+    this.bubbleShape,
+    this.bubbleGutter = EdgeInsetsDirectional.zero,
+    this.palette,
   });
 
   static const widthFraction = 0.92;
@@ -123,6 +126,18 @@ class AppFormCard extends StatefulWidget {
   /// Defaults to [AppFormCardText.chat].
   final AppFormCardText? text;
 
+  /// In a conversation: the card is a bubble (path, tail and border of this
+  /// shape, the shape's own radius) and [bubbleGutter] keeps the tail's room
+  /// free. Null draws the plain card (My Work Space, samples).
+  final ShapeBorder? bubbleShape;
+  final EdgeInsetsGeometry bubbleGutter;
+
+  /// The colours of the card's side: the strip, the border and tail, the
+  /// dividers and the icon tile. Mine is the chat's palette; a received card
+  /// is the sender's palette in a group or thread, the chat's in a direct
+  /// chat. Null takes the palette above the card.
+  final ChatPalette? palette;
+
   @override
   State<AppFormCard> createState() => _AppFormCardState();
 }
@@ -159,13 +174,16 @@ class _AppFormCardState extends State<AppFormCard> {
   @override
   Widget build(BuildContext context) {
     final d = widget.data;
+    final p = widget.palette ?? ChatPalette.of(context);
+    final side = p.strongFor(isMine: widget.isSent);
+    final line = p.lineTint;
     final t = widget.text ?? AppFormCardText.chat;
     final fields = d.cardEntries;
     final shown = fields.take(AppFormCard.visibleFields).toList();
     final extra = fields.skip(AppFormCard.visibleFields).toList();
     final time = ChatTime.time(d.ts);
     final isWaiting = widget.state == AppFormCardState.waiting;
-    final line = _Footer.lineOf(
+    final note = _Footer.lineOf(
       problem: widget.state == AppFormCardState.failed ? widget.problem : null,
       note: widget.note,
       isAwaitingApproval: d.isAwaitingApproval,
@@ -177,7 +195,96 @@ class _AppFormCardState extends State<AppFormCard> {
       statusMark: widget.statusMark,
       style: t.time,
     );
-    final footer = _Footer(line: line, stamp: stamp);
+    final footer = _Footer(line: note, stamp: stamp);
+    final shape = widget.bubbleShape;
+    final gutter = shape == null
+        ? EdgeInsets.zero
+        : widget.bubbleGutter.resolve(Directionality.of(context));
+    // The strip runs through the tail's gutter, so the bubble's clip makes the
+    // strip and the tail one shape; everything under it keeps out of it.
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Strip(
+          gutter: gutter,
+          label:
+              widget.stripLabel ??
+              (widget.state == AppFormCardState.waiting
+                  ? 'Waiting to send'
+                  : d.label),
+          color: side,
+          onColor: p.onOutgoing,
+          onEdit: widget.onEdit,
+          style: t.strip.copyWith(color: p.onOutgoing),
+        ),
+        Padding(
+          padding: gutter,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Title(
+                caption: d.caption,
+                style: t.title,
+                tile: p.tileTint,
+                icon: side,
+              ),
+              if (fields.isNotEmpty)
+                Container(
+                  margin: const EdgeInsets.fromLTRB(
+                    AppSpacing.sm,
+                    9,
+                    AppSpacing.sm,
+                    0,
+                  ),
+                  decoration: BoxDecoration(
+                    border: Border(top: BorderSide(color: line)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _Columns(entries: shown, text: t, line: line),
+                      if (extra.isNotEmpty) ...[
+                        AnimatedSize(
+                          duration: AppDurations.base,
+                          curve: AppCurves.out,
+                          alignment: Alignment.topCenter,
+                          child: AnimatedOpacity(
+                            duration: AppDurations.base,
+                            curve: AppCurves.out,
+                            opacity: _isOpen ? 1 : 0,
+                            child: _isOpen
+                                ? _Columns(entries: extra, text: t, line: line)
+                                : const SizedBox(width: double.infinity),
+                          ),
+                        ),
+                        _MoreRow(
+                          isOpen: _isOpen,
+                          count: extra.length,
+                          style: t.more,
+                          onTap: () {
+                            if (mounted) setState(() => _isOpen = !_isOpen);
+                          },
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              if (widget.actions != null)
+                AppFormCardScope(
+                  timeLabel: time,
+                  stamp: stamp,
+                  line: note,
+                  footer: footer,
+                  lineColor: line,
+                  child: widget.actions!,
+                )
+              else
+                footer,
+            ],
+          ),
+        ),
+      ],
+    );
     Widget card = Listener(
       onPointerDown: (_) => _setPressed(true),
       onPointerUp: (_) => _setPressed(false),
@@ -192,91 +299,40 @@ class _AppFormCardState extends State<AppFormCard> {
           child: AnimatedContainer(
             duration: AppDurations.base,
             curve: AppCurves.out,
-            decoration: BoxDecoration(
-              color: _isFlashing ? AppColors.primaryTint : AppColors.white,
-              borderRadius: AppRadius.cardAll,
-              border: Border.all(color: AppColors.cardLine),
-              boxShadow: AppShadows.card,
-            ),
-            child: ClipRRect(
-              borderRadius: const BorderRadius.all(
-                Radius.circular(AppRadius.card - 1),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _Strip(
-                    label:
-                        widget.stripLabel ??
-                        (widget.state == AppFormCardState.waiting
-                            ? 'Waiting to send'
-                            : d.label),
-                    isSent: widget.isSent,
-                    onEdit: widget.onEdit,
-                    style: t.strip,
+            decoration: shape == null
+                ? BoxDecoration(
+                    color: _isFlashing
+                        ? AppColors.primaryTint
+                        : AppColors.white,
+                    borderRadius: AppRadius.cardAll,
+                    border: Border.all(color: AppColors.cardLine),
+                    boxShadow: AppShadows.card,
+                  )
+                : ShapeDecoration(
+                    color: _isFlashing
+                        ? AppColors.primaryTint
+                        : AppColors.white,
+                    shape: shape,
+                    shadows: AppShadows.card,
                   ),
-                  _Title(caption: d.caption, style: t.title),
-                  if (fields.isNotEmpty)
-                    Container(
-                      margin: const EdgeInsets.fromLTRB(
-                        AppSpacing.sm,
-                        9,
-                        AppSpacing.sm,
-                        0,
-                      ),
-                      decoration: const BoxDecoration(
-                        border: Border(
-                          top: BorderSide(color: AppColors.cardLine),
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _Columns(entries: shown, text: t),
-                          if (extra.isNotEmpty) ...[
-                            AnimatedSize(
-                              duration: AppDurations.base,
-                              curve: AppCurves.out,
-                              alignment: Alignment.topCenter,
-                              child: AnimatedOpacity(
-                                duration: AppDurations.base,
-                                curve: AppCurves.out,
-                                opacity: _isOpen ? 1 : 0,
-                                child: _isOpen
-                                    ? _Columns(entries: extra, text: t)
-                                    : const SizedBox(width: double.infinity),
-                              ),
-                            ),
-                            _MoreRow(
-                              isOpen: _isOpen,
-                              count: extra.length,
-                              style: t.more,
-                              onTap: () {
-                                if (mounted) setState(() => _isOpen = !_isOpen);
-                              },
-                            ),
-                          ],
-                        ],
-                      ),
+            child: shape == null
+                ? ClipRRect(
+                    borderRadius: const BorderRadius.all(
+                      Radius.circular(AppRadius.card - 1),
                     ),
-                  if (widget.actions != null)
-                    AppFormCardScope(
-                      timeLabel: time,
-                      stamp: stamp,
-                      line: line,
-                      footer: footer,
-                      child: widget.actions!,
-                    )
-                  else
-                    footer,
-                ],
-              ),
-            ),
+                    child: body,
+                  )
+                : ClipPath(
+                    clipper: ShapeBorderClipper(shape: shape),
+                    child: body,
+                  ),
           ),
         ),
       ),
     );
-    if (widget.state == AppFormCardState.waiting) {
+    // A bubble in a chat is not dimmed while it waits: the dimming made its
+    // time unreadable; the strip says "Waiting to send" and the clock shows.
+    if (widget.state == AppFormCardState.waiting && shape == null) {
       card = Opacity(opacity: 0.7, child: card);
     }
     if (widget.isFresh) {
@@ -293,7 +349,10 @@ class _AppFormCardState extends State<AppFormCard> {
               if (widget.senderName != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.xxs),
-                  child: Text(widget.senderName!, style: t.sender),
+                  child: Text(
+                    widget.senderName!,
+                    style: t.sender.copyWith(color: p.strong),
+                  ),
                 ),
               card,
             ],
@@ -318,9 +377,14 @@ class AppFormCardActionArea extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const Padding(
-        padding: EdgeInsets.fromLTRB(inset, AppSpacing.xxs, inset, 0),
-        child: Divider(height: 1, color: AppColors.cardLine),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(inset, AppSpacing.xxs, inset, 0),
+        child: Divider(
+          height: 1,
+          color:
+              AppFormCardScope.maybeOf(context)?.lineColor ??
+              AppColors.cardLine,
+        ),
       ),
       const SizedBox(height: AppSpacing.xs),
       child,
@@ -339,6 +403,7 @@ class AppFormCardScope extends InheritedWidget {
     required this.stamp,
     required this.line,
     required this.footer,
+    required this.lineColor,
     required super.child,
   });
 
@@ -346,6 +411,9 @@ class AppFormCardScope extends InheritedWidget {
   final Widget stamp;
   final Widget? line;
   final Widget footer;
+
+  /// The colour of the card's dividers.
+  final Color lineColor;
 
   static AppFormCardScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<AppFormCardScope>();
@@ -355,7 +423,8 @@ class AppFormCardScope extends InheritedWidget {
       timeLabel != old.timeLabel ||
       stamp != old.stamp ||
       line != old.line ||
-      footer != old.footer;
+      footer != old.footer ||
+      lineColor != old.lineColor;
 }
 
 /// The time, with a clock while waiting or the sent / delivered / read mark.
@@ -434,13 +503,21 @@ class _Footer extends StatelessWidget {
 class _Strip extends StatelessWidget {
   const _Strip({
     required this.label,
-    required this.isSent,
+    required this.color,
+    required this.onColor,
     required this.onEdit,
     required this.style,
+    required this.gutter,
   });
 
+  /// The tail's room: the strip's colour fills it, its content stays out.
+  final EdgeInsets gutter;
+
   final String label;
-  final bool isSent;
+
+  /// The side's strong colour and the colour of what sits on it.
+  final Color color;
+  final Color onColor;
   final VoidCallback? onEdit;
   final TextStyle style;
 
@@ -448,8 +525,8 @@ class _Strip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: AppFormCard._stripHeight,
-      padding: const EdgeInsets.only(left: AppSpacing.sm, right: 6),
-      color: isSent ? AppColors.primary : AppColors.ink,
+      padding: const EdgeInsets.only(left: AppSpacing.sm, right: 6) + gutter,
+      color: color,
       child: Row(
         children: [
           Expanded(
@@ -476,18 +553,18 @@ class _Strip extends StatelessWidget {
                       width: 26,
                       height: 26,
                       decoration: BoxDecoration(
-                        color: AppColors.white.withValues(alpha: 0.2),
+                        color: onColor.withValues(alpha: 0.2),
                         borderRadius: const BorderRadius.all(
                           Radius.circular(AppRadius.segment),
                         ),
                         border: Border.all(
-                          color: AppColors.white.withValues(alpha: 0.6),
+                          color: onColor.withValues(alpha: 0.6),
                         ),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.edit_outlined,
                         size: 14,
-                        color: AppColors.white,
+                        color: onColor,
                       ),
                     ),
                   ),
@@ -501,10 +578,19 @@ class _Strip extends StatelessWidget {
 }
 
 class _Title extends StatelessWidget {
-  const _Title({required this.caption, required this.style});
+  const _Title({
+    required this.caption,
+    required this.style,
+    required this.tile,
+    required this.icon,
+  });
 
   final String caption;
   final TextStyle style;
+
+  /// The tile behind the icon (a soft tint) and the icon (the strong colour).
+  final Color tile;
+  final Color icon;
 
   @override
   Widget build(BuildContext context) {
@@ -515,15 +601,11 @@ class _Title extends StatelessWidget {
           Container(
             width: 32,
             height: 32,
-            decoration: const BoxDecoration(
-              color: AppColors.primaryTint,
-              borderRadius: BorderRadius.all(Radius.circular(9)),
+            decoration: BoxDecoration(
+              color: tile,
+              borderRadius: const BorderRadius.all(Radius.circular(9)),
             ),
-            child: const Icon(
-              Icons.description_outlined,
-              size: 16,
-              color: AppColors.primaryBright,
-            ),
+            child: Icon(Icons.description_outlined, size: 16, color: icon),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -542,10 +624,15 @@ class _Title extends StatelessWidget {
 
 /// Two columns, the left one filled first, with a hairline between them.
 class _Columns extends StatelessWidget {
-  const _Columns({required this.entries, required this.text});
+  const _Columns({
+    required this.entries,
+    required this.text,
+    required this.line,
+  });
 
   final List<FormEntry> entries;
   final AppFormCardText text;
+  final Color line;
 
   @override
   Widget build(BuildContext context) {
@@ -559,16 +646,16 @@ class _Columns extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: const EdgeInsets.only(right: 10),
-              child: _Column(entries: left, text: text),
+              child: _Column(entries: left, text: text, line: line),
             ),
           ),
           Expanded(
             child: Container(
               padding: const EdgeInsets.only(left: 10),
-              decoration: const BoxDecoration(
-                border: Border(left: BorderSide(color: AppColors.cardLine)),
+              decoration: BoxDecoration(
+                border: Border(left: BorderSide(color: line)),
               ),
-              child: _Column(entries: right, text: text),
+              child: _Column(entries: right, text: text, line: line),
             ),
           ),
         ],
@@ -578,10 +665,15 @@ class _Columns extends StatelessWidget {
 }
 
 class _Column extends StatelessWidget {
-  const _Column({required this.entries, required this.text});
+  const _Column({
+    required this.entries,
+    required this.text,
+    required this.line,
+  });
 
   final List<FormEntry> entries;
   final AppFormCardText text;
+  final Color line;
 
   @override
   Widget build(BuildContext context) {
@@ -593,6 +685,7 @@ class _Column extends StatelessWidget {
             entry: entries[i],
             isLast: i == entries.length - 1,
             text: text,
+            line: line,
           ),
       ],
     );
@@ -600,11 +693,17 @@ class _Column extends StatelessWidget {
 }
 
 class _Field extends StatelessWidget {
-  const _Field({required this.entry, required this.isLast, required this.text});
+  const _Field({
+    required this.entry,
+    required this.isLast,
+    required this.text,
+    required this.line,
+  });
 
   final FormEntry entry;
   final bool isLast;
   final AppFormCardText text;
+  final Color line;
 
   @override
   Widget build(BuildContext context) {
@@ -612,9 +711,7 @@ class _Field extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 6),
       decoration: BoxDecoration(
-        border: isLast
-            ? null
-            : const Border(bottom: BorderSide(color: AppColors.cardLine)),
+        border: isLast ? null : Border(bottom: BorderSide(color: line)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

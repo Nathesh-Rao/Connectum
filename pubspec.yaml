@@ -1,7 +1,7 @@
 name: connectum
 description: "A new Flutter project."
 publish_to: "none"
-version: 1.5.0+8
+version: 1.5.0+9
 
 environment:
   sdk: ^3.10.3
@@ -80,6 +80,7 @@ flutter:
     - assets/icons/chat/
     - assets/icons/agile/agile_logo.png
     - assets/lottie/
+    - assets/emoji/emoji.json
     - mobile-handoff/e2e-vectors.json
     - assets/debug/e2e-attachment-vectors.json
     - assets/debug/e2e-rewrap-vectors.json

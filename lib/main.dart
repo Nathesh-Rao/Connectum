@@ -46,7 +46,14 @@ Future<void> main() async {
 }
 
 Future<void> _start() async {
+  // Portrait on every device, set before any screen (the error screens too):
+  // the iPad plist lists all four orientations, this keeps the app upright.
+  await guarded(
+    () => SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]),
+    reason: 'startup orientation',
+  );
   try {
+    AppConfig.logActive();
     final configError = AppConfig.validate();
     if (configError != null) {
       runApp(AppConfigError(message: configError));
@@ -55,11 +62,6 @@ Future<void> _start() async {
     await guarded(
       () => SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge),
       reason: 'startup system ui',
-    );
-    await guarded(
-      () =>
-          SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]),
-      reason: 'startup orientation',
     );
     final smartViewPrefs = await guarded(
       SmartViewPrefs.load,

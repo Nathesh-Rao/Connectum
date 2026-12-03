@@ -28,12 +28,12 @@ void main() {
     unread = 0.obs;
   });
 
-  testWidgets('shows All and Direct & Teams, no Threads without threads', (
+  testWidgets('shows All and Chats, no Threads without threads', (
     tester,
   ) async {
     await pump(tester);
     expect(find.text('All'), findsOneWidget);
-    expect(find.text('Direct & Teams'), findsOneWidget);
+    expect(find.text('Chats'), findsOneWidget);
     expect(find.text('Threads'), findsNothing);
   });
 
@@ -48,12 +48,12 @@ void main() {
     await tester.tap(find.text('Threads'));
     await tester.pumpAndSettle();
     expect(filter.value, ChatFilterKind.threads);
-    await tester.tap(find.text('Direct & Teams'));
+    await tester.tap(find.text('Chats'));
     await tester.pumpAndSettle();
     expect(filter.value, ChatFilterKind.direct);
   });
 
-  testWidgets('All and Direct & Teams carry no count', (tester) async {
+  testWidgets('All and Chats carry no count', (tester) async {
     hasThreads.value = true;
     await pump(tester);
     expect(find.text('0'), findsNothing);
@@ -106,7 +106,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    final h = tester.getSize(find.text('Direct & Teams')).height;
+    final h = tester.getSize(find.text('Chats')).height;
     expect(h, lessThan(30));
   });
 }

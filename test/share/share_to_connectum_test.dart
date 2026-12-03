@@ -70,24 +70,34 @@ class _Messages extends Fake implements MessageRepository {
   }
 }
 
-/// Records one send per file and chat; a chat in [failing] refuses.
+/// Records ONE tray message per chat (words + the files); a chat in
+/// [failing] refuses.
 class _Sender extends Fake implements AttachmentSender {
   _Sender(this.messages);
 
   @override
   final _Messages messages;
 
-  final sent = <(String, String)>[];
+  /// (chat, words, file names)
+  final sent = <(String, String, String)>[];
   final failing = <String, AttachmentException>{};
   final uploadedBefore = <String, bool>{};
 
   @override
-  Future<void> send(PendingUpload upload, String convId) async {
-    uploadedBefore[convId] = upload.uploaded != null;
+  Future<int> sendTray(
+    List<PendingUpload> items,
+    String convId, {
+    String words = '',
+    String? replyTo,
+  }) async {
+    uploadedBefore[convId] = items.first.uploaded != null;
     final e = failing[convId];
     if (e != null) throw e;
-    upload.uploaded = const UploadedFile(url: '/uploads/a.pdf', type: 'x');
-    sent.add((convId, upload.file.name));
+    for (final u in items) {
+      u.uploaded = const UploadedFile(url: '/uploads/a.pdf', type: 'x');
+    }
+    sent.add((convId, words, items.map((u) => u.file.name).join(',')));
+    return 0;
   }
 }
 
@@ -337,9 +347,33 @@ void main() {
       expect(find.text('open picker'), findsOneWidget);
       expect(rig.sender.sent.map((e) => e.$1).toSet(), {'dm:ana', 'group:ops'});
       expect(rig.sender.sent, hasLength(2));
-      expect(rig.messages.texts, hasLength(2));
+      expect(rig.messages.texts, isEmpty);
+      expect(rig.sender.sent.every((e) => e.$2 == 'FYI'), isTrue);
       expect(find.text('Shared with 2 chats'), findsOneWidget);
       await tester.pump(const Duration(seconds: 6));
+    });
+
+    testWidgets('a note over 2000 characters is refused, sheet stays open', (
+      tester,
+    ) async {
+      final rig = _Rig();
+      await _open(tester, rig);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Ana Lopez'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byKey(const ValueKey('share-add-note')));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.enterText(
+        find.byKey(const ValueKey('share-caption')),
+        'x' * 2001,
+      );
+      await tester.pump();
+      expect(find.byKey(const ValueKey('share-counter')), findsOneWidget);
+      await tester.tap(_send);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('share-problem')), findsOneWidget);
+      expect(find.byType(ShareToConnectumSheet), findsOneWidget);
+      expect(rig.sender.sent, isEmpty);
     });
 
     testWidgets('a failing chat gives the partial notice and Retry', (
@@ -363,7 +397,7 @@ void main() {
       await tester.tap(find.text('Retry'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 700));
-      expect(rig.sender.sent, [('group:ops', 'Report.pdf')]);
+      expect(rig.sender.sent, [('group:ops', '', 'Report.pdf')]);
       expect(find.text('Shared with 1 chat'), findsOneWidget);
       await tester.pump(const Duration(seconds: 6));
     });
@@ -420,6 +454,46 @@ void main() {
       expect(rig.sender.uploadedBefore, {'dm:ana': false, 'dm:ben': true});
     });
 
+    test('one message per chat, with and without a note', () async {
+      final rig = _Rig();
+      final file = PickedAttachment(
+        kind: 'file',
+        path: '/tmp/a.pdf',
+        name: 'a.pdf',
+        mime: 'application/pdf',
+        bytes: 1,
+      );
+      final chats = [_chat('dm:ana', 'Ana'), _chat('group:ops', 'Ops')];
+      await rig.repo.send(files: [file], chats: chats, caption: '  Hi  ');
+      await rig.repo.send(files: [file], chats: chats);
+      expect(rig.sender.sent, [
+        ('dm:ana', 'Hi', 'a.pdf'),
+        ('group:ops', 'Hi', 'a.pdf'),
+        ('dm:ana', '', 'a.pdf'),
+        ('group:ops', '', 'a.pdf'),
+      ]);
+      expect(rig.messages.texts, isEmpty);
+    });
+
+    test('a failed chat is reported; the others are sent once', () async {
+      final rig = _Rig();
+      rig.sender.failing['dm:ben'] = const AttachmentException('No');
+      final file = PickedAttachment(
+        kind: 'file',
+        path: '/tmp/a.pdf',
+        name: 'a.pdf',
+        mime: 'application/pdf',
+        bytes: 1,
+      );
+      final r = await rig.repo.send(
+        files: [file],
+        chats: [_chat('dm:ana', 'Ana'), _chat('dm:ben', 'Ben')],
+        caption: 'note',
+      );
+      expect([for (final x in r) x.isOk], [true, false]);
+      expect(rig.sender.sent, [('dm:ana', 'note', 'a.pdf')]);
+    });
+
     test('targets: only direct messages and groups are enabled', () async {
       final rig = _Rig();
       final t = await rig.repo.loadTargets();
@@ -453,13 +527,15 @@ void main() {
     }
 
     test(
-      'pdf, txt and png pass; html, svg, xml, mp4, csv, zip do not',
+      'pdf, txt, md, csv and png pass; html, svg, xml, mp4, zip, doc do not',
       () async {
         expect(
           await run('a.pdf', [0x25, 0x50, 0x44, 0x46, 0x2D, 1]),
           isA<PickedAttachment>(),
         );
         expect(await run('a.txt', [104, 105]), isA<PickedAttachment>());
+        expect(await run('a.md', [104, 105]), isA<PickedAttachment>());
+        expect(await run('a.csv', [104, 44, 105]), isA<PickedAttachment>());
         expect(
           await run('a.png', [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]),
           isA<PickedAttachment>().having((p) => p.kind, 'kind', 'image'),
@@ -469,7 +545,6 @@ void main() {
           'a.svg',
           'a.xml',
           'a.mp4',
-          'a.csv',
           'a.zip',
           'a.doc',
         ]) {

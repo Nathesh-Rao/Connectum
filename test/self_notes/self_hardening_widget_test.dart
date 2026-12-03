@@ -133,10 +133,8 @@ void main() {
         WorkspaceLockedHint(onTap: () => taps++),
       ]);
       expect(tester.takeException(), isNull);
-      expect(
-        find.textContaining('Sent before this phone was set up'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Waiting for this message'), findsOneWidget);
+      expect(find.textContaining('Sent before this phone'), findsNothing);
       expect(find.text(SelfConversation.lockedNotesLine), findsOneWidget);
       await tester.ensureVisible(find.text(SelfConversation.lockedNotesLine));
       await tester.pump();
@@ -153,7 +151,10 @@ void main() {
         me: 'ana',
       ),
     ]);
-    expect(find.text('just text'), findsOneWidget);
+    expect(
+      find.textContaining('just text', findRichText: true),
+      findsOneWidget,
+    );
     expect(find.textContaining('🔒'), findsNothing);
   });
 }

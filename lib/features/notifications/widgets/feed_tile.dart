@@ -135,7 +135,7 @@ class FeedTile extends StatelessWidget {
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(
-                            RelativeTime.label(item.ts, DateTime.now()),
+                            RelativeTime.label(item.ts, RelativeTime.clock()),
                             style: AppText.caption,
                           ),
                           FeedPriorityPill(priority: item.priority),

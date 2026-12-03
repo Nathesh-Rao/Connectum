@@ -61,9 +61,42 @@ class AvatarPalette {
   }
 
   static AvatarColors fromName(String name) {
+    final hue = hueOf(name);
+    return hue == null ? neutral : colorsOf(hue);
+  }
+
+  /// The hue [fromName] draws from, or null for a name with no letters (the
+  /// neutral avatar). The one derivation behind every avatar and chat colour.
+  static AvatarHue? hueOf(String name) {
     final index = indexOf(name);
-    if (index < 0) return neutral;
-    return colorsOf(hues[index]);
+    return index < 0 ? null : hues[index];
+  }
+
+  static const minNameContrast = 4.5;
+  static final _inkCache = <String, AvatarColors>{};
+
+  /// The colours of one person everywhere they show: the avatar's background
+  /// and letter come from [fromName]; [AvatarColors.foreground] of the result
+  /// is also the person's name text on [surface], darkened step by step until
+  /// it reads at [minNameContrast]. Cached per name and surface.
+  static AvatarColors forPerson(
+    String name, {
+    Color surface = AppColors.bubbleIn,
+  }) {
+    final key = '${surface.toARGB32()}|${name.trim().toLowerCase()}';
+    return _inkCache[key] ??= readable(fromName(name), surface);
+  }
+
+  /// [c] with its letter colour darkened until it reads at [minNameContrast]
+  /// on [surface]; the one rule behind a person's name colour.
+  static AvatarColors readable(AvatarColors c, Color surface) {
+    var ink = c.foreground;
+    var hsl = HSLColor.fromColor(ink);
+    for (var i = 0; i < 12 && contrast(ink, surface) < minNameContrast; i++) {
+      hsl = hsl.withLightness((hsl.lightness - 0.03).clamp(0.0, 1.0));
+      ink = hsl.toColor();
+    }
+    return AvatarColors(ink, c.background);
   }
 
   static AvatarColors colorsOf(AvatarHue hue) => AvatarColors(

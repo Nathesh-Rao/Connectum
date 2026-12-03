@@ -39,11 +39,21 @@ Definition-level keys also present (not needed to render): `saveToDb`, `axpert`,
 | `fetch` | self-fill from another form or a Get API; types text, email, url, mobile, wholenumber, number, date, time |
 | `axpertField` | Axpert mapping name, ignore in UI |
 
+### Text length and the 256 KB request (confirmed 2 Dec 2026)
+
+- **Key**: `length` on the field, an integer (the server also accepts a whole float or a numeric text; the app reads all three, and ignores 0, negatives, fractions and junk). Source: `sd_config_forms.erl` `field_limits`, `sd_config_values.erl` `check_type`, `DEVELOPER_API_CONTRACT.md` (read from the local `origin/dev`, dated 30 Nov 2026, which still says 1 to 5000; the 50,000 change itself was NOT in the local copy, so the new maximum comes from the BE message only).
+- **Which types**: `text` (a single line and a multiline text are the same type) counts **characters**. For `wholenumber` and `number` the same key means the most **digits in all** (1 to 18; the sign and the point do not count) and `decimals` the digits after the point (0 to 10). Nothing else may have a `length`. The app uses `length` for `text` only.
+- **Counting**: Unicode **code points** (`unicode:characters_to_list`), not bytes, not UTF-16 units, not what the eye sees as one character. An emoji is 1, a family emoji is 7, `e` plus a combining accent is 2, a composed `é` is 1. The app counts the same way (`FormFormats.charCount`, `CodePointLimiter`); the platform's own limit counts what the eye sees, so it is not used. A `barcode` is counted in **bytes**, up to 5000 (unchanged).
+- **Limit in the app**: the field's `length`, never above 50,000; 50,000 when the form sets none.
+- **Refusal wording** (in `error.details.fields[name]`): old server `Too long (max 5000 characters).` over the cap, and `Too long (at most N character(s)).` over the field's `length`. The new server's wording for 50,000 is not in the local docs; the app shows whatever the server sends.
+- **256 KB per request**: the phone measures the text frame it would send (`/sd <action> <json>` plus a `reqId`, UTF-8 bytes) before it saves and again when the outbox sends. Over 256 KB it is **not sent**: the form screen shows "This record is too large to send: N KB, and one save can be 256 KB at most. The largest: ..." with the two largest fields marked; from the outbox the entry goes to `failed` with the same words, keeps its values, and "Edit and resend" opens it with those fields marked. Trying again without a change fails the same way at once (never retried in a loop). UNCLEAR: the error code or the close behaviour of a server refusal for size is not documented; any refusal that is not a connection gap already ends as `failed` with the server's own message and is kept editable.
+- **Long text on screens**: lists and cards cut a text to 400 characters (`LongText.card`); detail screens show 1,500 and a "Show more" (`AppLongText`).
+
 ### Field types
 
 | `type` | Extra properties | Value in submission |
 |---|---|---|
-| `text` | `multiline`, `rich` (bool) | string, max 5000 chars |
+| `text` | `multiline`, `rich` (bool) | string, max = the field's `length` when set, else 50000 (was 5000; BE dev, 2 Dec 2026). One request is at most 256 KB |
 | `email` | | string, lowercased/normalised, must be valid |
 | `url` | | string, must match `^https?://` |
 | `mobile` | `withCountryCode` (needs `+...`), `countryPicker`, `defaultCountry` | string normalised (web `toStored`: "+", country code, digits) |
@@ -58,7 +68,7 @@ Definition-level keys also present (not needed to render): `saveToDb`, `axpert`,
 | `file` | `multi` | array of file ids (max 1, or 10 if `multi`); upload first via the files API (`src/services/connectumFiles.js`, `sd_files`) |
 | `payment` | `amount` (usual fee), `currency` (label), `methods` (default `["Cash","Card","UPI"]`) | `{"amount":500,"method":"UPI","status":"paid"\|"pending"}`; amount >= 0; method must be on the list and is required when `paid` |
 | `slot` (booking time) | `of` (name of the field holding the person booked) | string `"YYYY-MM-DD HH:MM"`, chosen from `avail.slots {user, days}` |
-| `barcode` | none | string (scanned), <=5000 |
+| `barcode` | none | string (scanned), <=5000 (unchanged) |
 | `autogenerate` | `prefix`, `suffix` (<=20), `digits` (1-18), `start`, `resetEvery` (`never\|year\|month`) | **never sent**; the server makes it (e.g. `INV-0001`) and returns it in the saved values |
 
 **Yes/No: there is no boolean or yes/no field type** (`check_type` has no boolean clause; unknown types are refused). UNCLEAR: how should a yes/no question be modelled; presumably `list` with `options:["Yes","No"]`, but no code or doc says so. (Only the card summary helper prints a JSON boolean as `yes`/`no`.)
