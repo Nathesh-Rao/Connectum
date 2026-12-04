@@ -363,6 +363,34 @@ class ApprovalRepository extends GetxService with WidgetsBindingObserver {
     };
   }
 
+  static const _connectionTypes = {'associate', 'membership', 'handover'};
+
+  /// A connection request shows its answer at once. Returns how to put it
+  /// back (null when nothing was changed): only while no newer fact about it
+  /// arrived.
+  void Function()? _showAnswered(int id, String action) {
+    final i = all.indexWhere((r) => r.id == id);
+    if (i < 0 || !_connectionTypes.contains(all[i].type)) return null;
+    final before = all[i];
+    if (!before.isPending) return null;
+    final shown = before.copyWith(
+      status: action == 'accept' ? Approval.accepted : Approval.rejected,
+      canRespond: false,
+      resolvedTs: DateTime.now().millisecondsSinceEpoch,
+      resolvedBy: me,
+    );
+    _seq++;
+    isReading.value = false;
+    all[i] = shown;
+    _recount();
+    return () {
+      final j = all.indexWhere((r) => r.id == id);
+      if (j < 0 || !identical(all[j], shown)) return;
+      all[j] = before;
+      _recount();
+    };
+  }
+
   /// [action]: accept | reject | return. [to] (`initiator` | `previous`) is
   /// for a return only. A failure throws the [SocketCallError] (`forbidden`,
   /// `already_resolved`, `not_found`, `invalid`, `busy`...).
@@ -389,23 +417,30 @@ class ApprovalRepository extends GetxService with WidgetsBindingObserver {
         for (final r in SeedTasks.requests) r.id == id ? answered : r,
       ];
     } else {
-      final data = await _socket.sdCall(
-        WsActions.reqRespond,
-        payload(
-          id,
-          action,
-          reason: reason,
-          comment: comment,
-          to: to,
-          isLegacy: !speaksReturnTo(id),
-        ),
+      final body = payload(
+        id,
+        action,
+        reason: reason,
+        comment: comment,
+        to: to,
+        isLegacy: !speaksReturnTo(id),
       );
-      final request =
-          Approval.tryParse(data['request'], viewer: me) ??
-          (throw const SocketCallError('error', 'The server sent no request.'));
-      answered = data['fellBack'] == true && !request.fellBack
-          ? request.copyWith(fellBack: true)
-          : request;
+      final undo = _showAnswered(id, action);
+      try {
+        final data = await _socket.sdCall(WsActions.reqRespond, body);
+        final request =
+            Approval.tryParse(data['request'], viewer: me) ??
+            (throw const SocketCallError(
+              'error',
+              'The server sent no request.',
+            ));
+        answered = data['fellBack'] == true && !request.fellBack
+            ? request.copyWith(fellBack: true)
+            : request;
+      } catch (_) {
+        undo?.call();
+        rethrow;
+      }
     }
     final done = action == 'return' && !answered.isReturned
         ? answered.copyWith(returned: true, returnTo: to ?? 'initiator')

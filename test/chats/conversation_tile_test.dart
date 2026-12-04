@@ -62,6 +62,30 @@ void main() {
     isMuted: isMuted,
   );
 
+  testWidgets('a voice note previews with a microphone and its length', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      host(
+        Conversation(
+          convId: 'dm:ann',
+          kind: 'dm',
+          title: 'Ann',
+          lastTs: _ts,
+          lastText:
+              '[ATTACHMENT:{"kind":"audio","name":"Voice note (0:05)","size":"","url":"/uploads/a.webm","type":"audio/webm"}]',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Voice note (0:05)'), findsOneWidget);
+    expect(find.byIcon(Icons.mic_none_rounded), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('unread badge and time use the avatar colour', (tester) async {
     await tester.pumpWidget(host(conv()));
     await tester.pumpAndSettle();

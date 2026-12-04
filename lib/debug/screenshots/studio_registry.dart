@@ -5,14 +5,19 @@ import 'scenes/chat_encrypted_scene.dart';
 import 'scenes/chat_group_scene.dart';
 import 'scenes/chat_list_scene.dart';
 import 'scenes/chat_selection_scene.dart';
+import 'scenes/message_action_scenes.dart';
 import 'scenes/chat_states_scene.dart';
+import 'scenes/connection_scenes.dart';
 import 'scenes/form_scenes.dart';
 import 'scenes/forms_sheet_scene.dart';
 import 'scenes/form_read_only_scene.dart';
 import 'scenes/inbox_scenes.dart';
 import 'scenes/location_scenes.dart';
 import 'scenes/notifications_scenes.dart';
+import 'scenes/ocr_scenes.dart';
+import '../../features/conversation/voice/voice_recorder.dart';
 import 'scenes/smart_view_scenes.dart';
+import 'scenes/voice_scenes.dart';
 import 'studio_scene.dart';
 
 /// Every scene of the studio, in the order of the gallery and "Next scene".
@@ -37,6 +42,24 @@ class StudioRegistry {
       title: 'Approval flow and records',
       group: 'Chat',
       builder: (_) => const ChatApprovalsScene(),
+    ),
+    StudioScene(
+      id: 'connection_request_workspace',
+      title: 'Connection requests in My Work Space',
+      group: 'Chat',
+      builder: (_) => const ConnectionRequestWorkspaceScene(),
+    ),
+    StudioScene(
+      id: 'connection_request_chat',
+      title: 'A connection request in a chat',
+      group: 'Chat',
+      builder: (_) => const ConnectionRequestChatScene(),
+    ),
+    StudioScene(
+      id: 'chat_list_with_requests',
+      title: 'Chat list with a request and new connections',
+      group: 'Chat',
+      builder: (_) => const ChatListWithRequestsScene(),
     ),
     StudioScene(
       id: 'chat_direct',
@@ -74,6 +97,72 @@ class StudioRegistry {
       group: 'Chat',
       builder: (_) =>
           const ChatComposerScene(mode: ComposerMode.emojiSuggestion),
+    ),
+    StudioScene(
+      id: 'voice_recording',
+      title: 'Voice message: recording',
+      group: 'Chat',
+      builder: (_) => const VoiceRecordingScene(phase: VoiceRecPhase.holding),
+    ),
+    StudioScene(
+      id: 'voice_locked',
+      title: 'Voice message: locked recording',
+      group: 'Chat',
+      builder: (_) => const VoiceRecordingScene(phase: VoiceRecPhase.locked),
+    ),
+    StudioScene(
+      id: 'voice_preview',
+      title: 'Voice message: preview before sending',
+      group: 'Chat',
+      builder: (_) => const VoiceRecordingScene(phase: VoiceRecPhase.preview),
+    ),
+    StudioScene(
+      id: 'voice_bubbles',
+      title: 'Voice messages: sent, received, playing, group',
+      group: 'Chat',
+      builder: (_) => const VoiceBubblesScene(),
+    ),
+    StudioScene(
+      id: 'message_menu_text',
+      title: 'Message actions: a text message',
+      group: 'Chat',
+      builder: (_) => const MessageActionScene(MessageActionKind.text),
+    ),
+    StudioScene(
+      id: 'message_menu_media',
+      title: 'Message actions: a photo',
+      group: 'Chat',
+      builder: (_) => const MessageActionScene(MessageActionKind.media),
+    ),
+    StudioScene(
+      id: 'message_menu_group_admin',
+      title: 'Message actions: their message in a group',
+      group: 'Chat',
+      builder: (_) => const MessageActionScene(MessageActionKind.group),
+    ),
+    StudioScene(
+      id: 'message_multi_select',
+      title: 'Message actions: several selected',
+      group: 'Chat',
+      builder: (_) => const MessageActionScene(MessageActionKind.many),
+    ),
+    StudioScene(
+      id: 'pinned_bar_variants',
+      title: 'Pinned bar: one per kind of message',
+      group: 'Chat',
+      builder: (_) => const PinnedVariantsScene(),
+    ),
+    StudioScene(
+      id: 'pinned_list',
+      title: 'Pinned messages list',
+      group: 'Chat',
+      builder: (_) => const PinnedListScene(),
+    ),
+    StudioScene(
+      id: 'saved_list',
+      title: 'Saved messages list',
+      group: 'Chat',
+      builder: (_) => const SavedListScene(),
     ),
     StudioScene(
       id: 'chat_selection',
@@ -316,6 +405,36 @@ class StudioRegistry {
       title: 'Location: pick on map',
       group: 'Forms',
       builder: (_) => const LocationPickerScene(),
+    ),
+    StudioScene(
+      id: 'ocr_entry_card',
+      title: 'Fill from a document: the card',
+      group: 'Forms',
+      builder: (_) => const OcrEntryScene(),
+    ),
+    StudioScene(
+      id: 'ocr_reading',
+      title: 'Fill from a document: reading',
+      group: 'Forms',
+      builder: (_) => const OcrReadingScene(),
+    ),
+    StudioScene(
+      id: 'ocr_review_automatic',
+      title: 'From your document: matched',
+      group: 'Forms',
+      builder: (_) => const OcrReviewScene(),
+    ),
+    StudioScene(
+      id: 'ocr_review_remembered',
+      title: 'From your document: remembered',
+      group: 'Forms',
+      builder: (_) => const OcrReviewScene(isRemembered: true),
+    ),
+    StudioScene(
+      id: 'ocr_review_nothing_matched',
+      title: 'From your document: nothing matched',
+      group: 'Forms',
+      builder: (_) => const OcrReviewScene(isUnmatched: true),
     ),
   ];
 

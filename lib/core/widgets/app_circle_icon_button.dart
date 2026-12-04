@@ -5,7 +5,7 @@ import 'package:connectum/core/theme/theme.dart';
 /// An icon-only action on a tinted circle: 40 dp to see, 44 dp to tap, named
 /// by its tooltip and for screen readers. [onPressed] null means not tappable,
 /// [isBusy] swaps the icon for a progress ring, [isFloating] is the white,
-/// raised circle used over a map.
+/// raised circle used over a map, [isFilled] the solid circle of a main action.
 class AppCircleIconButton extends StatelessWidget {
   const AppCircleIconButton({
     super.key,
@@ -15,6 +15,7 @@ class AppCircleIconButton extends StatelessWidget {
     this.tone = AppTones.primary,
     this.isBusy = false,
     this.isFloating = false,
+    this.isFilled = false,
   });
 
   static const double _disabledOpacity = 0.4;
@@ -26,9 +27,11 @@ class AppCircleIconButton extends StatelessWidget {
   final AppTone tone;
   final bool isBusy;
   final bool isFloating;
+  final bool isFilled;
 
   @override
   Widget build(BuildContext context) {
+    final ink = isFilled ? AppColors.white : tone.strong;
     final tap = isBusy ? null : onPressed;
     final isDimmed = tap == null && !isBusy;
     final circle = Container(
@@ -40,7 +43,11 @@ class AppCircleIconButton extends StatelessWidget {
         boxShadow: isFloating ? AppShadows.soft : null,
       ),
       child: Material(
-        color: isFloating ? Colors.transparent : tone.tint,
+        color: isFloating
+            ? Colors.transparent
+            : isFilled
+            ? tone.strong
+            : tone.tint,
         shape: const CircleBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -52,14 +59,10 @@ class AppCircleIconButton extends StatelessWidget {
                     dimension: AppSpacing.circleButtonIcon - _ring * 2,
                     child: CircularProgressIndicator(
                       strokeWidth: _ring,
-                      color: tone.strong,
+                      color: ink,
                     ),
                   )
-                : Icon(
-                    icon,
-                    size: AppSpacing.circleButtonIcon,
-                    color: tone.strong,
-                  ),
+                : Icon(icon, size: AppSpacing.circleButtonIcon, color: ink),
           ),
         ),
       ),

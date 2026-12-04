@@ -43,7 +43,18 @@ class ChatsController extends GetxController {
     this.profiles,
     this.approvals,
     this.inbox,
+    this.connections,
+    this.onMembershipAdded,
   });
+
+  /// My connections: each one with no chat yet gets a row (the web's
+  /// `buildConversations`); null where not set up.
+  final ConnectionsRepository? connections;
+
+  /// A new membership of my own arrived: what I am offered changed.
+  final Future<void> Function()? onMembershipAdded;
+
+  final _liveSubs = <StreamSubscription<Object?>>[];
 
   static const _searchDelay = Duration(milliseconds: 250);
 
@@ -125,6 +136,11 @@ class ChatsController extends GetxController {
       ever(waiting.all, (_) => _apply());
       fireAndLog('chats_controller', () => waiting.start(isKept: true));
     }
+    final links = connections;
+    if (links != null) {
+      ever(links.list, (_) => _apply());
+    }
+    _listenForNotices();
     ever(conversations.isLoaded, (_) => _apply());
     ever(conversations.loadError, (_) => _apply());
     ever(conversations.isSynced, (_) => _apply());
@@ -168,7 +184,78 @@ class ChatsController extends GetxController {
     if (conversations.listScope != '${store.orgId}/${store.userId}') {
       return const [];
     }
-    final rows = conversations.conversations.toList();
+    return _withConnections(_withWaiting(conversations.conversations.toList()));
+  }
+
+  /// Everyone I am connected with and have no chat with yet, by name, after
+  /// the chats. A person who talks in a shared thread only is left to it.
+  List<Conversation> _withConnections(List<Conversation> rows) {
+    final mine = connections?.list;
+    if (mine == null || mine.isEmpty) return rows;
+    final me = (store.userId ?? '').toLowerCase();
+    final have = {
+      for (final c in rows)
+        if (c.kind == 'dm') _peerOf(c),
+    };
+    final extra = [
+      for (final p in mine)
+        if (!p.isThreadOnly && p.username != me && have.add(p.username)) p,
+    ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return [
+      ...rows,
+      for (final p in extra)
+        Conversation(
+          convId: 'dm:${p.username}',
+          kind: 'dm',
+          title: p.name,
+          lastText: p.detail.isEmpty ? ConnectionTexts.tapToChat : p.detail,
+          lastKind: Conversation.kConnection,
+          avatar: p.avatar,
+        ),
+    ];
+  }
+
+  /// What the web says as it happens: a request that waits for me, a new
+  /// membership, a group or thread I was added to.
+  void _listenForNotices() {
+    final waiting = approvals;
+    if (waiting != null) {
+      _liveSubs.add(
+        waiting.changes.listen((change) {
+          final r = change.request;
+          if (!change.isCreated || !r.isPending) return;
+          if (r.from.toLowerCase() == waiting.me) return;
+          final who = r.subjectName.isNotEmpty ? r.subjectName : r.fromLabel;
+          AppNotices.show(
+            r.type == 'onboarding'
+                ? ConnectionTexts.signUpWaiting(who)
+                : ConnectionTexts.requestWaiting(r.fromLabel),
+            icon: Icons.how_to_reg,
+          );
+        }, onError: streamOnError('chats_controller')),
+      );
+    }
+    final links = connections;
+    if (links != null) {
+      _liveSubs.add(
+        links.memberships.listen((_) {
+          AppNotices.show(ConnectionTexts.connectionAdded);
+          final refreshOffered = onMembershipAdded;
+          if (refreshOffered != null) {
+            fireAndLog('chats_controller', refreshOffered);
+          }
+        }, onError: streamOnError('chats_controller')),
+      );
+    }
+    _liveSubs.add(
+      conversations.liveNotices.listen(
+        AppNotices.show,
+        onError: streamOnError('chats_controller'),
+      ),
+    );
+  }
+
+  List<Conversation> _withWaiting(List<Conversation> rows) {
     final waiting = approvals;
     if (waiting == null) return rows;
     final senders = ApprovalChatCards.waitingSenders(waiting.all);
@@ -235,11 +322,7 @@ class ChatsController extends GetxController {
   }
 
   void _apply() {
-    final source = _source.where(ChatFilter.isListed).toList()
-      ..sort((a, b) {
-        if (a.isPinned != b.isPinned) return a.isPinned ? -1 : 1;
-        return b.lastTs.compareTo(a.lastTs);
-      });
+    final source = ChatFilter.sorted(_source.where(ChatFilter.isListed));
     _all
       ..clear()
       ..addEntries(source.map((c) => MapEntry(c.convId, c)));
@@ -353,11 +436,7 @@ class ChatsController extends GetxController {
     return org ?? 'Enterprise';
   }
 
-  String get myName {
-    final identity = store.identity.value;
-    if (identity != null && identity.name.isNotEmpty) return identity.name;
-    return store.userId ?? identity?.username ?? '';
-  }
+  String get myName => store.myDisplayName;
 
   void openNotifications() {
     swipe.closeAll();
@@ -370,18 +449,12 @@ class ChatsController extends GetxController {
   }
 
   /// The signed-in person's display name, the same as the Profile screen's.
-  String get profileName {
-    if (SeedUi.isActive) return SeedUi.profile().name;
-    final identity = store.identity.value;
-    if (identity != null && identity.name.isNotEmpty) return identity.name;
-    return store.userId ?? identity?.username ?? '';
-  }
+  String get profileName =>
+      SeedUi.isActive ? SeedUi.profile().name : store.myDisplayName;
 
   /// The own picture's address, or null. Reads an Rx value: call it in Obx.
   String? get profilePicture => avatars.urlOf(
-    SeedUi.isActive
-        ? SeedUi.profile().username
-        : store.identity.value?.username,
+    SeedUi.isActive ? SeedUi.profile().username : store.myHandle,
   );
 
   void openWorkspace() {
@@ -515,6 +588,20 @@ class ChatsController extends GetxController {
     _searchTimer = Timer(_searchDelay, _runSearch);
   }
 
+  /// Back on the chat list: an open swipe row closes, then search mode ends.
+  /// False when this tab is hidden or has nothing open.
+  bool takeBack() {
+    if (shell.tab.value != HomeTab.chats) return false;
+    if (swipe.openId != null) {
+      swipe.closeAll();
+      return true;
+    }
+    if (!isSearching && !searchFocus.hasFocus) return false;
+    searchFocus.unfocus();
+    clearSearch();
+    return true;
+  }
+
   void clearSearch() {
     searchField.clear();
     onQueryChanged('');
@@ -606,6 +693,9 @@ class ChatsController extends GetxController {
     tour?.cancel();
     searchField.dispose();
     searchFocus.dispose();
+    for (final s in _liveSubs) {
+      s.cancel();
+    }
     super.onClose();
   }
 }

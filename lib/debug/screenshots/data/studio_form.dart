@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:get/get.dart';
 
 import 'package:connectum/data/form_logic/form_logic_service.dart';
+import 'package:connectum/data/ocr/ocr_documents.dart';
 import 'package:connectum/data/models/models.dart';
 import 'package:connectum/data/repositories/repositories.dart';
 import 'package:connectum/features/forms/forms.dart';
@@ -31,12 +32,17 @@ class StudioForm {
     caption: 'All field types',
   );
 
-  static FormController controller(FormLaunch launch) {
+  static FormController controller(
+    FormLaunch launch, {
+    FormDefinition? def,
+    OcrRepository? ocrRepository,
+    OcrDocuments? ocrDocuments,
+  }) {
     final store = StudioStore();
     final options = _Options();
     return FormController(
       launch: launch,
-      submissions: _Submissions(definition()),
+      submissions: _Submissions(def ?? definition()),
       options: options,
       loader: OptionsLoader(options, store),
       store: store,
@@ -44,6 +50,8 @@ class StudioForm {
       logic: _Logic(),
       files: _Files(),
       places: StudioPlaces.make(),
+      ocrRepository: ocrRepository,
+      ocrDocuments: ocrDocuments,
     );
   }
 
@@ -69,6 +77,13 @@ class StudioForm {
 }
 
 class _Submissions implements SubmissionRepository {
+  /// Nothing of a sample form is sent.
+  @override
+  Future<SubmitOutcome> send(FormSave save) async => const SubmitOutcome(
+    SubmitStatus.refused,
+    message: 'A sample form: nothing is sent.',
+  );
+
   _Submissions(this.def);
 
   final FormDefinition def;

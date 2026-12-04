@@ -52,12 +52,15 @@ class SvRow {
     return memo[name] ??= SvFile.listOf(values[name], files[name]);
   }
 
+  /// The word of a record nothing waits on.
+  static const recorded = 'Recorded';
+
   /// `Waiting for approval` / `Declined` / `Approved` / `Recorded`.
   String get approval => switch (recordStatus.toLowerCase()) {
     'pending' => 'Waiting for approval',
     'rejected' => 'Declined',
     'approved' => 'Approved',
-    _ => 'Recorded',
+    _ => recorded,
   };
 
   /// The web's **With**: claimants, else the holder, else who raised it.

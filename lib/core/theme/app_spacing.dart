@@ -318,10 +318,50 @@ class AppSpacing {
   static const double circleButton = 40;
   static const double circleButtonIcon = 20;
 
+  /// A voice message: its waveform row, bars and scrub thumb, the dots
+  /// (recording, unplayed), the ring round a downloading play button, the
+  /// small mic, and the least height of the line it shares with the time.
+  static const double voiceWaveHeight = 36;
+  static const double voiceBarWidth = 3;
+  static const double voiceBarGap = 2;
+  static const double voiceThumb = 5;
+  static const double voiceDot = 8;
+  static const double voiceRing = 2;
+  static const double voiceBadgeIcon = 13;
+  static const double voiceMetaHeight = 18;
+
+  /// The recording panel: the live waveform, the held microphone and the ring
+  /// that swells with the voice, and the track slid up to lock.
+  static const double voiceLiveHeight = 48;
+  static const double voiceMicLarge = 64;
+  static const double voiceHalo = 12;
+  static const double voiceLockWidth = 44;
+  static const double voiceLockHeight = 72;
+
   /// A location field narrower than this puts its actions under the address.
   static const double locationActionsBelow = 300;
 
   /// How far the picker's pin lifts while the map moves, and its shadow.
   static const double mapPinLift = 10;
   static const double mapPinShadow = 8;
+
+  /// The menu of a message: its width, the tonal tile of an action and the
+  /// least height it keeps beside the pressed bubble before it takes the
+  /// whole screen.
+  static const double messageMenuWidth = 272;
+  static const double messageMenuTile = 32;
+  static const double messageMenuMinBeside = 264;
+
+  /// The pinned bar: its thumbnail, the bars that show which pin is current
+  /// and the most of them drawn at once.
+  static const double pinThumb = 40;
+  static const double pinBar = 3;
+  static const double pinBarGap = 2;
+  static const double pinBarHeight = 36;
+  static const double pinIcon = 16;
+  static const int pinBarsShown = 4;
+
+  /// The scanning document: in a card's leading tile, and on its own.
+  static const double documentScanCompact = 36;
+  static const double documentScanMedium = 72;
 }

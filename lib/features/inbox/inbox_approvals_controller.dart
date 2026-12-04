@@ -16,7 +16,7 @@ import 'models/approval_quick_filter.dart';
 import 'models/inbox_approval_rows.dart';
 import 'models/inbox_filter.dart';
 import 'models/approval_reducer.dart';
-import 'approval_texts.dart';
+import 'approval_responder.dart';
 import 'models/approval_rules.dart';
 
 /// The Approvals pane of the Inbox: the requests of [ApprovalRepository]
@@ -542,27 +542,17 @@ class InboxApprovals extends GetxController {
     String reason = '',
     String comment = '',
     ReturnTarget to = ReturnTarget.initiator,
-  }) async {
-    if (busy.contains(a.id)) return AnswerResult.failed;
-    final answer = ApprovalRules.answerFor(
-      a,
-      action,
-      reason: reason,
-      comment: comment,
-      to: to,
-    );
-    if (answer == null) return AnswerResult.failed;
-    busy.add(a.id);
-    busyAction.value = action;
-    try {
-      final done = await approvals.respond(
-        a.id,
-        action.wire,
-        reason: answer.reason,
-        comment: answer.comment,
-        to: answer.to?.wire,
-      );
-      if (done.fellBack) AppNotices.warning(ApprovalTexts.fellBack);
+  }) => ApprovalResponder.send(
+    approvals,
+    a,
+    action,
+    busy: busy,
+    busyAction: busyAction,
+    reason: reason,
+    comment: comment,
+    to: to,
+    // The answered card slides out before the list is read again.
+    onDone: () {
       leaving.add(a.id);
       _timers.add(
         Timer(afterAnswer, () {
@@ -570,17 +560,6 @@ class InboxApprovals extends GetxController {
           fireAndLog('inbox_approvals', approvals.refresh);
         }),
       );
-      return AnswerResult.done;
-    } on SocketCallError catch (e) {
-      final problem = CallProblem.of(e, isWrite: true);
-      AppNotices.error(ApprovalRules.problemText(e, problem));
-      if (problem.shouldRefresh) {
-        fireAndLog('inbox_approvals', approvals.refresh);
-      }
-      return ApprovalRules.resultOf(problem);
-    } finally {
-      busy.remove(a.id);
-      busyAction.value = null;
-    }
-  }
+    },
+  );
 }

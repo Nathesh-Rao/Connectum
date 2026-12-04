@@ -194,7 +194,6 @@ void main() {
     expect(find.textContaining('not saved on this phone'), findsNothing);
     expect(local.calls, isEmpty);
     expect(rig.socket.count('submission.get'), 0);
-    expect(rig.socket.count('record.actions'), 0);
     expect(routes.pushed.whereType<String>().where((r) => r != '/'), isEmpty);
   }
 

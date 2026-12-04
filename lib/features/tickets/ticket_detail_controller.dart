@@ -181,15 +181,9 @@ class TicketDetailController extends GetxController {
   Approval? get approval {
     final repo = approvals;
     if (repo == null) return null;
-    Approval? found;
     // The person's own list first; a manager's team list after it (a record
     // of a direct report, answered from "Pending to team").
-    for (final a in [...repo.all, ...repo.team]) {
-      if (a.submissionId != ticketId || !a.isSubmission) continue;
-      if (a.isPending) return a;
-      found ??= a;
-    }
-    return found;
+    return ApprovalRules.requestFor(ticketId, [...repo.all, ...repo.team]);
   }
 
   RecordKind get kind {

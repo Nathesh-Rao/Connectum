@@ -5,19 +5,22 @@ import 'package:connectum/core/theme/theme.dart';
 import 'package:connectum/core/utils/utils.dart';
 import 'package:connectum/core/widgets/widgets.dart';
 import 'package:connectum/data/models/models.dart';
+import 'package:connectum/data/socket/socket.dart';
 import 'package:connectum/features/conversation/conversation.dart';
 import 'package:connectum/features/forms/forms.dart';
 import 'package:connectum/core/log/log.dart';
 import 'package:connectum/features/tickets/tickets.dart';
+import '../../core/routes/app_routes.dart';
 import '../submission_detail/submission_detail_view.dart'
     show confirmDeleteSubmission;
+import 'widgets/api_message_card.dart';
+import 'widgets/requests_banner.dart';
 import 'widgets/workspace_composer.dart';
 import 'widgets/workspace_locked_hint.dart';
 import 'widgets/workspace_message.dart';
 import 'widgets/workspace_sample_row.dart';
 import 'widgets/workspace_selection.dart';
-import 'widgets/workspace_pinned_bar.dart';
-import 'widgets/workspace_saved_sheet.dart';
+import 'widgets/workspace_pins.dart';
 import 'widgets/workspace_welcome.dart';
 import 'workspace_controller.dart';
 import 'workspace_tour.dart';
@@ -65,8 +68,8 @@ class WorkspaceView extends GetView<WorkspaceController> {
                     trailing: [
                       AppButton.icon(
                         icon: Icons.bookmark_border,
-                        semanticLabel: 'Saved notes',
-                        onPressed: () => WorkspaceSavedSheet.show(context, c),
+                        semanticLabel: AppTexts.savedTitle,
+                        onPressed: () => Get.toNamed(AppRoutes.saved),
                       ),
                       AppButton.icon(
                         icon: Icons.task_alt,
@@ -83,7 +86,16 @@ class WorkspaceView extends GetView<WorkspaceController> {
                 ),
               ),
               const AppOfflineBar(),
-              WorkspacePinnedBar(controller: c),
+              Obx(() {
+                final notice = c.requestsNotice.value;
+                return notice == null
+                    ? const SizedBox.shrink()
+                    : RequestsBanner(
+                        notice: notice,
+                        onReview: c.reviewRequests,
+                      );
+              }),
+              WorkspacePins(controller: c),
               Expanded(
                 child: KeyedSubtree(
                   key: c.tour?.areaKey,
@@ -177,7 +189,7 @@ class _Feed extends StatelessWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                WorkspaceWelcome(text: c.welcome),
+                Obx(() => WorkspaceWelcome(text: c.welcome)),
                 if (c.hasLockedNotes)
                   WorkspaceLockedHint(onTap: c.openEncryptionSetup),
                 if (rows.isEmpty)
@@ -207,6 +219,7 @@ class _Feed extends StatelessWidget {
                   : null,
               child: Obx(
                 () => WorkspaceMessage(
+                  voicePlayer: c.voicePlayer,
                   key: c.keyForNote(message.msgId),
                   message: message,
                   original: c.originalOf(message),
@@ -229,6 +242,26 @@ class _Feed extends StatelessWidget {
             return message.msgId == holdId
                 ? KeyedSubtree(key: tour?.noteKey, child: bubble)
                 : bubble;
+          }
+          final request = row.approval;
+          final cards = c.approvals;
+          if (request != null && cards != null) {
+            return ChatApprovalCard(
+              key: ValueKey(row.key),
+              approvals: cards,
+              request: request,
+              isOffline: () =>
+                  c.connectivity.state.value == AppConnectivity.offline,
+            );
+          }
+          final api = row.api;
+          if (api != null) {
+            return ApiMessageCard(
+              key: ValueKey(row.key),
+              item: api,
+              onResolve: () => c.resolveApiMessage(api.id),
+              onDismiss: () => c.dismissApiMessage(api.id),
+            );
           }
           if (note != null) {
             return Obx(

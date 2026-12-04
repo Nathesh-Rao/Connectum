@@ -52,6 +52,8 @@ dependencies:
   google_maps_flutter: ^2.18.1
   geolocator: ^14.0.1
   geocoding: ^5.0.1
+  record: ^6.2.1
+  audio_session: ^0.2.4
 
 dev_dependencies:
   flutter_test:

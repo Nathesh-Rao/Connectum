@@ -8,6 +8,7 @@ import 'package:connectum/core/widgets/widgets.dart';
 import '../../../data/device_save/device_save_texts.dart';
 import '../conversation_controller.dart';
 import '../models/document_info.dart';
+import '../voice/voice_bubble.dart';
 import 'document_card.dart';
 
 /// What an `[ATTACHMENT]` message shows: a rounded picture that opens full
@@ -18,6 +19,7 @@ class AttachmentView extends StatelessWidget {
     required this.tag,
     required this.controller,
     this.isMine = false,
+    this.sender = '',
   });
 
   final AttachmentTag tag;
@@ -26,10 +28,23 @@ class AttachmentView extends StatelessWidget {
   /// A file I sent: it counts as on the phone, so its card has no download.
   final bool isMine;
 
+  /// Who sent it, as a voice message tells a screen reader.
+  final String sender;
+
   @override
-  Widget build(BuildContext context) => tag.isImage
-      ? _Picture(tag: tag, controller: controller)
-      : _Document(tag: tag, controller: controller, isMine: isMine);
+  Widget build(BuildContext context) {
+    if (tag.isImage) return _Picture(tag: tag, controller: controller);
+    final player = controller.voicePlayer;
+    if (tag.isVoice && player != null) {
+      return VoiceBubble(
+        player: player,
+        item: controller.voiceItemOf(tag, isMine: isMine),
+        isMine: isMine,
+        sender: sender,
+      );
+    }
+    return _Document(tag: tag, controller: controller, isMine: isMine);
+  }
 }
 
 class _Picture extends StatelessWidget {

@@ -1,5 +1,4 @@
 import 'package:connectum/core/theme/theme.dart';
-import 'package:connectum/core/utils/utils.dart';
 import 'package:connectum/data/e2e/e2e_texts.dart';
 import 'package:connectum/data/models/message.dart';
 import 'package:connectum/features/conversation/models/chat_item.dart';

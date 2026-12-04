@@ -4,6 +4,7 @@ import 'package:connectum/core/theme/theme.dart';
 import 'package:connectum/core/utils/utils.dart';
 import 'package:connectum/data/models/models.dart';
 import 'package:connectum/features/conversation/conversation.dart';
+import '../../../data/voice/voice_player_service.dart';
 
 /// A note of mine in My Work Space: the chat's own bubble, on the right. A
 /// note this phone cannot open shows the same locked line as in a chat.
@@ -20,7 +21,11 @@ class WorkspaceMessage extends StatelessWidget {
     this.isHighlighted = false,
     this.isSaved = false,
     this.isPinned = false,
+    this.voicePlayer,
   });
+
+  /// Plays a voice note among my notes; null draws its name only.
+  final VoicePlayerService? voicePlayer;
 
   final Message message;
   final Message? original;
@@ -45,7 +50,20 @@ class WorkspaceMessage extends StatelessWidget {
     onRetry: onRetry ?? () {},
     reactions: const [],
     onReact: (_) {},
-    attachmentOf: (tag) => _FileRow(tag: tag),
+    attachmentOf: (tag) => switch (voicePlayer) {
+      final player? when tag.isVoice => VoiceBubble(
+        player: player,
+        item: VoiceItem(
+          key: tag.url,
+          conversationId: SelfConversation.id,
+          tag: tag,
+          seconds: tag.seconds,
+        ),
+        isMine: true,
+        sender: 'you',
+      ),
+      _ => _FileRow(tag: tag),
+    },
     people: MentionPeople(me: me.toLowerCase()),
     onReviewKey: () {},
     onSetUpEncryption: onSetUpEncryption,

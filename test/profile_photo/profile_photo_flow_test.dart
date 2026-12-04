@@ -38,6 +38,10 @@ class _Store extends Fake implements SessionStore {
   String? get orgId => null;
   @override
   String? get userId => 'me';
+  @override
+  String get myDisplayName => 'Me';
+  @override
+  String get myHandle => 'me';
 }
 
 class _Switcher extends Fake implements EnterpriseSwitcherController {

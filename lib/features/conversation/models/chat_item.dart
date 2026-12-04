@@ -10,6 +10,10 @@ enum ChatItemKind {
 
   /// A request drawn as a card in a direct chat. Not a message.
   approval,
+
+  /// Under a direct message the rules refused: the line that says so, with
+  /// "Ask to connect" until a request is out. Not a message.
+  connect,
   loadingOlder,
   olderError,
   start,
@@ -33,7 +37,8 @@ class ChatItem {
   }) : kind = ChatItemKind.message,
        label = '',
        refId = '',
-       approval = null;
+       approval = null,
+       canAsk = false;
 
   const ChatItem.day(this.label)
     : kind = ChatItemKind.day,
@@ -45,7 +50,8 @@ class ChatItem {
       isGrouped = false,
       senderName = '',
       isFresh = false,
-      approval = null;
+      approval = null,
+      canAsk = false;
 
   const ChatItem.unread(this.label)
     : kind = ChatItemKind.unread,
@@ -57,7 +63,8 @@ class ChatItem {
       isGrouped = false,
       senderName = '',
       isFresh = false,
-      approval = null;
+      approval = null,
+      canAsk = false;
 
   /// A small row of my own, not stored: the answer of a `#` command.
   const ChatItem.system(this.label, {required this.refId})
@@ -69,7 +76,8 @@ class ChatItem {
       isGrouped = false,
       senderName = '',
       isFresh = false,
-      approval = null;
+      approval = null,
+      canAsk = false;
 
   /// A request as a card between messages; [isFresh] is not used.
   const ChatItem.approval(Approval this.approval)
@@ -82,7 +90,21 @@ class ChatItem {
       showName = false,
       isGrouped = false,
       senderName = '',
-      isFresh = false;
+      isFresh = false,
+      canAsk = false;
+
+  /// [canAsk]: the "Ask to connect" action is offered; [refId] is the refused
+  /// message.
+  const ChatItem.connect(this.label, {required this.refId, this.canAsk = false})
+    : kind = ChatItemKind.connect,
+      message = null,
+      isFirstOfRun = true,
+      isLastOfRun = true,
+      showName = false,
+      isGrouped = false,
+      senderName = '',
+      isFresh = false,
+      approval = null;
 
   const ChatItem.status(this.kind)
     : message = null,
@@ -94,7 +116,8 @@ class ChatItem {
       isGrouped = false,
       senderName = '',
       isFresh = false,
-      approval = null;
+      approval = null,
+      canAsk = false;
 
   final ChatItemKind kind;
   final Message? message;
@@ -103,6 +126,9 @@ class ChatItem {
   final Approval? approval;
   final String label;
   final String refId;
+
+  /// A [ChatItemKind.connect] row that still offers "Ask to connect".
+  final bool canAsk;
 
   /// First and last message of a run from the same sender: the tail sits on
   /// one of them (`BubbleTail.isOnFirstOfRun`), a received name above the
@@ -128,6 +154,7 @@ class ChatItem {
     ChatItemKind.unread => 'unread',
     ChatItemKind.system => 's-$refId',
     ChatItemKind.approval => 'a-${approval!.id}',
+    ChatItemKind.connect => 'c-$refId',
     _ => kind.name,
   };
 }
@@ -214,5 +241,6 @@ class ChatGaps {
   static bool _isNotice(ChatItem i) =>
       i.kind == ChatItemKind.day ||
       i.kind == ChatItemKind.unread ||
-      i.kind == ChatItemKind.system;
+      i.kind == ChatItemKind.system ||
+      i.kind == ChatItemKind.connect;
 }

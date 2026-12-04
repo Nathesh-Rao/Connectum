@@ -128,6 +128,52 @@ class ApiClient {
     shouldRetry: shouldRetry,
   );
 
+  /// A call whose body and answer must never reach a crash report (a scanned
+  /// document and what came out of it): tried once, nothing is reported.
+  /// A cancelled one throws the code `cancelled`.
+  Future<Map<String, dynamic>> unreported(
+    String method,
+    String path, {
+    Object? body,
+    String? contentType,
+    int? contentLength,
+    Duration? timeout,
+    CancelToken? cancel,
+  }) async {
+    final token = _session.token;
+    try {
+      final response = await _dio.request<Object?>(
+        path,
+        data: body,
+        cancelToken: cancel,
+        options: Options(
+          method: method,
+          contentType: contentType,
+          headers: {
+            if (token != null) 'Authorization': 'Bearer $token',
+            if (contentLength != null)
+              Headers.contentLengthHeader: contentLength,
+          },
+          sendTimeout: timeout,
+          receiveTimeout: timeout,
+        ),
+      );
+      final data = response.data;
+      if (data is Map && data['ok'] == true) {
+        final inner = data['data'];
+        return inner is Map ? inner.cast<String, dynamic>() : {};
+      }
+      throw ApiException(
+        'bad_response',
+        'Unexpected response',
+        status: response.statusCode,
+      );
+    } on DioException catch (e) {
+      if (CancelToken.isCancel(e)) throw const ApiException('cancelled', '');
+      throw _toException(e, null);
+    }
+  }
+
   bool _isRestart(DioException e) =>
       e.response?.statusCode == 503 ||
       e.type == DioExceptionType.connectionError ||

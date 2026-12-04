@@ -65,6 +65,42 @@ class ApprovalChatCards {
     return out;
   }
 
+  /// I sent it (a sign-up is the person's own when it is about them).
+  static bool isSentBy(Approval a, String me) =>
+      _low(a.fromUser) == _low(me) ||
+      (a.type == 'onboarding' && _low(a.subject) == _low(me));
+
+  /// The cards of My Work Space, oldest first (the web's `approvalCards` with
+  /// `workspace: true`): every request waiting for me except a form (that one
+  /// waits in its sender's chat), then the newest [lastOutcomes] answered
+  /// requests I sent or answered. A form I sent is left out: its outcome shows
+  /// on its own record card.
+  static List<Approval> forWorkspace(
+    Iterable<Approval> requests, {
+    required String me,
+  }) {
+    final who = _low(me);
+    if (who.isEmpty) return const [];
+    final out = <Approval>[
+      for (final a in requests)
+        if (isWaiting(a) && !a.isSubmission) a,
+    ];
+    final done =
+        requests.where((a) {
+          if (a.isPending || a.status == Approval.ignored) return false;
+          final sent = isSentBy(a, who);
+          if (a.isSubmission && sent) return false;
+          return sent || _low(a.resolvedBy ?? '') == who;
+        }).toList()..sort(
+          (a, b) => (b.resolvedTs ?? b.createdTs).compareTo(
+            a.resolvedTs ?? a.createdTs,
+          ),
+        );
+    out.addAll(done.take(lastOutcomes));
+    out.sort((a, b) => stampOf(a).compareTo(stampOf(b)));
+    return out;
+  }
+
   /// When a card sits in the thread: its answer time, else its creation.
   static int stampOf(Approval a) =>
       a.isPending ? a.createdTs : (a.resolvedTs ?? a.createdTs);

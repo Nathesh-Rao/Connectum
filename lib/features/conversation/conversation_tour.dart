@@ -225,9 +225,12 @@ class ConversationTour {
     ];
   }
 
-  /// The chat's selection bar has no save or pin of a message.
+  /// The tour names the main icons only.
   static bool _isShown(SelectionAction a) =>
-      a != SelectionAction.star && a != SelectionAction.pin;
+      a != SelectionAction.star &&
+      a != SelectionAction.pin &&
+      a != SelectionAction.copyLink &&
+      a != SelectionAction.unread;
 
   static String _label(SelectionAction a) => switch (a) {
     SelectionAction.retry => 'Retry',
@@ -240,6 +243,8 @@ class ConversationTour {
     SelectionAction.formMenu => 'Form actions',
     SelectionAction.star => 'Save',
     SelectionAction.pin => 'Pin',
+    SelectionAction.copyLink => 'Copy link',
+    SelectionAction.unread => 'Mark as unread',
   };
 
   /// Starts the tour once the first-run tour of the chat list has been seen.

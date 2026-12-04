@@ -1,5 +1,6 @@
 import '../e2e/e2e_models.dart';
 import 'ids.dart';
+import 'link_preview.dart';
 import 'self_conversation.dart';
 
 enum MessageStatus { pending, sending, sent, delivered, read, failed }
@@ -25,6 +26,7 @@ class Message {
     this.failReason,
     this.localSeq = 0,
     this.cid,
+    this.previewJson,
   });
 
   final String msgId;
@@ -58,6 +60,11 @@ class Message {
   final String? failReason;
   final int localSeq;
   final String? cid;
+
+  /// The server's link preview ([LinkPreview.toColumn]), or null.
+  final String? previewJson;
+
+  LinkPreview? get linkPreview => LinkPreview.fromColumn(previewJson);
 
   bool get isDecrypting => isEncrypted && decryptState == 'pending';
 
@@ -117,6 +124,7 @@ class Message {
     failReason: failReason ?? this.failReason,
     localSeq: localSeq,
     cid: cid,
+    previewJson: previewJson,
   );
 
   factory Message.fromRow(Map<String, Object?> r) => Message(
@@ -147,5 +155,6 @@ class Message {
     failReason: r['fail_reason'] as String?,
     localSeq: intOf(r['local_seq']),
     cid: r['cid'] as String?,
+    previewJson: r['preview_json'] as String?,
   );
 }

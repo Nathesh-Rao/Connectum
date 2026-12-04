@@ -23,6 +23,9 @@ class ChatInfoBinding extends Bindings {
         inbox: Get.find<InboxRepository>(),
         profiles: Get.find<PeopleProfiles>(),
         presence: Get.find<PresenceRepository>(),
+        connections: Get.isRegistered<ConnectionsRepository>()
+            ? Get.find<ConnectionsRepository>()
+            : null,
       ),
       tag: id,
     );

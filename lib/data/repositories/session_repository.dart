@@ -80,6 +80,7 @@ class SessionRepository extends GetxService {
       await _store.clear();
     } else if (info != null) {
       _socket.start();
+      fireAndLog('session_repository', () => _socket.sessions.refresh());
     }
     _ready.complete();
   }
@@ -90,9 +91,15 @@ class SessionRepository extends GetxService {
     required String token,
     int? expiresTs,
     String? orgName,
+    String? userName,
   }) async {
     await _store.save(
-      SessionInfo(orgId: orgId, userId: userId, expiresTs: expiresTs),
+      SessionInfo(
+        orgId: orgId,
+        userId: userId,
+        expiresTs: expiresTs,
+        userName: userName,
+      ),
       token,
     );
     await _db.insert(
@@ -119,7 +126,11 @@ class SessionRepository extends GetxService {
       userId: idText(user['username']),
       token: idText(data['token']),
       expiresTs: data['expiresTs'] == null ? null : intOf(data['expiresTs']),
-      orgName: user['name'] as String?,
+      userName: SessionInfo.nameFrom(user['name']),
+      orgName: _store.identity.value?.enterprises
+          .where((e) => e.enterprise == enterpriseId)
+          .map((e) => e.name)
+          .firstOrNull,
     );
     return Redact.shape(Redact.value(data));
   }

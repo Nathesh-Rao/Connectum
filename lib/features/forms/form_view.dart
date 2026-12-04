@@ -9,6 +9,7 @@ import 'package:connectum/core/widgets/widgets.dart';
 import 'package:connectum/data/models/models.dart';
 import 'form_controller.dart';
 import 'models/form_launch.dart';
+import 'ocr/widgets/ocr_entry_card.dart';
 import 'widgets/form_field_row.dart';
 import 'widgets/form_grid_editor.dart';
 
@@ -341,6 +342,7 @@ class _Fields extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (c.ocr != null) OcrEntryCard(ocr: c.ocr!),
             for (final name in sections) ...[
               if (name.isNotEmpty &&
                   (def.sectionOf(name)?.caption ?? '').isNotEmpty)

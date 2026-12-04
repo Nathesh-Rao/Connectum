@@ -4,7 +4,6 @@ import 'package:connectum/core/tour/tour.dart';
 import 'package:connectum/data/db/db.dart';
 import 'package:connectum/data/repositories/repositories.dart';
 import 'package:connectum/data/socket/socket.dart';
-import '../../data/api/api_client.dart';
 import '../../data/session_store.dart';
 import '../home_shell/home_shell_controller.dart';
 import 'chats_controller.dart';
@@ -32,7 +31,7 @@ class ChatsBinding extends Bindings {
         conversations: conversations,
         socket: Get.find<SocketService>(),
         people: Get.find<PeopleRepository>(),
-        api: Get.find<ApiClient>(),
+        sessions: Get.find<OrgSessionRepository>(),
         store: store,
         connectivity: connectivity,
       ),
@@ -49,6 +48,8 @@ class ChatsBinding extends Bindings {
         profiles: Get.find<PeopleProfiles>(),
         approvals: Get.find<ApprovalRepository>(),
         inbox: Get.find<InboxRepository>(),
+        connections: Get.find<ConnectionsRepository>(),
+        onMembershipAdded: () => Get.find<FormOptionsRepository>().refresh(),
         feed: Get.find<FeedRepository>(),
         store: store,
         connectivity: connectivity,

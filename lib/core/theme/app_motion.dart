@@ -20,6 +20,9 @@ class AppDurations {
   static const stateFloat = Duration(seconds: 3);
   static const sheetResize = Duration(milliseconds: 230);
   static const scanSweep = Duration(seconds: 1);
+
+  /// One pass of the scanning band down a document and back.
+  static const documentScan = Duration(milliseconds: 1800);
   static const scanSuccess = Duration(milliseconds: 300);
   static const chartGrow = Duration(milliseconds: 400);
   static const smartControls = Duration(milliseconds: 220);

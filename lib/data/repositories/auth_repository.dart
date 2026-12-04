@@ -346,6 +346,7 @@ class AuthRepository extends GetxService {
     await _session.signIn(
       orgId: enterpriseId,
       userId: idText(user['username']),
+      userName: SessionInfo.nameFrom(user['name']),
       token: idText(session['token']),
       expiresTs: session['expiresTs'] == null
           ? null
@@ -545,6 +546,7 @@ class AuthRepository extends GetxService {
       await _session.signIn(
         orgId: idText(data['enterprise'] ?? enterprise),
         userId: idText(user['username']),
+        userName: SessionInfo.nameFrom(user['name']),
         token: idText(data['token']),
         expiresTs: data['expiresTs'] == null ? null : intOf(data['expiresTs']),
         orgName: identity.enterprises

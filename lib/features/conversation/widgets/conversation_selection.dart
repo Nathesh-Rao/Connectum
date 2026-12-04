@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../core/selection/selection_rules.dart';
 import '../../../data/device_save/device_save_texts.dart';
 import 'package:connectum/core/log/log.dart';
+import 'package:connectum/core/utils/utils.dart';
 import 'package:connectum/core/widgets/widgets.dart';
 import 'package:connectum/data/models/models.dart';
 import '../conversation_controller.dart';
@@ -90,7 +91,10 @@ class ConversationSelectionBar extends StatelessWidget {
           action: action,
           icon: Icons.delete_outline,
           label: 'Delete',
-          onTap: () => _confirmDelete(context, list),
+          onTap: () => fireAndLog(
+            'conversation_selection',
+            () => confirmDeleteMessages(context, c, list),
+          ),
         );
       case SelectionAction.forward:
         return SelectionBarItem(
@@ -110,6 +114,26 @@ class ConversationSelectionBar extends StatelessWidget {
           onTap: () {
             c.selection.clear();
             saveMessageFiles(context, c, first);
+          },
+        );
+      case SelectionAction.copyLink:
+        return SelectionBarItem(
+          action: action,
+          icon: Icons.link,
+          label: AppTexts.copyLinkAction,
+          onTap: () {
+            c.selection.clear();
+            fireAndLog('conversation_selection', () => c.copyLinkOf(first));
+          },
+        );
+      case SelectionAction.unread:
+        return SelectionBarItem(
+          action: action,
+          icon: Icons.mark_chat_unread_outlined,
+          label: AppTexts.unreadAction,
+          onTap: () {
+            c.selection.clear();
+            fireAndLog('conversation_selection', () => c.markUnreadFrom(first));
           },
         );
       case SelectionAction.copy:
@@ -143,25 +167,56 @@ class ConversationSelectionBar extends StatelessWidget {
           },
         );
       case SelectionAction.star:
+        final isAllSaved = list.every(c.isSavedMessage);
+        return SelectionBarItem(
+          action: action,
+          icon: isAllSaved ? Icons.bookmark : Icons.bookmark_border,
+          label: isAllSaved ? AppTexts.unsaveAction : AppTexts.saveAction,
+          onTap: () {
+            c.selection.clear();
+            fireAndLog('conversation_selection', () async {
+              for (final m in list) {
+                if (c.isSavedMessage(m) == isAllSaved) {
+                  await c.toggleSaveMessage(m);
+                }
+              }
+            });
+          },
+        );
       case SelectionAction.pin:
-        // Chats have no save or pin of a message: never offered here.
-        return null;
+        final isPinned = c.isPinnedMessage(first);
+        return SelectionBarItem(
+          action: action,
+          icon: isPinned ? Icons.push_pin : Icons.push_pin_outlined,
+          label: isPinned ? AppTexts.unpinAction : AppTexts.pinAction,
+          onTap: () {
+            c.selection.clear();
+            fireAndLog(
+              'conversation_selection',
+              () => c.togglePinMessage(first),
+            );
+          },
+        );
     }
   }
+}
 
-  Future<void> _confirmDelete(BuildContext context, List<Message> list) async {
-    final c = controller;
-    final isOne = list.length == 1;
-    final isDone = await DeleteConfirmSheet.show(
-      context,
-      title: isOne ? 'Delete message?' : 'Delete ${list.length} messages?',
-      text: isOne
-          ? 'This message is removed for everyone in the conversation.'
-          : 'These messages are removed for everyone in the conversation.',
-      onDelete: () => c.deleteMany(list),
-    );
-    if (isDone ?? false) c.selection.clear();
-  }
+/// Asks, then deletes my [list] for everyone.
+Future<void> confirmDeleteMessages(
+  BuildContext context,
+  ConversationController c,
+  List<Message> list,
+) async {
+  final isOne = list.length == 1;
+  final isDone = await DeleteConfirmSheet.show(
+    context,
+    title: isOne ? 'Delete message?' : 'Delete ${list.length} messages?',
+    text: isOne
+        ? 'This message is removed for everyone in the conversation.'
+        : 'These messages are removed for everyone in the conversation.',
+    onDelete: () => c.deleteMany(list),
+  );
+  if (isDone ?? false) c.selection.clear();
 }
 
 /// "Save to device" of a message: its one file at once, or a list of its

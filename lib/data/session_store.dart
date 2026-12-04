@@ -38,6 +38,12 @@ class SessionStore {
   final identity = Rxn<IdentityInfo>();
   String? _token;
 
+  /// A name read after the session was stored, bound to that session object so
+  /// it can never show for another one. [current] is not reassigned for it:
+  /// that would reset everything which follows the session.
+  final _freshName = Rxn<(SessionInfo, String?)>();
+  int _sessionWrites = 0;
+
   String? get token => _token;
   String? get orgId => current.value?.orgId;
   String? get userId => current.value?.userId;
@@ -45,6 +51,46 @@ class SessionStore {
   bool get hasEnterpriseSession => hasSession && !current.value!.isExpired;
   bool get hasIdentity => identity.value != null && !identity.value!.isExpired;
   bool get isSignedIn => hasEnterpriseSession || hasIdentity;
+
+  /// My name inside the current organisation, or null.
+  String? get orgUserName {
+    final info = current.value;
+    final fresh = _freshName.value;
+    if (info == null) return null;
+    return fresh != null && identical(fresh.$1, info)
+        ? fresh.$2
+        : info.userName;
+  }
+
+  /// The own name as shown: the organisation's, then the account's, then my
+  /// username in the organisation, then the account's. Empty when signed out.
+  String get myDisplayName =>
+      _firstText([orgUserName, identity.value?.name, userId]) ??
+      _firstText([identity.value?.username]) ??
+      '';
+
+  /// My username: the organisation's before the account's.
+  String get myHandle =>
+      _firstText([userId]) ?? _firstText([identity.value?.username]) ?? '';
+
+  /// Every name that means me, trimmed and lower case: what was written under
+  /// the account's name stays mine beside the organisation's.
+  Set<String> get ownNames => {
+    for (final n in [
+      orgUserName,
+      identity.value?.name,
+      userId,
+      identity.value?.username,
+    ])
+      if (n != null && n.trim().isNotEmpty) n.trim().toLowerCase(),
+  };
+
+  static String? _firstText(List<String?> values) {
+    for (final v in values) {
+      if (v != null && v.trim().isNotEmpty) return v;
+    }
+    return null;
+  }
 
   Future<void> load() async {
     await _loadIdentity();
@@ -56,6 +102,7 @@ class SessionStore {
         orgId: json['orgId'] as String,
         userId: json['userId'] as String,
         expiresTs: json['expiresTs'] as int?,
+        userName: SessionInfo.nameFrom(json['userName']),
       );
       final token = await _storage.read(key: 'token.${info.orgId}');
       if (token == null) return;
@@ -68,26 +115,53 @@ class SessionStore {
   }
 
   Future<void> save(SessionInfo info, String token) async {
-    await _storage.write(key: 'token.${info.orgId}', value: token);
-    await _storage.write(
-      key: _currentKey,
-      value: jsonEncode({
-        'orgId': info.orgId,
-        'userId': info.userId,
-        'expiresTs': info.expiresTs,
-      }),
-    );
-    _token = token;
-    current.value = info;
+    _sessionWrites++;
+    try {
+      await _storage.write(key: 'token.${info.orgId}', value: token);
+      await _writeCurrent(info, info.userName);
+      _token = token;
+      _freshName.value = null;
+      current.value = info;
+    } finally {
+      _sessionWrites--;
+    }
   }
 
   Future<void> clear() async {
-    final org = orgId;
-    if (org != null) await _storage.delete(key: 'token.$org');
-    await _storage.delete(key: _currentKey);
-    _token = null;
-    current.value = null;
+    _sessionWrites++;
+    try {
+      final org = orgId;
+      if (org != null) await _storage.delete(key: 'token.$org');
+      await _storage.delete(key: _currentKey);
+      _token = null;
+      _freshName.value = null;
+      current.value = null;
+    } finally {
+      _sessionWrites--;
+    }
   }
+
+  /// Keeps a newer organisation name for the session [forToken] belongs to.
+  /// Ignored when that session is no longer the current one, or is being
+  /// replaced or cleared.
+  Future<void> updateUserName(String? name, {required String forToken}) async {
+    final info = current.value;
+    if (info == null || token != forToken || _sessionWrites > 0) return;
+    if (name == orgUserName) return;
+    _freshName.value = (info, name);
+    await _writeCurrent(info, name);
+  }
+
+  Future<void> _writeCurrent(SessionInfo info, String? userName) =>
+      _storage.write(
+        key: _currentKey,
+        value: jsonEncode({
+          'orgId': info.orgId,
+          'userId': info.userId,
+          'expiresTs': info.expiresTs,
+          'userName': ?userName,
+        }),
+      );
 
   Future<void> _loadIdentity() async {
     try {

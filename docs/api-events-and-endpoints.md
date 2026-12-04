@@ -2,7 +2,7 @@
 
 Every WebSocket action and line the app sends, every server push it handles, and every HTTP call it makes. Read from the app's code, and confirmed against the web repository (`origin/dev`, `a9e9b22e`, 2 Dec 2026) where the app does not read a reply. Request keys are what the app sends; response keys are what the app reads (a server may send more). Anything that could not be confirmed says **NOT FOUND IN CODE** and is listed under [Open questions for BE](#open-questions-for-be). Examples use placeholders (`<...>`, `0`); they are not captured traffic. The **Pushes triggered** line of a card is the exception to the rule above: it names pushes the app handles that the call is expected to cause, and was not traced through the server.
 
-**Counts:** 100 WebSocket request actions (`/sd`), 29 other lines the app sends, 79 server pushes (47 typed frames, 32 `sd_event` names), 34 HTTP calls (31 Connectum, 3 Google).
+**Counts:** 100 WebSocket request actions (`/sd`), 29 other lines the app sends, 79 server pushes (47 typed frames, 32 `sd_event` names), 38 HTTP calls (35 Connectum, 3 Google).
 
 `test/core/api_reference_doc_test.dart` fails when an endpoint or action constant is missing from this file, or a sample stops parsing.
 
@@ -164,6 +164,7 @@ WebSocket ping every 20 s; connect timeout 15 s; handshake (`welcome`) timeout 1
 | Contacts and presence | [`users.colleagues`](#userscolleagues) | WS request | app → server | One page of colleagues and connections. | lib/data/repositories/people_repository.dart |
 | Contacts and presence | [`users.search`](#userssearch) | WS request | app → server | Find people by exact user name, e-mail or mobile number (or by text where the organisation allows it). | lib/data/repositories/people_repository.dart |
 | Contacts and presence | [`assoc.list`](#assoclist) | WS request | app → server | My connections. | lib/data/repositories/people_repository.dart |
+| Contacts and presence | [`assoc.remove`](#assocremove) | WS request | app → server | End a connection. | lib/data/repositories/connections_repository.dart |
 | Contacts and presence | [`assoc.invite`](#associnvite) | WS request | app → server | Ask a person to connect. | lib/data/repositories/people_repository.dart |
 | Contacts and presence | [`connect.lookup`](#connectlookup) | WS request | app → server | Who is behind a code (connects nothing). | lib/data/repositories/connect_repository.dart |
 | Contacts and presence | [`connect.scan`](#connectscan) | WS request | app → server | Connect to the person behind a code. | lib/data/repositories/connect_repository.dart |
@@ -175,6 +176,8 @@ WebSocket ping every 20 s; connect timeout 15 s; handshake (`welcome`) timeout 1
 | Contacts and presence | [`presence`](#presence) | WS push | server → app | One person came online or left. | lib/data/repositories/presence_repository.dart |
 | Contacts and presence | [`request_created`](#request_created) | WS push (sd_event) | server → app | A request reached me (connection, approval and other kinds). Also listed under Submissions and approvals. | lib/data/repositories/approval_repository.dart |
 | Contacts and presence | [`request_resolved`](#request_resolved) | WS push (sd_event) | server → app | A request was answered. | lib/data/repositories/approval_repository.dart |
+| Contacts and presence | [`associations_changed`](#associations_changed) | WS push | server → app | A connection was added or removed. | lib/data/repositories/connections_repository.dart |
+| Contacts and presence | [`membership_added`](#membership_added) | WS push | server → app | A new membership of mine. | lib/data/repositories/connections_repository.dart |
 | Chats and messages | [`/conversations`](#conversations) | WS command | app → server | Ask for my direct chats. | lib/data/repositories/conversation_repository.dart |
 | Chats and messages | [`/groups`](#groups) | WS command | app → server | Ask for my groups with members. | lib/data/repositories/conversation_repository.dart |
 | Chats and messages | [`/hosts`](#hosts) | WS command | app → server | Ask for host and department threads. | lib/data/repositories/conversation_repository.dart |
@@ -188,6 +191,8 @@ WebSocket ping every 20 s; connect timeout 15 s; handshake (`welcome`) timeout 1
 | Chats and messages | [`conv.unmute`](#convunmute) | WS request | app → server | Unmute a conversation (needs a connection). | lib/data/repositories/conversation_repository.dart |
 | Chats and messages | [`conv.read`](#convread) | WS request | app → server | Move my read position forward (debounced, kept offline). | lib/data/repositories/conversation_repository.dart |
 | Chats and messages | [`conv.delivered`](#convdelivered) | WS request | app → server | Say direct messages arrived, so the sender's second tick shows. | lib/data/repositories/conversation_repository.dart |
+| Chats and messages | [`conv.unread`](#convunread) | WS request | app → server | Mark a chat unread from a message on. | lib/data/repositories/conversation_repository.dart |
+| Chats and messages | [`conversation_changed`](#conversation_changed) | WS push (sd_event) | server → app | A chat's state changed on one of my devices. | lib/data/repositories/conversation_repository.dart |
 | Chats and messages | [`conv.readers`](#convreaders) | WS request | app → server | Who of a group read my message. | lib/data/repositories/conversation_repository.dart |
 | Chats and messages | [`receipt`](#receipt) | WS push (sd_event) | server → app | The other person received or read up to an id. | lib/data/repositories/message_repository.dart |
 | Chats and messages | [`dm_read`](#dm_read) | WS push | server → app | The peer read my direct messages (legacy form of `receipt`). | lib/data/repositories/message_repository.dart |
@@ -241,6 +246,9 @@ WebSocket ping every 20 s; connect timeout 15 s; handshake (`welcome`) timeout 1
 | Chats and messages | [`added_to_group`](#added_to_group) | WS push | server → app | I was added to a group. | lib/data/repositories/conversation_repository.dart |
 | Chats and messages | [`group_invite_pending`](#group_invite_pending) | WS push | server → app | The person was invited, not added yet. | lib/data/repositories/group_repository.dart |
 | Chats and messages | [`group_system`](#group_system) | WS push | server → app | Group membership changed. | lib/data/repositories/conversation_repository.dart |
+| Chats and messages | [`link_preview`](#link_preview) | WS push | server → app | A link preview arrived. | lib/data/repositories/message_repository.dart |
+| Chats and messages | [`dm_link_preview`](#dm_link_preview) | WS push | server → app | A link preview arrived. | lib/data/repositories/message_repository.dart |
+| Chats and messages | [`group_link_preview`](#group_link_preview) | WS push | server → app | A link preview arrived. | lib/data/repositories/message_repository.dart |
 | Chats and messages | [`left_group`](#left_group) | WS push | server → app | I left a group. | lib/data/repositories/conversation_repository.dart |
 | Chats and messages | [`msg.save`](#msgsave) | WS request | app → server | Save a message (My Work Space notes in the app). | lib/data/repositories/marks_repository.dart |
 | Chats and messages | [`msg.unsave`](#msgunsave) | WS request | app → server | Remove from saved. | lib/data/repositories/marks_repository.dart |
@@ -322,6 +330,10 @@ WebSocket ping every 20 s; connect timeout 15 s; handshake (`welcome`) timeout 1
 | Forms | [`POST https://places.googleapis.com/v1/places:autocomplete`](#post-httpsplacesgoogleapiscomv1placesautocomplete) | HTTP POST | app → server | Address suggestions. | lib/data/location/google_maps_api.dart |
 | Forms | [`GET https://places.googleapis.com/v1/places/{placeId}`](#get-httpsplacesgoogleapiscomv1placesplaceid) | HTTP GET | app → server | A suggested place's position. | lib/data/location/google_maps_api.dart |
 | Forms | [`GET https://maps.googleapis.com/maps/api/geocode/json`](#get-httpsmapsgoogleapiscommapsapigeocodejson) | HTTP GET | app → server | Address of a position. | lib/data/location/google_maps_api.dart |
+| Forms | [`GET /api/sd/ocr`](#get-apisdocr) | HTTP GET | app → server | Is document reading on for this person. | lib/data/repositories/ocr_repository.dart |
+| Forms | [`POST /api/sd/ocr`](#post-apisdocr) | HTTP POST | app → server | Read the text of a photo, scan or PDF. | lib/data/repositories/ocr_repository.dart |
+| Forms | [`POST /api/sd/ocr/maps/list`](#post-apisdocrmapslist) | HTTP POST | app → server | The mappings the organisation remembers for a form. | lib/data/repositories/ocr_repository.dart |
+| Forms | [`POST /api/sd/ocr/maps/save`](#post-apisdocrmapssave) | HTTP POST | app → server | Remember where the filled values sat on this kind of document. | lib/data/repositories/ocr_repository.dart |
 | Submissions and approvals | [`submissions.list`](#submissionslist) | WS request | app → server | Records I may read: mine, or one form's. | lib/data/repositories/submission_repository.dart |
 | Submissions and approvals | [`submission.get`](#submissionget) | WS request | app → server | One record. | lib/data/repositories/ticket_repository.dart |
 | Submissions and approvals | [`records.mine`](#recordsmine) | WS request | app → server | Records sent to me, raised by me or involving me. | lib/data/repositories/ticket_repository.dart |
@@ -508,7 +520,7 @@ Same keys as `POST /api/sd/login/verify`.
 | `expiresTs` | `int?` | epoch ms |
 | `enterprise` | `string` |  |
 | `user.username` | `string` |  |
-| `user.name` | `string?` | read by `SessionRepository.enter` (debug caller) |
+| `user.name` | `string?` | the person's name inside this organisation; stored with the organisation session and shown as the own name before the account's |
 | `totpDue` | `bool?` | stops the sign-in |
 | `mustChangePassword` | `bool?` | stops the sign-in |
 
@@ -524,18 +536,27 @@ Same keys as `POST /api/sd/login/verify`.
 ### `GET /api/sd/session`
 
 **Name:** `GET /api/sd/session` (HTTP GET)  
-**Purpose:** Check whether the stored organisation token still works.
+**Purpose:** Check whether the stored organisation token still works, read the account mode, and keep the own organisation name current.
 
 **Request payload**
 No keys.
 
 **Response** (success)
-Body not read; only success or 401 matters.
 
-**Errors:** 401 → sign-in screen (`authFailed`).  
+| Key | Type | Notes |
+|---|---|---|
+| `mode` | `string` | `strict` or `open`; read by the new chat sheet |
+| `user.username` | `string` | a name is only stored when this is mine |
+| `user.name` | `string?` | the person's name inside this organisation; stored with the session. Key absent: the stored name stays; blank: none |
+
+```json
+{"mode":"<mode>","user":{"username":"<username>","name":"<name>"}}
+```
+
+**Errors:** 401 → the usual signed-out handling. A failed name refresh keeps the stored name, silently.  
 **Pushes triggered:** none noted.  
-**Called from:** `SocketService._onHandshakeError`  
-**Source:** lib/data/api/api_client.dart; lib/data/socket/socket_service.dart
+**Called from:** `OrgSessionRepository.fetch` (socket handshake error, new chat sheet) and `OrgSessionRepository.refresh` (app start after the session is restored, socket welcome, app resume while online; at most once in 60 seconds)  
+**Source:** lib/data/api/api_client.dart; lib/data/repositories/org_session_repository.dart
 
 ### `POST /api/sd/logout`
 
@@ -1229,6 +1250,29 @@ No keys.
 **Called from:** `PeopleRepository.connections`, `CommandRepository` (`#connections`)  
 **Source:** lib/data/repositories/people_repository.dart; lib/data/repositories/command_repository.dart
 
+### `assoc.remove`
+
+**Name:** `assoc.remove` (WS request)  
+**Purpose:** End a connection of mine.
+
+**Request payload**
+
+| Key | Type | Required | Notes |
+|---|---|---|---|
+| `user` | `string` | y | user name |
+
+```text
+/sd assoc.remove {"user":"<user>","reqId":"m-1"}
+```
+
+**Response** (success `data`)
+Not read by the app (the server answers `{removed:true}`, web repo origin/main: connectum/connectum-backend/src/core/sd_cmds_people.erl).
+
+**Errors:** `not_found` (not connected), `not_allowed` (a host link): the server's words are shown and the row comes back.  
+**Pushes triggered (expected; not traced in server code):** `associations_changed` to both people  
+**Called from:** `ConnectionsRepository.disconnect`; chat info of a connected person  
+**Source:** lib/data/repositories/connections_repository.dart
+
 ### `assoc.invite`
 
 **Name:** `assoc.invite` (WS request)  
@@ -1510,6 +1554,46 @@ None (the server sends it).
 
 **Handled by:** as `request_created`  
 **Source:** lib/data/repositories/approval_repository.dart
+
+### `associations_changed`
+
+**Name:** `associations_changed` (WS push (sd_event))  
+**Purpose:** A connection of mine was added or removed. A hint only.
+
+**Request payload**
+None (the server sends it).
+
+**Push payload**
+
+No keys read.
+
+```json
+{"type":"sd_event","event":"associations_changed","data":{}}
+```
+
+**Handled by:** `ConnectionsRepository.onEvent` -> `assoc.list` (once per 300 ms burst)  
+**Source:** lib/data/repositories/connections_repository.dart
+
+### `membership_added`
+
+**Name:** `membership_added` (WS push (sd_event))  
+**Purpose:** A new membership was added to my account.
+
+**Request payload**
+None (the server sends it).
+
+**Push payload**
+
+| Key | Type | Notes |
+|---|---|---|
+| `data.by` | `string` | not read |
+
+```json
+{"type":"sd_event","event":"membership_added","data":{"by":"<user>"}}
+```
+
+**Handled by:** `ConnectionsRepository` -> `assoc.list`; the chat list says so and reads `options.list` again  
+**Source:** lib/data/repositories/connections_repository.dart
 
 ## Chats and messages
 
@@ -1859,6 +1943,62 @@ None (the server sends it).
 **Errors:** A connection gap keeps the position for later; any other refusal drops it.  
 **Pushes triggered (expected; not traced in server code):** `receipt` to the other person (direct chats); `dm_read`; `conv_changed`.  
 **Called from:** `ConversationRepository._flushRead`  
+**Source:** lib/data/repositories/conversation_repository.dart
+
+### `conv.unread`
+
+**Name:** `conv.unread` (WS request)  
+**Purpose:** "Mark as unread": the chat counts as unread from one message on, for me only.
+
+**Request payload**
+
+| Key | Type | Required | Notes |
+|---|---|---|---|
+| `id` | `string` | y | conversation id |
+| `messageId` | `int` | y | first message that counts |
+
+```text
+/sd conv.unread {"id":"<id>","messageId":0,"reqId":"m-1"}
+```
+
+**Response** (success `data`)
+
+| Key | Type | Notes |
+|---|---|---|
+| `conversation.unread` | `int` |  |
+| `conversation.unreadMore` | `bool` |  |
+| `conversation.unreadFrom` | `int` | cleared by the next `conv.read` |
+
+```json
+{"type":"sd","action":"conv.unread","reqId":"m-1","ok":true,"data":{"conversation":{"unread":1,"unreadMore":false,"unreadFrom":0}}}
+```
+
+**Errors:** `invalid`, `not_found`; the old count is put back.  
+**Pushes triggered:** `conversation_changed` to my devices.  
+**Called from:** `ConversationRepository.markUnread`; the mark is cleared with `conv.read {id}` when the chat is opened (`clearUnreadMark`).  
+**Source:** lib/data/repositories/conversation_repository.dart
+
+### `conversation_changed`
+
+**Name:** `conversation_changed` (WS push (sd_event))  
+**Purpose:** One of my devices changed a chat's state.
+
+**Request payload**
+None (the server sends it).
+
+**Push payload**
+
+| Key | Type | Notes |
+|---|---|---|
+| `id` | `string` | conversation id |
+| `change` | `string` | only `unread` is acted on: `conv.list` is read again |
+| `conversation` | `object` | not read |
+
+```json
+{"type":"sd_event","event":"conversation_changed","data":{"id":"<id>","change":"unread","conversation":{}}}
+```
+
+**Handled by:** `ConversationRepository`  
 **Source:** lib/data/repositories/conversation_repository.dart
 
 ### `conv.delivered`
@@ -3146,16 +3286,100 @@ None (the server sends it).
 ### `group_system`
 
 **Name:** `group_system` (WS push)  
-**Purpose:** Group membership changed.
+**Purpose:** A line about a group (someone was added...). Shown in the thread for this session only.
 
 **Request payload**
 None (the server sends it).
 
 **Push payload**
-No keys read.
 
-**Handled by:** `ConversationRepository` → `/groups`  
+| Key | Type | Notes |
+|---|---|---|
+| `group` | `string` | group name |
+| `text` | `string` | the line |
+| `ts` | `number` | optional |
+
+```json
+{"type":"group_system","group":"<group>","text":"<text>","ts":0}
+```
+
+**Handled by:** `ConversationRepository` -> thread line + `/groups`  
 **Source:** lib/data/repositories/conversation_repository.dart
+
+### `link_preview`
+
+**Name:** `link_preview` (WS push)  
+**Purpose:** The preview of a link, after its message.
+
+**Request payload**
+None (the server sends it).
+
+**Push payload**
+
+| Key | Type | Notes |
+|---|---|---|
+| `messageId` | `number` |  |
+| `previewUrl` | `string` |  |
+| `previewTitle` | `string` |  |
+| `previewDescription` | `string` |  |
+| `previewImage` | `string` | stored, never fetched |
+
+```json
+{"type":"link_preview","messageId":0,"previewUrl":"<url>","previewTitle":"<title>","previewDescription":"","previewImage":""}
+```
+
+**Handled by:** `MessageRepository._onLinkPreview` -> `messages.preview_json`  
+**Source:** lib/data/repositories/message_repository.dart
+
+### `dm_link_preview`
+
+**Name:** `dm_link_preview` (WS push)  
+**Purpose:** The preview of a link, after its message.
+
+**Request payload**
+None (the server sends it).
+
+**Push payload**
+
+| Key | Type | Notes |
+|---|---|---|
+| `messageId` | `number` |  |
+| `previewUrl` | `string` |  |
+| `previewTitle` | `string` |  |
+| `previewDescription` | `string` |  |
+| `previewImage` | `string` | stored, never fetched |
+
+```json
+{"type":"dm_link_preview","messageId":0,"previewUrl":"<url>","previewTitle":"<title>","previewDescription":"","previewImage":""}
+```
+
+**Handled by:** `MessageRepository._onLinkPreview` -> `messages.preview_json`  
+**Source:** lib/data/repositories/message_repository.dart
+
+### `group_link_preview`
+
+**Name:** `group_link_preview` (WS push)  
+**Purpose:** The preview of a link, after its message.
+
+**Request payload**
+None (the server sends it).
+
+**Push payload**
+
+| Key | Type | Notes |
+|---|---|---|
+| `messageId` | `number` |  |
+| `previewUrl` | `string` |  |
+| `previewTitle` | `string` |  |
+| `previewDescription` | `string` |  |
+| `previewImage` | `string` | stored, never fetched |
+
+```json
+{"type":"group_link_preview","messageId":0,"previewUrl":"<url>","previewTitle":"<title>","previewDescription":"","previewImage":""}
+```
+
+**Handled by:** `MessageRepository._onLinkPreview` -> `messages.preview_json`  
+**Source:** lib/data/repositories/message_repository.dart
 
 ### `left_group`
 
@@ -3181,6 +3405,8 @@ None (the server sends it).
 
 ### Saved and pinned messages
 
+Saved and pinned messages are used in direct chats, groups, the general room (save only) and My Work Space (`self`). A change is stored as a wish and shown at once; it is sent when online, and a refusal puts the old state back (`limit` shows the server's words).
+
 ### `msg.save`
 
 **Name:** `msg.save` (WS request)  
@@ -3190,7 +3416,7 @@ None (the server sends it).
 
 | Key | Type | Required | Notes |
 |---|---|---|---|
-| `conv` | `string` | y | conversation id (`self`) |
+| `conv` | `string` | y | `dm:<user>`, `group:<name>`, `global` or `self` |
 | `id` | `int` | y |  |
 
 ```text
@@ -3269,7 +3495,7 @@ None (the server sends it).
 
 **Errors:** The generic ones (see Overview).  
 **Pushes triggered:** none noted.  
-**Called from:** `MarksRepository.refreshSaved`  
+**Called from:** `MarksRepository.refreshSaved` (`{ids:true}`) and `refreshSavedPage` (`{limit:30, offset}`: `items:[{id, conv, from, text, ts, kind, savedTs}]`, `total`)  
 **Source:** lib/data/repositories/marks_repository.dart; lib/data/marks/mark_commands.dart
 
 ### `msg.pin`
@@ -3386,7 +3612,7 @@ None (the server sends it).
 | `id` | `int` |  |
 | `pinned` | `bool` |  |
 | `by` | `string` |  |
-| `deleted` | `bool?` | the note was deleted: its marks go |
+| `deleted` | `bool?` | the message was deleted for everyone: its marks go |
 
 ```json
 {"type":"sd_event","event":"pins_changed","data":{"conv":"<conv>","id":0,"pinned":true,"by":"<by>","deleted":true}}
@@ -3991,6 +4217,14 @@ The file bytes.
 **Source:** lib/data/attachment_cache.dart; lib/core/utils/attachment_tag.dart
 
 **Attachment tag, decryption keys, thumbnails, save to device.** A message with a file carries a text tag built by `AttachmentTag.build` (keys in order `kind, name, size, url, type`, then `e2e` for an encrypted blob). The per-file key and IV travel inside that tag, which is itself inside the encrypted message; there is **no key or thumbnail call**: images are shown from the downloaded (and locally decrypted) file. Save and share use the system sheet on the cached file, with no server call. Source: lib/core/utils/attachment_tag.dart, lib/data/attachment_cache.dart, lib/data/repositories/attachment_repository.dart.
+
+**Voice messages.** No call of their own: `POST /upload` (part type `audio/mp4`, filename `voice-note-<ms>.m4a`; a sealed one as the usual blob), then an ordinary message whose text is one tag. The app sends:
+
+```text
+[ATTACHMENT:{"kind":"audio","name":"Voice note (0:07)","size":"41 KB","url":"/uploads/<name>.m4a","type":"audio/mp4","dur":7}]
+```
+
+`dur` (integer seconds) is the optional key of `docs/E2E_ATTACHMENTS.md`; a sealed tag adds `e2e` after it. The web sends no `dur` and an empty `size`, and its `type` is `audio/webm`, `audio/ogg` or `audio/mp4`; the length is then read from the `(m:ss)` in `name`. No peaks and no played state travel. Audio limit 8 MB; the server takes only those three audio types. See `docs/voice-message-parity.md`.
 
 ### `POST /api/sd/files`
 
@@ -4802,11 +5036,12 @@ Same keys as `POST /api/sd/login/verify`.
 | `session.expiresTs` | `int?` |  |
 | `session.enterprise` | `string` |  |
 | `session.user.username` | `string` |  |
+| `session.user.name` | `string?` | the person's name inside the new organisation; stored with its session and shown as the own name |
 | `session.totpDue` | `bool?` |  |
 | `session.mustChangePassword` | `bool?` |  |
 
 ```json
-{"token":"<token>","identity":{"email":"<email>"},"enterprises":[{}],"enterprise":"<enterprise>","name":"<name>","session":{"token":"<token>","expiresTs":0,"enterprise":"<enterprise>","user":{"username":"<username>"},"totpDue":true,"mustChangePassword":true}}
+{"token":"<token>","identity":{"email":"<email>"},"enterprises":[{}],"enterprise":"<enterprise>","name":"<name>","session":{"token":"<token>","expiresTs":0,"enterprise":"<enterprise>","user":{"username":"<username>","name":"<name>"},"totpDue":true,"mustChangePassword":true}}
 ```
 
 **Errors:** `otp_invalid`, `no_pending_setup`.  
@@ -5803,6 +6038,85 @@ GET https://maps.googleapis.com/maps/api/geocode/json?latlng=<lat>,<lng>&languag
 **Pushes triggered:** none noted.  
 **Called from:** `GoogleMapsApi.reverse`  
 **Source:** lib/data/location/google_maps_api.dart
+
+### `GET /api/sd/ocr`
+
+**Name:** `GET /api/sd/ocr` (HTTP GET)  
+**Purpose:** Is document reading on for this person (plugin, permission, OCR service healthy).
+
+**Request payload**
+No keys.
+
+**Response** (success)
+```json
+{"ok":true,"data":{"enabled":true}}
+```
+Only `enabled === true` shows the button.
+
+**Errors:** Any failure means off. An answer is kept 30 s; asked again on `sd_event plugins_changed` and after a reconnect.  
+**Pushes triggered:** none noted.  
+**Called from:** `OcrRepository.refresh`  
+**Source:** lib/data/repositories/ocr_repository.dart; docs/Connectum-OCR-Fill-From-Document-Mobile-Contract.md
+
+### `POST /api/sd/ocr`
+
+**Name:** `POST /api/sd/ocr` (HTTP POST)  
+**Purpose:** Read the text of a document. Nothing is stored by the server.
+
+**Request payload**
+The raw file bytes as the body (not multipart, not JSON); `Content-Type` is the file's type, or `application/octet-stream`. At most 10 MB, checked before sending. Receive timeout 120 s. 10 a minute per person.
+
+**Response** (success)
+```json
+{"ok":true,"data":{"text":"<text>","lines":[],"pages":0,"ocrPages":0}}
+```
+The app reads `text` only; empty after trimming means no text was found.
+
+**Errors:** `unauthenticated` / `session_expired` 401, `plugin_off` 403, `rate_limited` 429, `too_large` 413, `invalid` / `bad_request` 400, `ocr_busy` / `ocr_unavailable` 503. The server's message is shown. Request and answer are never logged or reported.  
+**Pushes triggered:** none noted.  
+**Called from:** `OcrRepository.read`  
+**Source:** lib/data/repositories/ocr_repository.dart; docs/Connectum-OCR-Fill-From-Document-Mobile-Contract.md
+
+### `POST /api/sd/ocr/maps/list`
+
+**Name:** `POST /api/sd/ocr/maps/list` (HTTP POST)  
+**Purpose:** The mappings remembered for one form, shared by the organisation.
+
+**Request payload**
+```json
+{"tstruct":"<form name>"}
+```
+
+**Response** (success)
+```json
+{"ok":true,"data":{"templates":[{"id":"<digits>","fp":[0],"map":{"<field>":{"k":"cell","l":0,"r":0,"c":0}},"ts":0}]}}
+```
+
+**Errors:** Any failure means no templates (silent).  
+**Pushes triggered:** none noted.  
+**Called from:** `OcrRepository.templates`  
+**Source:** lib/data/repositories/ocr_repository.dart; docs/Connectum-OCR-Fill-From-Document-Mobile-Contract.md
+
+### `POST /api/sd/ocr/maps/save`
+
+**Name:** `POST /api/sd/ocr/maps/save` (HTTP POST)  
+**Purpose:** Remember where the filled values sat. A template with the same `id` replaces the old one.
+
+**Request payload**
+```json
+{"tstruct":"<form name>","template":{"id":"<digits>","fp":[0],"map":{"<field>":{"k":"after","l":0,"r":0,"c":0}}}}
+```
+Integers as numbers; never sent with an empty `map` or a value outside the server's ranges. 60 a minute per person, 12 templates per form, 500 forms per organisation.
+
+**Response** (success)
+```json
+{"ok":true,"data":{"saved":true}}
+```
+
+**Errors:** Silent: the form was filled anyway.  
+**Pushes triggered:** none noted.  
+**Called from:** `OcrRepository.save`  
+**Source:** lib/data/repositories/ocr_repository.dart; docs/Connectum-OCR-Fill-From-Document-Mobile-Contract.md
 
 ## Submissions and approvals
 
@@ -7546,7 +7860,7 @@ No keys read.
 ## Sync and offline
 
 SQLite is what the screens read; calls only write into it.
-- **On every `welcome`:** `/conversations`, `/groups`, `/hosts`, `conv.list`, `/history` latest pages (back up to 10 pages until the last known id appears), `/history self`, `submissions.list`, `options.list`, `e2e.status`, `msg.pins`, `msg.saved`, thread names, then the outbox flush.
+- **On every `welcome`:** `/conversations`, `/groups`, `/hosts`, `conv.list`, `/history` latest pages (back up to 10 pages until the last known id appears), `/history self`, `submissions.list`, `options.list`, `e2e.status`, `msg.pins` (My Work Space, open chats, chats with pins), `msg.saved`, thread names, then the outbox flush.
 - **Outbox:** one chat command in flight per conversation, paced under 30 per 10 s, same `cid` on retry, dropped as unconfirmed after 23 h. Forms are never queued.
 - **Read budget:** every list read shares `ReadGate`: 20 reads per 10 s, one at a time, 300 ms apart.
 - **Offline:** login, uploads, form submits, Smart View and AI need a connection.

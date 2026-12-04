@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
 import '../../core/debug/seed_messages.dart';
+import '../../core/routes/conversation_route.dart';
 import 'package:connectum/core/log/log.dart';
 import 'package:connectum/core/theme/theme.dart';
 import 'package:connectum/core/tour/tour.dart';
@@ -26,12 +27,14 @@ import '../../core/selection/message_selection.dart';
 import '../../core/selection/selection_rules.dart';
 import '../../data/commands/command_line.dart';
 import '../../data/commands/command_reply.dart';
-import '../../data/e2e/e2e_texts.dart';
 
 import '../../data/session_store.dart';
-import 'models/pinned_line.dart';
+import 'models/api_message.dart';
+import 'models/requests_notice.dart';
+import 'package:connectum/features/notifications/notifications.dart';
 import 'models/workspace_note.dart';
 import 'models/workspace_row.dart';
+import '../../data/voice/voice_player_service.dart';
 
 /// My Work Space: the submissions I made as sent-style cards, newest at the
 /// bottom. It reads the cache; opening it refreshes the list when online.
@@ -45,6 +48,7 @@ class WorkspaceController extends GetxController {
     required this.commands,
     required this.messages,
     required this.marks,
+    this.conversations,
     required this.workspace,
     required this.tickets,
     required this.newTicketDetail,
@@ -53,7 +57,27 @@ class WorkspaceController extends GetxController {
     this.tour,
     this.commandsTour,
     this.emojiRecents,
+    this.voicePlayer,
+    this.approvals,
+    this.feed,
   });
+
+  /// The requests drawn as cards here; null where they are not set up.
+  final ChatApprovals? approvals;
+
+  /// The messages other systems sent through the API; null where not set up.
+  final FeedRepository? feed;
+
+  /// How long the requests banner stays, as on the web.
+  static const bannerShown = Duration(seconds: 8);
+
+  final requestsNotice = Rxn<RequestsNotice>();
+  Timer? _bannerTimer;
+  int _bannerCount = 0;
+  final _cardWorkers = <Worker>[];
+
+  /// Plays a voice note that is among my notes; null where it is not set up.
+  final VoicePlayerService? voicePlayer;
 
   final SubmissionRepository submissions;
   final SessionStore store;
@@ -63,6 +87,9 @@ class WorkspaceController extends GetxController {
   final CommandRepository commands;
   final MessageRepository messages;
   final MarksRepository marks;
+
+  /// My chats, to forward a note into; null where they are not set up.
+  final ConversationRepository? conversations;
   final WorkspaceRepository workspace;
   final TicketRepository tickets;
   final SmartViewRepository? smartView;
@@ -171,12 +198,8 @@ class WorkspaceController extends GetxController {
 
   /// The workspace's greeting, word for word as the web app builds it.
   String get welcome {
-    final name = store.identity.value?.name ?? '';
-    final who = name.isNotEmpty
-        ? name
-        : (store.userId ?? '').isNotEmpty
-        ? store.userId!
-        : 'User';
+    final name = store.myDisplayName;
+    final who = name.isNotEmpty ? name : 'User';
     return 'Welcome $who. This is your personal workspace for direct tasks, enterprise updates, and automation commands. You can type hash commands in the composer below to trigger actions, or use the sliders on the left and right to navigate conversations and priority notifications.';
   }
 
@@ -193,6 +216,21 @@ class WorkspaceController extends GetxController {
       _tourWorkers.add(ever(prompt.command, (_) => cmdTour.onListChanged()));
     }
     _submissionsWorker = ever(submissions.submissions, (_) => _apply());
+    final requests = approvals;
+    if (requests != null) {
+      _cardWorkers.add(
+        ever(requests.approvals.all, (_) {
+          _apply();
+          _showBanner();
+        }),
+      );
+      requests.start();
+      _showBanner();
+    }
+    final items = feed;
+    if (items != null) {
+      _cardWorkers.add(ever(items.items, (_) => _apply()));
+    }
     _definitionsWorker = ever(submissions.definitions, (_) => _apply());
     _loadedWorker = ever(submissions.isLoaded, (_) => _apply());
     _legacyWorker = ever(submissions.legacy, (_) => _apply());
@@ -231,6 +269,8 @@ class WorkspaceController extends GetxController {
       });
       _apply();
       await marks.open();
+      ConversationRoute.jumpListeners[SelfConversation.id] = _runJump;
+      fireAndLog('workspace_controller', _runJump);
     } catch (e, st) {
       AppLog.e('workspace_controller', e, st, 'open notes');
     }
@@ -284,6 +324,10 @@ class WorkspaceController extends GetxController {
           ts: t.editedTs > 0 ? t.editedTs : t.ts,
           row: WorkspaceRow.received(FormCardData.fromTicket(t)),
         ),
+      for (final a in approvals?.cards ?? const <Approval>[])
+        (ts: ApprovalChatCards.stampOf(a), row: WorkspaceRow.approval(a)),
+      for (final n in ApiMessage.cards(feed?.items ?? const <FeedItem>[]))
+        (ts: n.ts, row: WorkspaceRow.api(n)),
       for (final n in _notes) (ts: n.ts, row: WorkspaceRow.note(n)),
       for (final m in selfNotes)
         if (!m.isDeleted) (ts: m.ts, row: WorkspaceRow.message(m)),
@@ -319,7 +363,9 @@ class WorkspaceController extends GetxController {
       }
     }
     final isOnline = connectivity.state.value == AppConnectivity.online;
-    final hasCards = entries.any((e) => e.row.card != null);
+    final hasCards = entries.any(
+      (e) => e.row.card != null || e.row.approval != null || e.row.api != null,
+    );
     if (!submissions.isLoaded.value) {
       viewState.value = AppViewState.loading;
     } else if (!hasCards &&
@@ -337,6 +383,45 @@ class WorkspaceController extends GetxController {
       _say("Couldn't refresh your workspace. Showing what was saved.");
     }
     _wasFailing = isFailing;
+  }
+
+  // ---- requests and API messages ---------------------------------------------
+
+  /// Shows the banner for a few seconds when the number waiting changes.
+  void _showBanner() {
+    final all = approvals?.approvals.all;
+    if (all == null) return;
+    final count = all.where(ApprovalChatCards.isWaiting).length;
+    if (count == _bannerCount) return;
+    _bannerCount = count;
+    _bannerTimer?.cancel();
+    requestsNotice.value = RequestsNotice.of(all);
+    if (count == 0) return;
+    _bannerTimer = Timer(bannerShown, () => requestsNotice.value = null);
+  }
+
+  void reviewRequests() {
+    requestsNotice.value = null;
+    openApprovals();
+  }
+
+  /// Mark resolved and Dismiss: the feed changes at once and goes back when
+  /// the server refuses.
+  void resolveApiMessage(String id) => _feedAction((f) => f.resolve(id));
+
+  void dismissApiMessage(String id) => _feedAction((f) => f.dismiss(id));
+
+  void _feedAction(Future<void> Function(FeedRepository) run) {
+    final items = feed;
+    if (items == null) return;
+    fireAndLog('workspace_controller', () async {
+      try {
+        await run(items);
+      } on SocketCallError catch (e) {
+        AppLog.w('workspace_controller', 'feed action code=${e.code}');
+        _say(MarksRepository.couldNot);
+      }
+    });
   }
 
   // ---- composing -----------------------------------------------------------
@@ -563,8 +648,6 @@ class WorkspaceController extends GetxController {
   /// saved list.
   final flashId = RxnString();
 
-  /// The list of every pinned note is open under the bar.
-  final isPinListOpen = false.obs;
   final _noteKeys = <String, GlobalKey>{};
   Timer? _flashTimer;
 
@@ -595,53 +678,116 @@ class WorkspaceController extends GetxController {
   Future<void> unpinNote(String id) =>
       safeCall<void>('workspace_controller', () => marks.unpin(id));
 
-  void togglePinList() => isPinListOpen.value = !isPinListOpen.value;
+  final _pinCycle = PinCycle();
 
-  /// The words of a note in one line (the bar, the saved list).
-  String noteLine(Message m) {
-    if (m.isEncryptedUnsupported) {
-      return !m.isDecrypting && UnreadableReason.of(m.unreadableCode) != null
-          ? E2eTexts.waitingShort
-          : 'Encrypted note';
-    }
-    final line = (AttachmentMessage.previewOf(m.text) ?? m.text)
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
-    return line.isEmpty ? 'Note' : line;
-  }
+  /// Bumped when a tap moves the bar to the next pin.
+  final pinTurn = 0.obs;
 
   /// The pinned notes, newest pin first. A note on the phone gives its own
-  /// words; one that is not loaded gives the server's (an envelope shows as
-  /// "Encrypted note"). A note deleted here is left out.
-  List<PinnedLine> pinLines() {
+  /// preview; one that is not loaded gives the server's. A note deleted here
+  /// is left out. Reads observable state: call it in an Obx.
+  List<PinnedEntry> get pinnedEntries {
     final notes = {for (final n in selfNotes) n.msgId: n};
-    final out = <PinnedLine>[];
-    for (final p in marks.pinned) {
-      final note = notes[p.msgId];
-      if (note != null && note.isDeleted) continue;
-      out.add(PinnedLine(id: p.msgId, text: _pinWords(note, p.preview)));
+    return [
+      for (final p in marks.pinned)
+        if (!(notes[p.msgId]?.isDeleted ?? false))
+          PinnedEntry(
+            msgId: p.msgId,
+            preview: switch (notes[p.msgId]) {
+              final note? => MessagePreview.ofMessage(note),
+              null => MessagePreview.ofMark(p),
+            },
+            pinnedBy: AppTexts.you,
+            senderName: AppTexts.you,
+            ts: notes[p.msgId]?.ts ?? p.msgTs,
+          ),
+    ];
+  }
+
+  int pinIndex(List<PinnedEntry> pins) {
+    pinTurn.value;
+    return _pinCycle.indexIn([for (final p in pins) p.msgId]);
+  }
+
+  /// A tap on the bar: shows its pin and moves the bar to the next one.
+  Future<void> tapPinnedBar(List<PinnedEntry> pins) async {
+    final id = _pinCycle.advance([for (final p in pins) p.msgId]);
+    if (id == null) return;
+    pinTurn.value++;
+    await openNote(id);
+  }
+
+  // ---- the menu of a note --------------------------------------------------
+
+  /// What the menu of a note depends on. A note has no link and no reactions.
+  MessageFacts factsOf(Message m) {
+    final t = targetOf(m);
+    return MessageFacts(
+      chat: SelfConversation.id,
+      isMine: true,
+      isSettled: canMarkNote(m),
+      isFailed: m.status == MessageStatus.failed,
+      isDeleted: m.isDeleted,
+      isUnreadable: m.isEncryptedUnsupported,
+      hasCopyText: canCopyNote(m),
+      canReply: t.canReply,
+      canForward: conversations != null && Forward.canForward(m),
+      canEdit: t.canEdit,
+      canDelete: t.canDelete,
+    );
+  }
+
+  Future<void> copyNote(Message m) async {
+    try {
+      await Clipboard.setData(
+        ClipboardData(text: AttachmentMessage.copyText(m.text)),
+      );
+      AppNotices.success(AppTexts.copied);
+    } catch (e, st) {
+      AppLog.e('workspace_controller', e, st, 'clipboard');
+      _say(AppTexts.couldNotCopy);
     }
-    return out;
   }
 
-  String _pinWords(Message? note, String preview) {
-    if (note != null) return noteLine(note);
-    if (preview.isEmpty) return 'Encrypted note';
-    return (AttachmentMessage.previewOf(preview) ?? preview)
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
+  Future<void> toggleSaveNote(Message m) async {
+    final was = isSaved(m);
+    await toggleSave(m);
+    AppNotices.success(was ? AppTexts.unsavedToast : AppTexts.savedToast);
   }
 
-  /// The notes I saved that are on the phone, newest first.
-  List<Message> savedNotes() => [
-    for (final m in selfNotes)
-      if (!m.isDeleted && marks.isSaved(m.msgId)) m,
-  ]..sort((a, b) => b.ts.compareTo(a.ts));
+  Future<void> togglePinNote(Message m) async {
+    final was = isPinned(m);
+    await togglePin(m);
+    AppNotices.success(was ? AppTexts.unpinnedToast : AppTexts.pinnedSelfToast);
+  }
+
+  /// Where a note may be forwarded.
+  List<Conversation> forwardTargets(Message m) => [
+    for (final c in conversations?.conversations ?? const <Conversation>[])
+      if (Forward.canGoTo(m, c)) c,
+  ];
+
+  Future<void> forwardNote(Message m, List<Conversation> chosen) =>
+      ForwardDelivery.run(
+        m,
+        chosen,
+        forwarder: store.myDisplayName.isNotEmpty ? store.myDisplayName : me,
+        author: me,
+        send: (to, line, files) =>
+            ForwardDelivery.through(messages, to, line, files),
+      );
+
+  /// A saved message of mine asked to be shown here.
+  Future<void> _runJump() async {
+    final id = ConversationRoute.takeJump(SelfConversation.id);
+    if (id == null || isClosed) return;
+    await WidgetsBinding.instance.endOfFrame;
+    await openNote(id);
+  }
 
   /// Scrolls to the note and flashes it. A note older than what is loaded
   /// says so.
   Future<void> openNote(String id) async {
-    isPinListOpen.value = false;
     final target = rows.firstWhereOrNull((r) => r.message?.msgId == id);
     if (target == null) {
       _say(olderNoteText);
@@ -700,10 +846,6 @@ class WorkspaceController extends GetxController {
   }
 
   void cancelReply() => replying.value = null;
-
-  Future<void> copyNote(Message m) => Clipboard.setData(
-    ClipboardData(text: AttachmentMessage.copyText(m.text)),
-  );
 
   /// Removes the note at once; it is sent to the server by the outbox.
   Future<void> deleteNote(Message m) async {
@@ -922,6 +1064,7 @@ class WorkspaceController extends GetxController {
       w.dispose();
     }
     tour?.cancel();
+    voicePlayer?.leave(SelfConversation.id);
     commandsTour?.dispose();
     _emoji?.dispose();
     prompt.dispose();
@@ -933,8 +1076,13 @@ class WorkspaceController extends GetxController {
     _workspaceStateWorker?.dispose();
     _connectivityWorker?.dispose();
     _selfWorker?.dispose();
+    _bannerTimer?.cancel();
+    for (final w in _cardWorkers) {
+      w.dispose();
+    }
     _noticesSub?.cancel();
     _marksNoticesSub?.cancel();
+    ConversationRoute.jumpListeners.remove(SelfConversation.id);
     _flashTimer?.cancel();
     selection.clear();
     scroll.dispose();

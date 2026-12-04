@@ -164,7 +164,7 @@ class InboxMenu {
   static List<MenuItem<CardMenuItem>> _rows(InboxController c, InboxRow row) {
     final tickets = c.tickets;
     return rowsFor(
-      CardMenu.build(record: tickets.stateOf(row.id), canOpenHistory: true),
+      RecordCardCommands.items(tickets.stateOf(row.id)),
       isLoading: tickets.isCardReading(row.id),
     );
   }
@@ -224,11 +224,12 @@ class InboxMenu {
       worker.dispose();
       live.dispose();
     }
-    if (item == null) return;
-    if (item.id == CardMenuItem.history) {
-      c.open(row);
-    } else if (item.isRecordAction && root.mounted) {
-      TicketActionSheet.show(root, c.detailOf(row), item.recordActionId);
-    }
+    if (item == null || !root.mounted) return;
+    RecordCardCommands.run(
+      root,
+      item,
+      detail: () => c.detailOf(row),
+      openRecord: () => c.open(row),
+    );
   }
 }

@@ -11,7 +11,6 @@ class CardMenuItem {
     this.why = '',
     this.isEnabled = true,
     this.isDanger = false,
-    this.isSoon = false,
     this.hasDividerBefore = false,
   });
 
@@ -23,17 +22,12 @@ class CardMenuItem {
   final String why;
   final bool isEnabled;
   final bool isDanger;
-
-  /// Offered by the web, not built here yet: shows the "coming soon" notice.
-  final bool isSoon;
   final bool hasDividerBefore;
 
   /// The id of a record action row (`send`, `status`).
   static const actionPrefix = 'act-';
   static const reply = 'reply';
   static const copy = 'copy';
-  static const save = 'save';
-  static const pin = 'pin';
   static const unread = 'unread';
   static const edit = 'edit';
   static const history = 'history';
@@ -45,8 +39,8 @@ class CardMenuItem {
 
 /// What the menu of a form or record card offers, in the web's order
 /// (`MessageList.jsx` `menuItems`): Reply, Copy (no Forward: a form or record
-/// card is never forwarded); Save, Pin, Mark as
-/// unread; the record's own actions from `record.actions` (Send, Update
+/// card is never forwarded); Mark as unread (no Save or Pin: the server
+/// refuses forms); the record's own actions from `record.actions` (Send, Update
 /// status, each with the server's `why` when off); then Edit or Fix and send
 /// again, History and Delete, which the web draws as buttons on the card. The
 /// server decides each action again when it is saved; nothing here is a
@@ -58,7 +52,6 @@ class CardMenu {
     bool canReply = false,
     bool canCopy = false,
     bool isMarkable = false,
-    bool isPinnable = false,
     bool isMine = false,
     RecordState? record,
     bool canEdit = false,
@@ -71,36 +64,16 @@ class CardMenu {
         const CardMenuItem(CardMenuItem.reply, 'Reply', Icons.reply),
       if (canCopy) const CardMenuItem(CardMenuItem.copy, 'Copy', Icons.copy),
     ];
-    if (isMarkable) {
+    // The server refuses to save or pin a form, so a card has neither.
+    if (isMarkable && !isMine) {
       items.add(
         const CardMenuItem(
-          CardMenuItem.save,
-          'Save this message',
-          Icons.bookmark_border,
-          isSoon: true,
+          CardMenuItem.unread,
+          'Mark as unread',
+          Icons.mark_chat_unread_outlined,
           hasDividerBefore: true,
         ),
       );
-      if (isPinnable) {
-        items.add(
-          const CardMenuItem(
-            CardMenuItem.pin,
-            'Pin for everyone',
-            Icons.push_pin_outlined,
-            isSoon: true,
-          ),
-        );
-      }
-      if (!isMine) {
-        items.add(
-          const CardMenuItem(
-            CardMenuItem.unread,
-            'Mark as unread',
-            Icons.mark_chat_unread_outlined,
-            isSoon: true,
-          ),
-        );
-      }
     }
     final actions = record?.items ?? const <RecordActionItem>[];
     for (var i = 0; i < actions.length; i++) {

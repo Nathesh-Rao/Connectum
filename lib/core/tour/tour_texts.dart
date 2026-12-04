@@ -116,7 +116,7 @@ class TourTexts {
   // My Work Space.
   static const wsHeaderTitle = 'Your Work Space';
   static const wsHeaderBody =
-      'Notes to yourself, forms you submitted and records sent to you. Saved notes, tasks and approvals are up here.';
+      'Notes to yourself, forms you submitted and records sent to you. Saved messages, tasks and approvals are up here.';
   static const wsComposerTitle = 'Write a note';
   static const wsComposerBody =
       'Notes are kept on your account and show on your other devices. You can write one offline; it is sent when you are back online.';

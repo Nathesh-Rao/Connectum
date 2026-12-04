@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/selection/selection_rules.dart';
+import 'package:connectum/core/log/log.dart';
 import 'package:connectum/core/widgets/widgets.dart';
 import 'package:connectum/data/models/models.dart';
 import '../workspace_controller.dart';
@@ -97,7 +98,10 @@ class WorkspaceSelectionBar extends StatelessWidget {
           action: action,
           icon: Icons.delete_outline,
           label: isUnsent ? 'Remove' : 'Delete',
-          onTap: () => _delete(context, list, isUnsent: isUnsent),
+          onTap: () => fireAndLog(
+            'workspace_selection',
+            () => confirmDeleteNotes(context, c, list),
+          ),
         );
       case SelectionAction.copy:
         return SelectionBarItem(
@@ -130,35 +134,37 @@ class WorkspaceSelectionBar extends StatelessWidget {
             c.startEdit(first);
           },
         );
-      // A note carries no file to save.
+      // A note carries no file, no link and no unread mark.
+      case SelectionAction.copyLink:
+      case SelectionAction.unread:
       case SelectionAction.save:
       case SelectionAction.forward:
       case SelectionAction.formMenu:
         return null;
     }
   }
+}
 
-  Future<void> _delete(
-    BuildContext context,
-    List<Message> list, {
-    required bool isUnsent,
-  }) async {
-    final c = controller;
-    if (isUnsent) {
-      c.selection.clear();
-      await c.deleteMany(list);
-      return;
-    }
-    final isOne = list.length == 1;
-    final isDone = await DeleteConfirmSheet.show(
-      context,
-      title: isOne ? 'Delete this note?' : 'Delete ${list.length} notes?',
-      text: 'It is removed from My Work Space on all your devices.',
-      onDelete: () async {
-        await c.deleteMany(list);
-        return null;
-      },
-    );
-    if (isDone ?? false) c.selection.clear();
+/// Removes unsent notes at once; asks before deleting sent ones.
+Future<void> confirmDeleteNotes(
+  BuildContext context,
+  WorkspaceController c,
+  List<Message> list,
+) async {
+  if (list.every(c.isUnsent)) {
+    c.selection.clear();
+    await c.deleteMany(list);
+    return;
   }
+  final isOne = list.length == 1;
+  final isDone = await DeleteConfirmSheet.show(
+    context,
+    title: isOne ? 'Delete this note?' : 'Delete ${list.length} notes?',
+    text: 'It is removed from My Work Space on all your devices.',
+    onDelete: () async {
+      await c.deleteMany(list);
+      return null;
+    },
+  );
+  if (isDone ?? false) c.selection.clear();
 }

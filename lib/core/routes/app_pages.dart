@@ -26,6 +26,7 @@ import 'package:connectum/features/submission_detail/submission_detail.dart';
 import 'package:connectum/features/tasks/tasks.dart';
 import 'package:connectum/features/tickets/tickets.dart';
 import 'package:connectum/features/verification/verification.dart';
+import 'package:connectum/features/saved/saved.dart';
 import 'package:connectum/features/workspace/workspace.dart';
 import '../../features/debug_ai/debug_ai_binding.dart';
 import '../../features/debug_photo_crop/debug_photo_crop_binding.dart';
@@ -33,6 +34,7 @@ import '../../debug/screenshots/studio_binding.dart';
 import '../../debug/screenshots/studio_view.dart';
 import '../../features/debug_crashtest/debug_crashtest_binding.dart';
 import '../../features/debug_crashtest/debug_crashtest_view.dart';
+import '../../debug/ocr/debug_ocr_view.dart';
 import '../../features/debug_form_json/debug_form_json_binding.dart';
 import '../../features/debug_form_json/debug_form_json_view.dart';
 import '../../features/debug_refresh/debug_refresh_binding.dart';
@@ -275,6 +277,12 @@ class AppPages {
       AppTransitionKind.push,
     ),
     _page(
+      AppRoutes.saved,
+      () => const SavedView(),
+      SavedBinding(),
+      AppTransitionKind.push,
+    ),
+    _page(
       AppRoutes.workspace,
       () => const WorkspaceView(),
       WorkspaceBinding(),
@@ -341,6 +349,12 @@ class AppPages {
       AppRoutes.debugCrashTest,
       () => const DebugCrashTestView(),
       DebugCrashTestBinding(),
+      AppTransitionKind.push,
+    ),
+    _page(
+      AppRoutes.debugOcr,
+      () => const DebugOcrView(),
+      BindingsBuilder(() {}),
       AppTransitionKind.push,
     ),
     _page(

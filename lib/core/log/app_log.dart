@@ -16,12 +16,29 @@ class AppLog {
   /// The opt-in log file; null until the app has set it up.
   static LogFileSink? file;
 
+  static final _reported = Expando<bool>('reported');
+
+  /// [error] has had its one log line: the callers who receive the same
+  /// object add nothing.
+  static void markReported(Object error) {
+    // An Expando takes no plain values; those are never marked.
+    if (error is String || error is num || error is bool) return;
+    _reported[error] = true;
+  }
+
+  static bool isReported(Object error) =>
+      error is! String &&
+      error is! num &&
+      error is! bool &&
+      (_reported[error] ?? false);
+
   static void e(
     String tag,
     Object error, [
     StackTrace? stack,
     String? context,
   ]) {
+    if (isReported(error)) return;
     _print(
       'E',
       tag,
@@ -54,8 +71,10 @@ class AppLog {
 
   /// An error nobody caught (framework, platform, isolate): the file and the
   /// console only, because the crash hooks already report it.
-  static void unhandled(String tag, Object error, StackTrace? stack) =>
-      _print('E', tag, '${error.runtimeType} (unhandled)', stack: stack);
+  static void unhandled(String tag, Object error, StackTrace? stack) {
+    if (isReported(error)) return;
+    _print('E', tag, '${error.runtimeType} (unhandled)', stack: stack);
+  }
 
   static void _print(
     String level,

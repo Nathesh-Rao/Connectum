@@ -14,6 +14,7 @@ import '../../core/crash/crash_breadcrumbs.dart';
 import '../../core/crash/crash_service.dart';
 import '../api/api_client.dart';
 import '../redact.dart';
+import '../repositories/org_session_repository.dart';
 import '../session_store.dart';
 import 'connectivity_service.dart';
 import 'frame_capture.dart';
@@ -48,7 +49,12 @@ class SocketCallError implements Exception {
 }
 
 class SocketService extends GetxService with WidgetsBindingObserver {
-  SocketService(this._session, this._connectivity, this._api);
+  SocketService(
+    this._session,
+    this._connectivity,
+    ApiClient api, {
+    OrgSessionRepository? sessions,
+  }) : sessions = sessions ?? OrgSessionRepository(api, _session);
 
   static const _pace = Duration(milliseconds: 400);
   static const _handshakeTimeout = Duration(seconds: 15);
@@ -57,7 +63,9 @@ class SocketService extends GetxService with WidgetsBindingObserver {
 
   final SessionStore _session;
   final ConnectivityService _connectivity;
-  final ApiClient _api;
+
+  /// `GET /session`: the handshake check, and the own name kept current.
+  final OrgSessionRepository sessions;
 
   final connection = SocketState.offline.obs;
   final eventLog = <String>[].obs;
@@ -142,6 +150,10 @@ class SocketService extends GetxService with WidgetsBindingObserver {
         (_session.current.value?.isExpired ?? false)) {
       _drop(SocketState.expired);
       return;
+    }
+    // Offline, the reconnect's welcome does this instead.
+    if (state == AppLifecycleState.resumed && _wantConnected && isOnline) {
+      fireAndLog('socket_service', sessions.refresh);
     }
     if (state == AppLifecycleState.resumed &&
         _wantConnected &&
@@ -307,6 +319,7 @@ class SocketService extends GetxService with WidgetsBindingObserver {
       _stableTimer = Timer(_stableAfter, () => _attempt = 0);
       connection.value = SocketState.online;
       _onlineSignal.add(null);
+      fireAndLog('socket_service', sessions.refresh);
       return;
     }
     if (type == 'error' && !_hasWelcome) {
@@ -368,7 +381,7 @@ class SocketService extends GetxService with WidgetsBindingObserver {
     }
     _drop(SocketState.offline);
     try {
-      await _api.session();
+      await sessions.fetch();
     } on ApiException catch (e) {
       if (e.isUnauthorized) {
         connection.value = SocketState.authFailed;

@@ -24,6 +24,7 @@ import 'widgets/sv_filter_draft.dart';
 import 'widgets/sv_filter_sheet.dart';
 import 'widgets/sv_file_preview_dialog.dart';
 import 'widgets/sv_kpi_sheet.dart';
+import 'widgets/sv_record_actions.dart';
 import 'widgets/sv_no_match.dart';
 import 'widgets/sv_record_sheet.dart';
 
@@ -53,11 +54,13 @@ class SmartViewView extends GetView<SmartViewController> {
       AppStateImageKind.locked,
     ]);
     return Obx(
-      () => PopScope(
-        canPop: c.canLeave,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) c.onBack();
+      () => AppBackLayer(
+        takeBack: () {
+          if (c.canLeave) return false;
+          c.onBack();
+          return true;
         },
+        isBlocking: !c.canLeave,
         child: AppScaffold(
           hasOuterBottomBar: true,
           isScrollable: false,
@@ -406,6 +409,21 @@ class _Cards extends StatelessWidget {
                           ),
                           onOpenFiles: _opener(context, c),
                           version: versions[row.id] ?? 0,
+                          // The tour's sample rows are no records: nothing
+                          // is read or offered for them.
+                          actions: c.isTourSampleShown
+                              ? null
+                              : SvRecordActions(
+                                  recordId: row.id,
+                                  tickets: c.tickets,
+                                  hasStatusFlow:
+                                      t.source.table != null &&
+                                      !t.source.isSystem,
+                                  summary: c.summaryOf(t.source, row),
+                                  responder: c.answers,
+                                  detail: () => c.detailOf(row.id),
+                                  openRecord: () => c.openRecord(row.id),
+                                ),
                         ),
                       ),
                     ),

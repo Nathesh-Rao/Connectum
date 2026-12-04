@@ -57,16 +57,26 @@ class ChatFilter {
     List<Conversation> all,
     ChatFilterKind filter, {
     String query = '',
-  }) =>
-      all
-          .where(
-            (c) => isListed(c) && matches(filter, c) && matchesQuery(query, c),
-          )
-          .toList()
-        ..sort((a, b) {
-          if (a.isPinned != b.isPinned) return a.isPinned ? -1 : 1;
-          return b.lastTs.compareTo(a.lastTs);
-        });
+  }) => sorted(
+    all.where(
+      (c) => isListed(c) && matches(filter, c) && matchesQuery(query, c),
+    ),
+  );
+
+  /// List order: pinned first, then newest. Rows with the same time (the
+  /// connections with no chat yet) keep the order they came in.
+  static List<Conversation> sorted(Iterable<Conversation> rows) {
+    final list = rows.toList();
+    final order = [for (var i = 0; i < list.length; i++) i]
+      ..sort((i, j) {
+        final a = list[i];
+        final b = list[j];
+        if (a.isPinned != b.isPinned) return a.isPinned ? -1 : 1;
+        final byTime = b.lastTs.compareTo(a.lastTs);
+        return byTime != 0 ? byTime : i.compareTo(j);
+      });
+    return [for (final i in order) list[i]];
+  }
 
   /// The Threads chip exists only while some thread conversation does, an
   /// archived one included.

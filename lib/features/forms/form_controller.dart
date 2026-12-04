@@ -19,6 +19,7 @@ import '../../data/form_logic/form_logic_service.dart';
 import '../../data/form_logic/form_logic_values.dart';
 import '../../data/form_logic/sample_forms.dart';
 import '../../data/location/location_service.dart';
+import '../../data/ocr/ocr_documents.dart';
 import '../../data/records/record_size.dart';
 import '../../core/routes/app_routes.dart';
 import '../../data/session_store.dart';
@@ -28,6 +29,10 @@ import 'models/field_input.dart';
 import 'models/form_chat_rule.dart';
 import 'models/form_launch.dart';
 import 'models/form_places.dart';
+import 'ocr/ocr_fields.dart';
+import 'ocr/ocr_fill_controller.dart';
+import 'ocr/ocr_form.dart';
+import 'ocr/ocr_options.dart';
 import 'widgets/location_texts.dart';
 import '../tickets/tickets_texts.dart';
 
@@ -55,6 +60,8 @@ class FormController extends GetxController {
     required this.logic,
     required this.files,
     this.places = const FormPlaces(),
+    this.ocrRepository,
+    this.ocrDocuments,
   });
 
   static const maxRows = 200;
@@ -71,6 +78,26 @@ class FormController extends GetxController {
   final FormLogicService logic;
   final FormFileRepository files;
   final FormPlaces places;
+  final OcrRepository? ocrRepository;
+  final OcrDocuments? ocrDocuments;
+
+  /// "Fill from a document", where document reading is wired in.
+  late final OcrFillController? ocr = ocrRepository == null
+      ? null
+      : OcrFillController(
+          repository: ocrRepository!,
+          documents: ocrDocuments ?? OcrDocuments(),
+          connectivity: connectivity,
+          form: OcrForm(
+            name: () => ocrFormName(definition, launch.name),
+            fillable: documentFields,
+            valueOf: (name) => fields[name]?.value.value,
+            show: _inWords,
+            apply: applyDocument,
+            remember: _rememberMapping,
+            optionsOf: documentOptions,
+          ),
+        );
 
   /// Was a map key built in? Null until asked; only a form with a location
   /// field asks.
@@ -209,6 +236,7 @@ class FormController extends GetxController {
     _reconnectWorker = ever(loader.reconnects, (_) {
       if (definition != null) _refreshSources();
     });
+    ocr?.check();
     fireAndLog('form_controller', () => _load());
   }
 
@@ -967,16 +995,7 @@ class FormController extends GetxController {
       f.phase.value = OptionsPhase.waitingForParent;
       return;
     }
-    final request = OptionsRequest(
-      form: launch.name,
-      scope: def.scope,
-      field: f.def.name,
-      values: values,
-      rev: def.rev,
-      isQuery: source['type'] == 'query',
-      valueColumn: idText(source['valueColumn']),
-      labelColumn: idText(source['labelColumn']),
-    );
+    final request = _requestFor(def, f.def, source, values);
     if (!isForced &&
         f.request?.key == request.key &&
         f.phase.value != OptionsPhase.error) {
@@ -1002,6 +1021,22 @@ class FormController extends GetxController {
       f.choicesTimer = Timer(delay, ask);
     }
   }
+
+  OptionsRequest _requestFor(
+    FormDefinition def,
+    FormFieldDef f,
+    Map source,
+    Map<String, dynamic> values,
+  ) => OptionsRequest(
+    form: launch.name,
+    scope: def.scope,
+    field: f.name,
+    values: values,
+    rev: def.rev,
+    isQuery: source['type'] == 'query',
+    valueColumn: idText(source['valueColumn']),
+    labelColumn: idText(source['labelColumn']),
+  );
 
   /// Whatever was held or on its way for [f] no longer counts.
   void _dropAsk(FieldInput f) {
@@ -1614,6 +1649,126 @@ class FormController extends GetxController {
     return null;
   }
 
+  // ---- filling from a document -----------------------------------------------------
+
+  /// The fields a document may fill, judged on the answers as they are now:
+  /// a calculation still waiting is worked out first.
+  Future<List<FormFieldDef>> documentFields() async {
+    if (_calcTimer?.isActive ?? false) {
+      _calcTimer!.cancel();
+      await _calc();
+    } else {
+      await _latestCalc;
+    }
+    final def = definition;
+    if (def == null || _isDisposed) return const [];
+    return ocrFillableFields(
+      def,
+      OcrFillContext(
+        isVisible: isVisible,
+        isOutOfReach: isOutOfReach,
+        convId: launch.convId,
+        isEdit: launch.isEdit,
+        savedValues: launch.savedValues,
+      ),
+    );
+  }
+
+  /// How long a list of the organisation's names is left before its one
+  /// second try during a scan.
+  static const documentRetry = Duration(milliseconds: 400);
+
+  /// The choices a scan matched against, by field.
+  final _documentChoices = <String, List<FormChoice>>{};
+
+  /// The choices of a list for a scan, from the same loader and cache the
+  /// form's own dropdown uses.
+  Future<OcrOptions> documentOptions(FormFieldDef f) async {
+    final input = fields[f.name];
+    final def = definition;
+    if (input == null || def == null || _isDisposed) return OcrOptions.failed;
+    OcrOptions ready(List<FormChoice> choices) {
+      _documentChoices[f.name] = choices;
+      return OcrOptions.ready(choices);
+    }
+
+    try {
+      final asked = FormRules.askedSource(f);
+      if (asked != null) {
+        final (values, waiting) = _sourceValues(asked);
+        if (waiting.isNotEmpty) return OcrOptions.waiting;
+        // The loader itself asks a busy server again.
+        final rows = await loader.load(
+          _requestFor(def, f, asked, values),
+          isWanted: () => !_isDisposed,
+        );
+        return rows.isWaiting ? OcrOptions.waiting : ready(rows.choices);
+      }
+      if (f.raw['options'] is List || f.source.isEmpty) {
+        return ready(ocrOptionsOfDefinition(f).choices);
+      }
+      if (input.phase.value != OptionsPhase.ready) {
+        await loadChoices(input);
+        if (input.phase.value == OptionsPhase.error) {
+          await Future<void>.delayed(documentRetry);
+          if (_isDisposed) return OcrOptions.failed;
+          await retryChoices(input);
+        }
+      }
+      final choices = input.choices.value;
+      return input.phase.value == OptionsPhase.ready && choices != null
+          ? ready(choices)
+          : OcrOptions.failed;
+    } on OptionsDropped {
+      return OcrOptions.failed;
+    } on SocketCallError catch (e) {
+      AppLog.w('ocr', 'options field=${f.name} code=${e.code}');
+      return OcrOptions.failed;
+    } catch (e, st) {
+      AppLog.e('ocr', e.runtimeType, st, 'options field=${f.name}');
+      return OcrOptions.failed;
+    }
+  }
+
+  /// Values read from a document go in the way typed ones do, in the form's
+  /// order, so everything that reads them follows.
+  void applyDocument(Map<String, Object> values) {
+    if (_isDisposed || isSubmitting.value) return;
+    for (final f in definition?.fields ?? const <FormFieldDef>[]) {
+      final value = values[f.name];
+      final input = fields[f.name];
+      if (value == null || input == null) continue;
+      // As a choice taken from the menu: its words stay readable.
+      for (final c in _documentChoices[f.name] ?? const <FormChoice>[]) {
+        if (value == c.value || (value is List && value.contains(c.value))) {
+          remember(input, c);
+        }
+      }
+      input.apply(value);
+      setValue(input, value);
+    }
+  }
+
+  String _inWords(FormFieldDef f, Object value) {
+    final input = fields[f.name];
+    String one(Object? v) {
+      final text = idText(v);
+      if (f.type == 'date') {
+        return FormDates.show(text, isMonthFirst: _isMonthFirst);
+      }
+      return f.type == 'list' ? input?.labelOf(text) ?? text : text;
+    }
+
+    return value is List ? value.map(one).join(', ') : one(value);
+  }
+
+  void _rememberMapping(String scope, DocTemplate template) {
+    final repository = ocrRepository;
+    if (repository == null || scope != repository.scope) return;
+    final name = ocrFormName(definition, launch.name);
+    fireAndLog('ocr', () => repository.save(name, template));
+  }
+
   // ---- calculations (the form logic runs in FormLogicService) ---------------------
 
   void _scheduleCalc() {
@@ -2137,7 +2292,7 @@ class FormController extends GetxController {
         final input = fields[key]!;
         if (text.contains(_notOffered)) _recheck(input, null);
         input.error.value = text;
-        mark(input.key, isFixed: _isOutOfReach(input.def));
+        mark(input.key, isFixed: isOutOfReach(input.def));
         return;
       }
       final grid = grids[parts.first];
@@ -2154,7 +2309,7 @@ class FormController extends GetxController {
           if (cell != null && isVisible(cell.def, row: row)) {
             if (text.contains(_notOffered)) _recheck(cell, row);
             cell.error.value = text;
-            mark(cell.key, isFixed: _isOutOfReach(cell.def, row: row));
+            mark(cell.key, isFixed: isOutOfReach(cell.def, row: row));
             return;
           }
         }
@@ -2177,7 +2332,8 @@ class FormController extends GetxController {
     WidgetsBinding.instance.addPostFrameCallback((_) => scrollTo(first));
   }
 
-  bool _isOutOfReach(FormFieldDef f, {RowInput? row}) =>
+  /// Can the person not type into [f]?
+  bool isOutOfReach(FormFieldDef f, {RowInput? row}) =>
       isLocked(f, row: row) || f.isAutoFill || f.type == 'autogenerate';
 
   /// The place of an error key in the form; unknown keys come last.
@@ -2211,6 +2367,7 @@ class FormController extends GetxController {
   @override
   void onClose() {
     _isDisposed = true;
+    ocr?.dispose();
     _calcTimer?.cancel();
     _inheritTimer?.cancel();
     _onlineWorker?.dispose();

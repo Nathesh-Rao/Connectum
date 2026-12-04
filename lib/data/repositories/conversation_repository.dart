@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import 'package:connectum/core/log/log.dart';
 import 'package:connectum/core/network/ws_actions.dart';
 import 'package:connectum/data/db/db.dart';
+import 'package:connectum/core/utils/utils.dart';
 import 'package:connectum/data/models/models.dart';
 import 'package:connectum/data/socket/socket.dart';
 import '../e2e/e2e_models.dart';
@@ -49,6 +50,63 @@ class ConversationRepository extends GetxService {
   static const _readDelay = Duration(milliseconds: 600);
   static const _deliveredDelay = Duration(seconds: 1);
 
+  /// The most live thread lines kept for one group.
+  static const noticesPerGroup = 50;
+
+  final _threadNotices = <String, List<ThreadNotice>>{};
+
+  /// Bumped when a live thread line arrives: read it in a worker.
+  final threadNoticeRevision = 0.obs;
+  final _liveNotices = StreamController<String>.broadcast();
+  int _noticeSeq = 0;
+
+  /// Short lines to tell the person now ("You were added to ...").
+  Stream<String> get liveNotices => _liveNotices.stream;
+
+  /// The live lines of [convId] in this session, oldest first.
+  List<ThreadNotice> threadNoticesOf(String convId) =>
+      _threadNotices['${_session.orgId}/${_session.userId}/$convId'] ??
+      const [];
+
+  void _addThreadNotice(String org, String user, Map<String, dynamic> e) {
+    final group = idText(e['group']);
+    var text = idText(e['text']);
+    if (group.isEmpty || text.isEmpty) return;
+    if (ChatThread.isThreadName(group)) {
+      text = text.replaceFirst(RegExp(r' to the group$'), ' to the thread');
+    }
+    final ts = intOf(e['ts']);
+    final lines = _threadNotices.putIfAbsent(
+      '$org/$user/group:$group',
+      () => [],
+    );
+    lines.add(
+      ThreadNotice(
+        id: 'g${_noticeSeq++}',
+        text: text,
+        ts: ts > 0 ? ts : DateTime.now().millisecondsSinceEpoch,
+      ),
+    );
+    if (lines.length > noticesPerGroup) lines.removeAt(0);
+    threadNoticeRevision.value++;
+  }
+
+  void _tellAdded(String group, String by) {
+    final conv = 'group:$group';
+    final title = conversations
+        .where((c) => c.convId == conv)
+        .map((c) => c.title)
+        .firstOrNull;
+    _liveNotices.add(
+      ChatThread.isThreadName(group)
+          ? ConnectionTexts.youWereAddedTo(
+              title ?? ChatThread.fallbackTitle(group),
+              isRecord: ChatThread.isRecordName(group),
+            )
+          : ConnectionTexts.youWereAddedToGroup(group, by),
+    );
+  }
+
   /// A direct conversation whose peer read or delivered position changed.
   Stream<String> get receiptsChanged => _receipts.stream;
 
@@ -67,6 +125,7 @@ class ConversationRepository extends GetxService {
         _scope = scope;
         listScope = null;
         conversations.clear();
+        _threadNotices.clear();
         loadError.value = null;
         isLoaded.value = false;
         isSynced.value = false;
@@ -213,7 +272,7 @@ class ConversationRepository extends GetxService {
           'unread = CASE WHEN pending_read_id IS NULL THEN ? ELSE unread END, '
           'unread_more = CASE WHEN pending_read_id IS NULL THEN ? ELSE 0 END, '
           'is_pinned = ?, pinned_ts = ?, is_muted = ?, is_archived = ?, delivered_id = ?, '
-          'peer_read_id = ?, peer_delivered_id = ?, avatar = COALESCE(?, avatar) '
+          'peer_read_id = ?, peer_delivered_id = ?, avatar = COALESCE(?, avatar), unread_from = ? '
           'WHERE org_id = ? AND user_id = ? AND conv_id = ?',
           [
             _idOrNull(r['lastId']),
@@ -228,6 +287,7 @@ class ConversationRepository extends GetxService {
             peerRead,
             peerDelivered,
             r['avatar'] == null ? null : idText(r['avatar']),
+            _idOrNull(r['unreadFrom']),
             org,
             user,
             convId,
@@ -457,6 +517,108 @@ class ConversationRepository extends GetxService {
     await reload();
   }
 
+  /// Chats I marked as unread while they are on screen: what is seen there
+  /// must not read them again until the screen is left.
+  final _heldUnread = <String>{};
+
+  /// "Mark as unread" from [msgId]: the count shows at once, here and (the
+  /// server keeps the mark) on my other devices; nothing the other people see
+  /// changes. Returns a plain-words problem, or null. A refusal puts the old
+  /// count back.
+  Future<String?> markUnread(String convId, String msgId) async {
+    final org = _session.orgId;
+    final user = _session.userId;
+    final from = numericId(msgId);
+    if (org == null || user == null || from == null) return AppTexts.couldNot;
+    if (!_socket.isOnline) return AppTexts.needsConnection;
+    final scope = [org, user, convId];
+    const where = 'WHERE org_id = ? AND user_id = ? AND conv_id = ?';
+    final before = await _db.query(
+      'SELECT unread, unread_more, unread_from, pending_read_id FROM conversations $where',
+      scope,
+    );
+    if (before.isEmpty) return AppTexts.couldNot;
+    final counted = await _db.query(
+      'SELECT COUNT(*) AS n FROM messages $where AND is_mine = 0 AND is_deleted = 0 '
+      "AND msg_id NOT LIKE 'temp-%' AND CAST(msg_id AS INTEGER) >= ?",
+      [...scope, from],
+    );
+    final count = intOf(counted.first['n']).clamp(1, 99);
+    _heldUnread.add(convId);
+    _readTimers.remove(convId)?.cancel();
+    await _db.update(
+      'UPDATE conversations SET unread = ?, unread_more = 0, unread_from = ?, pending_read_id = NULL $where',
+      [count, '$from', ...scope],
+    );
+    await reload();
+    try {
+      final data = await _socket.sdCall(WsActions.convUnread, {
+        'id': convId,
+        'messageId': from,
+      });
+      final c = data['conversation'];
+      if (c is Map && c['unread'] != null) {
+        await _db.update(
+          'UPDATE conversations SET unread = ?, unread_more = ?, unread_from = ? $where',
+          [
+            intOf(c['unread']),
+            c['unreadMore'] == true ? 1 : 0,
+            _idOrNull(c['unreadFrom']) ?? '$from',
+            ...scope,
+          ],
+        );
+        await reload();
+      }
+      AppLog.i('conversation_repository', 'marked unread from $from');
+      return null;
+    } on SocketCallError catch (e) {
+      AppLog.w('conversation_repository', 'conv.unread failed ${e.code}');
+      _heldUnread.remove(convId);
+      final was = before.first;
+      await _db.update(
+        'UPDATE conversations SET unread = ?, unread_more = ?, unread_from = ?, pending_read_id = ? $where',
+        [
+          was['unread'],
+          was['unread_more'],
+          was['unread_from'],
+          was['pending_read_id'],
+          ...scope,
+        ],
+      );
+      await reload();
+      return e.isConnectionGap ? AppTexts.needsConnection : AppTexts.couldNot;
+    }
+  }
+
+  /// The screen of [convId] is gone: reading it counts again.
+  void releaseUnread(String convId) => _heldUnread.remove(convId);
+
+  /// The chat was opened: a "marked as unread" mark goes (the server clears it
+  /// on `conv.read`, even when the read position does not move).
+  Future<void> clearUnreadMark(String convId) async {
+    final org = _session.orgId;
+    final user = _session.userId;
+    if (org == null || user == null || !_socket.isOnline) return;
+    final scope = [org, user, convId];
+    const where = 'WHERE org_id = ? AND user_id = ? AND conv_id = ?';
+    final rows = await _db.query(
+      'SELECT unread_from FROM conversations $where',
+      scope,
+    );
+    if (rows.isEmpty || rows.first['unread_from'] == null) return;
+    try {
+      await _socket.sdCall(WsActions.convRead, {'id': convId});
+    } on SocketCallError catch (e) {
+      AppLog.w('conversation_repository', 'conv.read failed ${e.code}');
+      return;
+    }
+    await _db.update(
+      'UPDATE conversations SET unread_from = NULL, unread = 0, unread_more = 0 $where',
+      scope,
+    );
+    await reload();
+  }
+
   /// The messages up to [upToId] are on screen. Clears the unread count here
   /// at once and sends `conv.read` (debounced, forward only). Offline, the
   /// newest position is kept per conversation and sent after a reconnect. It
@@ -466,7 +628,7 @@ class ConversationRepository extends GetxService {
   Future<void> markRead(String convId, String upToId) async {
     final org = _session.orgId;
     final user = _session.userId;
-    if (org == null || user == null) return;
+    if (org == null || user == null || _heldUnread.contains(convId)) return;
     await _db.update(
       'UPDATE conversations SET unread = 0, unread_more = 0 WHERE org_id = ? AND user_id = ? AND conv_id = ?',
       [org, user, convId],
@@ -699,6 +861,12 @@ class ConversationRepository extends GetxService {
         if (event == 'submissions_changed' || event == 'resync') {
           _scheduleRecordNames();
         }
+        final data = e['data'];
+        if (event == WsEvents.conversationChanged &&
+            data is Map &&
+            data['change'] == 'unread') {
+          fireAndLog('conversation_repository', syncInbox);
+        }
         return;
       case 'conversations':
         await _db.transaction((sql) async {
@@ -751,8 +919,9 @@ class ConversationRepository extends GetxService {
       case 'group_created':
       case 'added_to_group':
         await _db.transaction((sql) => _upsertGroup(sql, org, user, e));
-      case 'group_system':
+      case WsEvents.groupSystem:
         // Not a stored message; the full member list comes from /groups.
+        _addThreadNotice(org, user, e);
         fireAndLog(
           'conversation_repository',
           () => _socket.sendCommand(WsCommands.groups),
@@ -780,6 +949,9 @@ class ConversationRepository extends GetxService {
         return;
     }
     await reload();
+    if (e['type'] == WsEvents.addedToGroup) {
+      _tellAdded(idText(e['name']), idText(e['by']));
+    }
     if ((e['type'] == 'added_to_group' || e['type'] == 'group_created') &&
         ChatThread.isThreadName(idText(e['name']))) {
       _scheduleThreadNames();
@@ -822,6 +994,19 @@ class ConversationRepository extends GetxService {
         user,
         conv,
       ],
+    );
+    final line = !isNew
+        ? null
+        : g['type'] == WsEvents.addedToGroup
+        ? (ChatThread.isThreadName(idText(g['name']))
+              ? ConnectionTexts.addedToThread
+              : ConnectionTexts.addedBy(idText(g['by'])))
+        : ConnectionTexts.groupCreated;
+    if (line == null) return;
+    await sql.update(
+      'UPDATE conversations SET last_text = ? WHERE org_id = ? AND user_id = ? '
+      "AND conv_id = ? AND COALESCE(last_text, '') = ''",
+      [line, org, user, conv],
     );
   }
 }

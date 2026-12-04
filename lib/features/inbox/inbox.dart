@@ -1,10 +1,12 @@
 // Barrel: public API of the inbox feature. Export lines only.
 
+export 'approval_responder.dart';
 export 'approval_texts.dart';
 export 'inbox_binding.dart';
 export 'inbox_view.dart';
 export 'models/approval_pane.dart';
 export 'models/approval_rules.dart';
+export 'models/approval_thread_text.dart';
 export 'models/inbox_card_rows.dart';
 export 'models/inbox_field_kind.dart';
 export 'models/inbox_page.dart';

@@ -29,7 +29,22 @@ class FakeStore extends Fake implements SessionStore {
   String? get orgId => current.value?.orgId;
 
   @override
+  String? get token => null;
+
+  @override
+  String? get orgUserName => current.value?.userName;
+
+  @override
+  String get myDisplayName => orgUserName ?? userId ?? '';
+
+  @override
+  String get myHandle => userId ?? '';
+
+  @override
   bool get hasEnterpriseSession => current.value != null;
+
+  @override
+  bool get hasSession => current.value != null;
 
   /// Another person or organisation signs in, or nobody ([user] null).
   void switchTo(String? user, {String org = 'org'}) {

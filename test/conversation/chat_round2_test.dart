@@ -10,7 +10,6 @@ import 'package:connectum/features/conversation/models/chat_item.dart';
 import 'package:connectum/features/conversation/models/chat_names.dart';
 import 'package:connectum/features/conversation/models/document_info.dart';
 import 'package:connectum/features/conversation/widgets/bubble_shape.dart';
-import 'package:connectum/features/conversation/widgets/bubble_shell.dart';
 import 'package:connectum/features/conversation/widgets/chat_approval_card.dart';
 import 'package:connectum/features/conversation/widgets/chat_rows.dart';
 import 'package:connectum/features/conversation/widgets/composer_context_cards.dart';

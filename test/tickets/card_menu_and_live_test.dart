@@ -56,7 +56,6 @@ void main() {
         canReply: true,
         canCopy: true,
         isMarkable: true,
-        isPinnable: true,
         isMine: true,
         record: _state(),
         canEdit: true,
@@ -66,8 +65,6 @@ void main() {
       expect(_ids(items), [
         'reply',
         'copy',
-        'save',
-        'pin',
         'act-send',
         'act-status',
         'edit',
@@ -82,23 +79,20 @@ void main() {
         canReply: true,
         canCopy: true,
         isMarkable: true,
-        isPinnable: true,
         record: _state(),
       );
       expect(_ids(items), [
         'reply',
         'copy',
-        'save',
-        'pin',
         'unread',
         'act-send',
         'act-status',
       ]);
     });
 
-    test('the general room has no Pin; a team chat has none of the marks', () {
+    test('no card has Save or Pin; a team chat has no unread mark', () {
       final global = CardMenu.build(canCopy: true, isMarkable: true);
-      expect(_ids(global), ['copy', 'save', 'unread']);
+      expect(_ids(global), ['copy', 'unread']);
       final team = CardMenu.build(canCopy: true);
       expect(_ids(team), ['copy']);
     });
@@ -108,7 +102,6 @@ void main() {
         canReply: true,
         canCopy: true,
         isMarkable: true,
-        isPinnable: true,
         record: _state(),
         canEdit: true,
         canOpenHistory: true,
@@ -117,10 +110,8 @@ void main() {
       expect(_ids(items), isNot(contains('forward')));
     });
 
-    test('Save, Pin and Mark as unread are the coming-soon rows', () {
-      final items = CardMenu.build(isMarkable: true, isPinnable: true);
-      expect(items.every((i) => i.isSoon), isTrue);
-      expect(items.length, 3);
+    test('my own card has no Mark as unread', () {
+      expect(CardMenu.build(isMarkable: true, isMine: true), isEmpty);
     });
 
     test('a record action that is off keeps the server\'s reason', () {
@@ -165,7 +156,7 @@ void main() {
         for (final i in items)
           if (i.hasDividerBefore) i.id,
       ];
-      expect(dividers, ['save', 'act-send', 'delete']);
+      expect(dividers, ['unread', 'act-send', 'delete']);
       // No record actions: the card's own rows open their group instead.
       final bare = CardMenu.build(canReply: true, canEdit: true);
       expect(bare.last.hasDividerBefore, isTrue);
@@ -237,8 +228,8 @@ void main() {
         ),
       );
       await tester.tap(find.text('Update status'));
-      await tester.tap(find.text('Save this message'));
-      expect(picked, ['act-status', 'save']);
+      await tester.tap(find.text('Mark as unread'));
+      expect(picked, ['act-status', 'unread']);
     });
 
     testWidgets('the record rows read once when the menu opens, not before', (

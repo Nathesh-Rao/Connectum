@@ -45,7 +45,7 @@ class WorkspaceComposer extends StatelessWidget {
                 : quoted != null
                 ? ComposerReplyCard(
                     message: quoted,
-                    quote: AttachmentMessage.shortOf(quoted.text),
+                    quote: AttachmentMessage.quoteOf(quoted.text),
                     onClose: c.cancelReply,
                   )
                 : null,

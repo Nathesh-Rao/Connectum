@@ -61,6 +61,7 @@ void main() {
       '/session',
       '/device',
       '/e2e',
+      '/ocr',
     ]);
   });
 }

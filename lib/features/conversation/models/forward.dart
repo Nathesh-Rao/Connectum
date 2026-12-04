@@ -47,10 +47,10 @@ class Forward {
     }
     if (files.length > 1) return AttachmentMessage.countLabel(files.length);
     final tag = files.first;
+    if (tag.isVoice) return VoiceTexts.listLabel(tag.seconds);
     final kind = switch (tag.kind) {
       'image' => 'Photo',
       'video' => 'Video',
-      'audio' => 'Voice note',
       _ => 'File',
     };
     return tag.name.isEmpty ? kind : '$kind · ${tag.name}';

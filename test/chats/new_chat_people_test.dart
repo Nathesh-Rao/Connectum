@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:connectum/data/api/api_client.dart';
+import 'package:connectum/data/repositories/org_session_repository.dart';
 import 'package:connectum/data/repositories/people_repository.dart';
 import 'package:connectum/data/socket/read_gate.dart';
 import 'package:connectum/data/socket/socket_service.dart';
@@ -69,7 +70,7 @@ void main() {
       conversations: _Convs(),
       people: repo,
       socket: socket,
-      api: _Api(),
+      sessions: OrgSessionRepository(_Api(), FakeStore()),
       store: FakeStore(user: 'me'),
       connectivity: FakeConnectivity(),
     );

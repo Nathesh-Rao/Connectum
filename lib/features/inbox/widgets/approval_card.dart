@@ -132,9 +132,14 @@ class ApprovalCardView extends StatefulWidget {
     this.busyAction,
     this.bubbleShape,
     this.bubbleGutter = EdgeInsetsDirectional.zero,
+    this.title,
   });
 
   final Approval request;
+
+  /// A title of the card's own place (a chat, My Work Space); null keeps the
+  /// Inbox's.
+  final String? title;
 
   /// The sender's name and picture (null: the kind's icon).
   final String name;
@@ -229,7 +234,7 @@ class _ApprovalCardViewState extends State<ApprovalCardView>
     return RepaintBoundary(
       child: InboxCardFrame(
         leading: _Face(request: a, name: w.name, picture: w.picture),
-        title: ApprovalPane.titleOf(a),
+        title: w.title ?? ApprovalPane.titleOf(a),
         name: w.name,
         idText: '#${a.id}',
         ts: a.createdTs,

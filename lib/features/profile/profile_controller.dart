@@ -124,16 +124,11 @@ class ProfileController extends GetxController {
 
   void openDetails() => Get.toNamed(AppRoutes.profileDetails);
 
-  String get name {
-    if (SeedUi.isActive) return SeedUi.profile().name;
-    final identity = store.identity.value;
-    if (identity != null && identity.name.isNotEmpty) return identity.name;
-    return store.userId ?? identity?.username ?? '';
-  }
+  String get name =>
+      SeedUi.isActive ? SeedUi.profile().name : store.myDisplayName;
 
-  String get username => SeedUi.isActive
-      ? SeedUi.profile().username
-      : (store.identity.value?.username ?? '');
+  String get username =>
+      SeedUi.isActive ? SeedUi.profile().username : store.myHandle;
 
   String get email => SeedUi.isActive
       ? SeedUi.profile().email

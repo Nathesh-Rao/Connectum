@@ -6,7 +6,7 @@ class LogContext {
 
   static const unknown = LogContext();
 
-  /// `Name <email>`, or null when signed out.
+  /// `signed in` (never who), or null when signed out.
   final String? user;
   final String? org;
 

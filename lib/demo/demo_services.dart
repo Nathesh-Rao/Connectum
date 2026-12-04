@@ -133,9 +133,15 @@ class DemoSessionRepository extends SessionRepository {
     required String token,
     int? expiresTs,
     String? orgName,
+    String? userName,
   }) async {
     await store.save(
-      SessionInfo(orgId: orgId, userId: userId, expiresTs: expiresTs),
+      SessionInfo(
+        orgId: orgId,
+        userId: userId,
+        expiresTs: expiresTs,
+        userName: userName,
+      ),
       token,
     );
     loginNotice.value = null;

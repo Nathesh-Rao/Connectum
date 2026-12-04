@@ -258,9 +258,12 @@ class NotificationRouter extends GetxService {
 
   void _open(Destination d) {
     switch (d.kind) {
+      // Opened from outside the chat list: Back from the chat lands on it.
       case DestinationKind.chat:
+        selectTab?.call(HomeTab.chats);
         ConversationRoute.open(d.conversationId!);
       case DestinationKind.message:
+        selectTab?.call(HomeTab.chats);
         ConversationRoute.jumpTo(d.conversationId!, d.messageId!);
         ConversationRoute.open(d.conversationId!);
       case DestinationKind.submissions:

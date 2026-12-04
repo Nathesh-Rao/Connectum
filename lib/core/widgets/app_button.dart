@@ -295,7 +295,7 @@ class _AppButtonState extends State<AppButton> with TickerProviderStateMixin {
                       child: Icon(widget.leadingIcon, size: 18, color: tint),
                     ),
                     const SizedBox(width: AppSpacing.xs),
-                    label,
+                    Flexible(child: label),
                   ],
                 ),
               ),

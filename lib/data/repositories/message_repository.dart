@@ -1969,6 +1969,10 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
       case 'dm_reaction':
       case 'group_reaction':
         await _onReaction(e);
+      case WsEvents.linkPreview:
+      case WsEvents.dmLinkPreview:
+      case WsEvents.groupLinkPreview:
+        await _onLinkPreview(e);
       case 'sd_event':
         final event = e['event'];
         if (event is String && _selfEvents.contains(event)) {
@@ -2972,6 +2976,18 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
     await _reloadAll();
   }
 
+  /// A link preview that arrived after its message.
+  Future<void> _onLinkPreview(Map<String, dynamic> e) async {
+    final id = idText(e['messageId'] ?? e['id']);
+    final preview = LinkPreview.tryParse(e);
+    if (id.isEmpty || preview == null) return;
+    await _db.update(
+      'UPDATE messages SET preview_json = ? WHERE org_id = ? AND user_id = ? AND msg_id = ?',
+      [preview.toColumn(), _org, _me, id],
+    );
+    await _reloadAll();
+  }
+
   Future<void> _onReaction(Map<String, dynamic> e) async {
     final id = idText(e['messageId']);
     final me = _me?.toLowerCase();
@@ -3366,6 +3382,14 @@ class MessageRepository extends GetxService with WidgetsBindingObserver {
         'decrypt_state = ?, plaintext = ? '
         'WHERE org_id = ? AND user_id = ? AND msg_id = ?',
         [...values, org, user, id],
+      );
+    }
+    // A history item says its preview (empty strings when it has none); a
+    // live message carries no key and keeps what is stored.
+    if (m.containsKey('previewUrl')) {
+      await sql.update(
+        'UPDATE messages SET preview_json = ? WHERE org_id = ? AND user_id = ? AND msg_id = ?',
+        [LinkPreview.tryParse(m)?.toColumn(), org, user, id],
       );
     }
     final preview = !isEncrypted

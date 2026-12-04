@@ -15,6 +15,10 @@ class MessageMark {
     this.pinnedTs = 0,
     this.savedTs = 0,
     this.preview = '',
+    this.sender = '',
+    this.msgTs = 0,
+    this.msgKind = '',
+    this.body = '',
   });
 
   final String convId;
@@ -29,9 +33,22 @@ class MessageMark {
   final int pinnedTs;
   final int savedTs;
 
-  /// The words the server gave for a pin (empty when it is an envelope or
-  /// there are none); the note's own text is used when it is on the phone.
+  /// The readable text the server gave with a pin or a saved item (opened
+  /// here when it was an envelope; empty when it could not be, or there is
+  /// none). The message's own row wins when it is on the phone.
   final String preview;
+
+  /// Who wrote it, when, and its kind, as the server said; empty until a pin
+  /// or saved read.
+  final String sender;
+  final int msgTs;
+  final String msgKind;
+
+  /// The text as the server sent it (an envelope stays one).
+  final String body;
+
+  /// An envelope this phone could not open.
+  bool get isSealed => preview.isEmpty && body.startsWith('e2e1:');
 
   bool get isSaved => wantSaved ?? isConfirmedSaved;
   bool get isPinned => wantPinned ?? isConfirmedPinned;
@@ -48,5 +65,9 @@ class MessageMark {
     pinnedTs: intOf(r['pinned_ts']),
     savedTs: intOf(r['saved_ts']),
     preview: idText(r['preview']),
+    sender: idText(r['sender']),
+    msgTs: intOf(r['msg_ts']),
+    msgKind: idText(r['msg_kind']),
+    body: idText(r['body']),
   );
 }

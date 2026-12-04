@@ -36,6 +36,18 @@ class ConversationSwipeTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = conversation;
+    // A connection with no chat yet has nothing to pin or mute.
+    if (c.isConnectionOnly) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+        child: ConversationTile(
+          conversation: c,
+          controller: controller,
+          onTap: onTap,
+          hasDivider: false,
+        ),
+      );
+    }
     final navigator = Navigator.of(context);
     return AppSwipeTile(
       id: swipeId,

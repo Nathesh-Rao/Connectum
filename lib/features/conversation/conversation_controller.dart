@@ -15,6 +15,8 @@ import '../../data/device_save/device_save_service.dart';
 import '../../data/device_save/save_name.dart';
 
 import '../../core/debug/seed_messages.dart';
+import '../../core/config/app_config.dart';
+import '../../data/marks/mark_commands.dart';
 import 'package:connectum/core/log/log.dart';
 import 'package:connectum/core/network/ws_actions.dart';
 import 'package:connectum/core/theme/theme.dart';
@@ -31,6 +33,7 @@ import 'package:connectum/features/home_shell/home_shell.dart';
 import 'package:connectum/features/person_profile/person_profile.dart';
 import 'package:connectum/features/tickets/tickets.dart';
 import 'chat_approvals.dart';
+import 'models/connect_notice.dart';
 import 'emoji/composer_emoji.dart';
 import 'conversation_tour.dart';
 import '../../core/debug/seed_ui.dart';
@@ -53,7 +56,11 @@ import 'models/chat_item.dart';
 import 'models/command_prompt.dart';
 import 'models/file_download.dart';
 import 'models/forward.dart';
+import 'models/forward_delivery.dart';
 import 'models/mention_picker.dart';
+import '../../data/voice/voice_player_service.dart';
+import '../../data/voice/voice_recorder_gateway.dart';
+import 'voice/voice_recorder.dart';
 
 /// One conversation. A controller exists per conversation id (the binding puts
 /// it under that id as its tag), so one route's disposal can never delete
@@ -85,17 +92,27 @@ class ConversationController extends GetxController
     required this.aiSetup,
     this.avatars,
     this.approvals,
+    this.connections,
     this.tour,
     this.commandsTour,
     this.emojiRecents,
     this.saver,
+    this.voicePlayer,
+    this.recorderGateway,
+    this.marks,
   });
+
+  /// Saved and pinned messages; null where they are not set up.
+  final MarksRepository? marks;
 
   static const maxLength = 2000;
   static const _nearBottom = 120.0;
   static const _typingEvery = Duration(seconds: 3);
   static const _readDelay = Duration(milliseconds: 400);
   static const _flashFor = Duration(milliseconds: 1600);
+
+  /// How many older pages a jump to a pinned or linked message reads at most.
+  static const _maxJumpPages = 20;
 
   final String conversationId;
 
@@ -105,9 +122,50 @@ class ConversationController extends GetxController
   /// "Save to device"; null where it is not set up (it is then not offered).
   final DeviceSaveService? saver;
 
+  /// The app's one voice player; null where voice messages are not set up (an
+  /// audio file is then an ordinary file card).
+  final VoicePlayerService? voicePlayer;
+
+  /// The microphone; null where recording is not set up.
+  final VoiceRecorderGateway? recorderGateway;
+
+  /// The recording side of this composer.
+  late final VoiceRecorder? voice = switch (recorderGateway) {
+    final gateway? => VoiceRecorder(
+      gateway: gateway,
+      conversationId: conversationId,
+      player: voicePlayer,
+      send: sendVoice,
+      say: (message) {
+        if (!isClosed) _say(message);
+      },
+    ),
+    null => null,
+  };
+
+  /// The microphone stands in for Send: nothing to send, and files may go
+  /// here. Reads Rx values: call it inside an `Obx`.
+  bool get offersVoice {
+    final recorder = voice;
+    if (recorder == null) return false;
+    if (recorder.isBusy) return true;
+    return length.value == 0 &&
+        editing.value == null &&
+        tray.isEmpty &&
+        attachBlock == null;
+  }
+
   /// The approval cards of a direct chat; null where they are not set up.
   final ChatApprovals? approvals;
+
+  /// My connections, for the "Ask to connect" line of a refused direct
+  /// message; null where it is not set up.
+  final ConnectionsRepository? connections;
+
   Worker? _approvalWorker;
+  Worker? _linkWorker;
+  Worker? _threadWorker;
+  StreamSubscription<String>? _marksNoticesSub;
   final _loggedKinds = <String>{};
 
   /// The first-run tours of this chat; null where tours are not set up.
@@ -287,6 +345,7 @@ class ConversationController extends GetxController
   Worker? _noticeRowWorker;
   Worker? _onlineWorker;
   Worker? _setupWorker;
+  Worker? _voiceWorker;
   Timer? _readTimer;
   Timer? _noticeTimer;
   Timer? _seedTimer;
@@ -594,10 +653,9 @@ class ConversationController extends GetxController
     return '${TicketsTexts.ticketMarker} #${d.id}';
   }
 
-  /// The web offers Save, Pin and Mark as unread in direct chats, groups and
-  /// the general room (Pin not there); never in a team chat.
+  /// The web offers Mark as unread (and Save) in direct chats, groups and
+  /// the general room; never in a team chat.
   bool get isMarkable => kind == 'dm' || kind == 'group' || kind == 'global';
-  bool get isPinnable => kind == 'dm' || kind == 'group';
 
   /// The form behind a card, when its definition is stored.
   FormDefinition? formOf(FormCardData d) =>
@@ -614,7 +672,6 @@ class ConversationController extends GetxController
       canReply: canReply && isSettled && !m.isDeleted,
       canCopy: !m.isDeleted && m.text.trim().isNotEmpty,
       isMarkable: isMarkable && isSettled,
-      isPinnable: isPinnable,
       isMine: m.isMine,
       record: recordId == null ? null : state,
       canEdit: isSettled && !isHistoryRow && canEditForm(m, d),
@@ -685,6 +742,18 @@ class ConversationController extends GetxController
   @override
   void onInit() {
     super.onInit();
+    final player = voicePlayer;
+    if (player != null) {
+      fireAndLog('conversation_controller', player.played.load);
+    }
+    if (voice case final recorder?) {
+      // A composer that closes takes its microphone with it.
+      _voiceWorker = ever(isBlocked, (blocked) {
+        if (blocked) {
+          fireAndLog('conversation_controller', recorder.stopToPreview);
+        }
+      });
+    }
     WidgetsBinding.instance.addObserver(this);
     scroll.addListener(_onScroll);
     text.addListener(_updateMentions);
@@ -709,6 +778,19 @@ class ConversationController extends GetxController
       }
     });
     ConversationRoute.jumpListeners[conversationId] = _runJump;
+    final chatMarks = marks;
+    if (chatMarks != null && !SeedUi.isActive) {
+      _marksNoticesSub = chatMarks.notices.listen(
+        _say,
+        onError: streamOnError('conversation_controller'),
+      );
+      if (MarkCmd.isMarkable(conversationId)) {
+        fireAndLog(
+          'conversation_controller',
+          () => chatMarks.watch(conversationId),
+        );
+      }
+    }
     if (tour != null) {
       _tourWorkers.add(ever(isLoaded, (_) => _tourTrigger.schedule()));
       _tourWorkers.add(ever(selection.ids, (_) => _tourTrigger.schedule()));
@@ -737,7 +819,7 @@ class ConversationController extends GetxController
     }
     await WidgetsBinding.instance.endOfFrame;
     await Future<void>.delayed(const Duration(milliseconds: 300));
-    await openOriginal(msgId);
+    await showMessage(msgId);
   }
 
   Future<void> _load() async {
@@ -758,11 +840,27 @@ class ConversationController extends GetxController
     _rebuild(isFirst: true);
     isLoaded.value = true;
     fireAndLog('conversation_controller', () => _runJump());
+    if (!SeedUi.isActive) {
+      fireAndLog(
+        'conversation_controller',
+        () => conversations.clearUnreadMark(conversationId),
+      );
+    }
     _listWorker = ever(list, (_) => _rebuild());
     final cards = isDirect ? approvals : null;
     if (cards != null) {
       _approvalWorker = ever(cards.approvals.all, (_) => _rebuild());
       cards.start();
+    }
+    final people = connections;
+    if (isDirect && people != null) {
+      _linkWorker = everAll([people.list, people.invited], (_) => _rebuild());
+    }
+    if (conversationId.startsWith('group:')) {
+      _threadWorker = ever(
+        conversations.threadNoticeRevision,
+        (_) => _rebuild(),
+      );
     }
     _noticeRowWorker = everAll([
       isLocked,
@@ -886,6 +984,13 @@ class ConversationController extends GetxController
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _isForeground = state == AppLifecycleState.resumed;
     if (_isForeground) _scheduleRead();
+    final recorder = voice;
+    if (recorder != null &&
+        recorder.isRecording &&
+        (state == AppLifecycleState.paused ||
+            state == AppLifecycleState.hidden)) {
+      fireAndLog('conversation_controller', recorder.interrupted);
+    }
   }
 
   /// Takes this screen down before its controller closes (a home reload).
@@ -905,6 +1010,41 @@ class ConversationController extends GetxController
       : _unreadCount == 1
       ? '1 new message'
       : '$_unreadCount new messages';
+
+  ConnectNotice? _connectLine(List<Message> asc) {
+    final people = connections;
+    if (!isDirect || people == null) return null;
+    final peer = _peer;
+    return ConnectNotice.of(
+      asc,
+      peer: peer,
+      isConnected: people.isConnected(peer),
+      isAsked:
+          people.invited.contains(peer) ||
+          ConnectNotice.isRequested(
+            approvals?.approvals.all ?? const [],
+            me: approvals?.me() ?? '',
+            peer: peer,
+          ),
+    );
+  }
+
+  String get _peer =>
+      ConversationRepository.targetOf(conversationId).toLowerCase();
+
+  /// "Ask to connect": the line changes at once and goes back on a refusal.
+  Future<void> askToConnect() async {
+    final people = connections;
+    if (people == null || !isDirect) return;
+    final peer = _peer;
+    final problem = await people.invite(peer);
+    if (isClosed) return;
+    if (problem != null) {
+      AppNotices.error(problem);
+    } else {
+      AppNotices.show(ConnectionTexts.requestSentTo(peer));
+    }
+  }
 
   void _rebuild({bool isFirst = false}) {
     final list = _list;
@@ -946,6 +1086,11 @@ class ConversationController extends GetxController
         ? (approvals?.cards ?? const <Approval>[])
         : const [];
     var nextCard = 0;
+    final lines = conversationId.startsWith('group:')
+        ? conversations.threadNoticesOf(conversationId)
+        : const <ThreadNotice>[];
+    var nextLine = 0;
+    final refused = _connectLine(asc);
     int? prevTs;
     Message? prev;
     void addDay(int ts) {
@@ -955,12 +1100,23 @@ class ConversationController extends GetxController
       prevTs = ts;
     }
 
+    // Request cards and live thread lines, slotted in by time.
     void addCards(int upTo) {
-      while (nextCard < cards.length &&
-          ApprovalChatCards.stampOf(cards[nextCard]) <= upTo) {
-        final card = cards[nextCard++];
-        addDay(ApprovalChatCards.stampOf(card));
-        out.add(ChatItem.approval(card));
+      while (true) {
+        final cardTs = nextCard < cards.length
+            ? ApprovalChatCards.stampOf(cards[nextCard])
+            : null;
+        final lineTs = nextLine < lines.length ? lines[nextLine].ts : null;
+        final isCard = cardTs != null && (lineTs == null || cardTs <= lineTs);
+        final ts = isCard ? cardTs : lineTs;
+        if (ts == null || ts > upTo) return;
+        addDay(ts);
+        if (isCard) {
+          out.add(ChatItem.approval(cards[nextCard++]));
+        } else {
+          final line = lines[nextLine++];
+          out.add(ChatItem.system(line.text, refId: line.id));
+        }
         prev = null;
       }
     }
@@ -973,10 +1129,12 @@ class ConversationController extends GetxController
       if (isUnreadStart) out.add(ChatItem.unread(_unreadLabel));
       final next = i + 1 < asc.length ? asc[i + 1] : null;
       final nextIsCard =
-          nextCard < cards.length &&
-          next != null &&
-          next.ts > 0 &&
-          ApprovalChatCards.stampOf(cards[nextCard]) <= next.ts;
+          refused?.after == m.msgId ||
+          (next != null &&
+              next.ts > 0 &&
+              ((nextCard < cards.length &&
+                      ApprovalChatCards.stampOf(cards[nextCard]) <= next.ts) ||
+                  (nextLine < lines.length && lines[nextLine].ts <= next.ts)));
       final startsRun = isUnreadStart || ChatRuns.starts(prev, m);
       final endsRun =
           nextIsCard ||
@@ -996,6 +1154,10 @@ class ConversationController extends GetxController
         ),
       );
       prev = m;
+      if (refused != null && refused.after == m.msgId) {
+        out.add(refused.item);
+        prev = null;
+      }
     }
     addCards(1 << 62);
     final reversed = out.reversed.toList();
@@ -1024,7 +1186,15 @@ class ConversationController extends GetxController
   Future<void> openOriginal(String msgId) async {
     final target = items.firstWhereOrNull((i) => i.message?.msgId == msgId);
     if (target == null) return;
-    for (var tries = 0; tries < 60; tries++) {
+    // A message newer than the screen is above the offset the walk starts at.
+    if (keyFor(target).currentContext == null &&
+        scroll.hasClients &&
+        scroll.position.pixels > 0) {
+      scroll.jumpTo(0);
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    for (var tries = 0; tries < 600; tries++) {
+      if (isClosed) return;
       final ctx = keyFor(target).currentContext;
       if (ctx != null && ctx.mounted) {
         await Scrollable.ensureVisible(
@@ -1044,6 +1214,48 @@ class ConversationController extends GetxController
         math.min(p.maxScrollExtent, p.pixels + p.viewportDimension * 0.8),
       );
       await WidgetsBinding.instance.endOfFrame;
+    }
+  }
+
+  bool _isSeeking = false;
+
+  /// Shows a pinned, saved or linked message: scrolls to it, reading older
+  /// pages first when the phone does not hold it yet. Says why when it cannot
+  /// be shown.
+  Future<void> showMessage(String msgId) async {
+    if (_isSeeking) return;
+    _isSeeking = true;
+    try {
+      for (var page = 0; page < _maxJumpPages; page++) {
+        if (isClosed || _byId.containsKey(msgId)) break;
+        if (_list?.any((m) => m.msgId == msgId && m.isDeleted) ?? false) {
+          await marks?.forget(msgId);
+          _say(AppTexts.previewDeleted);
+          return;
+        }
+        if (!socket.isOnline || hasMore.value == false) break;
+        if (isLoadingOlder.value) {
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+          continue;
+        }
+        await loadOlder();
+        if (hasOlderError.value) break;
+        await WidgetsBinding.instance.endOfFrame;
+      }
+      if (isClosed) return;
+      if (_byId.containsKey(msgId)) {
+        await openOriginal(msgId);
+      } else if (!socket.isOnline) {
+        _say(AppTexts.messageTooOld);
+      } else {
+        _say(
+          hasMore.value == false
+              ? AppTexts.messageNotShown
+              : AppTexts.messageTooOld,
+        );
+      }
+    } finally {
+      _isSeeking = false;
     }
   }
 
@@ -1516,6 +1728,59 @@ class ConversationController extends GetxController
     }
   }
 
+  /// Sends a recorded voice message as any other file: sealed first in an
+  /// encrypted thread, uploaded, then queued as its tag. Null when it went,
+  /// else why not (the take then stays to be tried again).
+  Future<String?> sendVoice(PendingUpload upload) async {
+    final replied = reply.value;
+    if (SeedUi.isActive) {
+      SeedMessages.send(
+        conversationId,
+        AttachmentSender.tagOf(
+          upload
+            ..uploaded = const UploadedFile(
+              url: '/uploads/seed-voice.m4a',
+              type: VoiceNote.mime,
+            ),
+        ).build(),
+        replyTo: replied?.msgId,
+        isEncrypted: isLocked.value,
+      );
+    } else {
+      if (!socket.isOnline) return VoiceTexts.needsConnection;
+      try {
+        final failed = await _sender.sendTray(
+          [upload],
+          conversationId,
+          replyTo: replied?.msgId,
+        );
+        if (failed > 0) return upload.error.value ?? VoiceTexts.sendFailed;
+      } on AttachmentException catch (e) {
+        if (!isClosed) await _refreshGate();
+        return e.message;
+      }
+    }
+    if (isClosed) return null;
+    if (reply.value?.msgId == replied?.msgId) reply.value = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) => scrollToLatest());
+    return null;
+  }
+
+  /// The player item of a voice message in this chat.
+  VoiceItem voiceItemOf(AttachmentTag tag, {required bool isMine}) => VoiceItem(
+    key: tag.url,
+    conversationId: conversationId,
+    tag: tag,
+    seconds: tag.seconds,
+    isReceived: !isMine,
+  );
+
+  void openAppSettings() {
+    final service = saver;
+    if (service == null) return;
+    fireAndLog('conversation_controller', service.openSettings);
+  }
+
   /// Debug only: walks the progress of every file, then writes the message.
   Future<void> _seedTray(String body, String? replyTo) async {
     final files = tray.items.toList();
@@ -1819,7 +2084,10 @@ class ConversationController extends GetxController
         _say("This file can't be shared here.");
         return;
       }
-      await attachmentCache.share(file, tag.name);
+      await attachmentCache.share(
+        file,
+        tag.isVoice ? VoiceNote.saveName(tag.name, tag.type) : tag.name,
+      );
     } on AttachmentException catch (e) {
       _say(e.message);
     }
@@ -1835,7 +2103,7 @@ class ConversationController extends GetxController
     }
     return SaveSource(
       key: tag.url,
-      name: tag.name,
+      name: tag.isVoice ? VoiceNote.saveName(tag.name, tag.type) : tag.name,
       mime: tag.type,
       isImage: tag.isImage,
       local: () => _localCopy(tag),
@@ -1887,7 +2155,7 @@ class ConversationController extends GetxController
   Future<File> _plainCopy(AttachmentTag tag, Uint8List bytes) async {
     final file = await attachmentCache.writeDecrypted(
       SaveName.clean(
-        tag.name,
+        tag.isVoice ? VoiceNote.saveName(tag.name, tag.type) : tag.name,
         fallbackExtension: extensionFromMime(tag.type) ?? '',
       ),
       bytes,
@@ -1965,6 +2233,173 @@ class ConversationController extends GetxController
       [for (final id in selection.ids) _byId[id]].whereType<Message>().toList()
         ..sort((a, b) => a.ts.compareTo(b.ts));
 
+  // ---- saved, pinned, link, unread -----------------------------------------
+
+  bool isSavedMessage(Message m) => marks?.isSaved(m.msgId) ?? false;
+  bool isPinnedMessage(Message m) => marks?.isPinned(m.msgId) ?? false;
+
+  /// The words Copy puts on the clipboard: never a file tag, and nothing of a
+  /// message that cannot be read here.
+  String copyTextOf(Message m) => m.isEncryptedUnsupported || m.isDeleted
+      ? ''
+      : AttachmentMessage.copyText(ForwardedText.parse(m.text).text);
+
+  /// The web's link to [m], or null when it cannot be named.
+  String? linkOf(Message m) => m.isLocalTemp
+      ? null
+      : MessageLink.build(AppConfig.baseUrl, conversationId, m.msgId);
+
+  /// What the menu of [m] depends on.
+  MessageFacts factsOf(Message m) {
+    final t = targetOf(m);
+    return MessageFacts(
+      chat: kind,
+      isMine: m.isMine,
+      isForm: m.kind == 'form',
+      isSettled: !m.isLocalTemp,
+      isFailed: m.status == MessageStatus.failed,
+      isDeleted: m.isDeleted,
+      isUnreadable: m.isEncryptedUnsupported,
+      hasCopyText: copyTextOf(m).trim().isNotEmpty,
+      hasLink: linkOf(m) != null,
+      hasFiles: t.canSave,
+      canReply: canReply && !m.isDeleted,
+      canForward: canForward(m),
+      canEdit: t.canEdit,
+      canReact: t.canReact,
+      canDelete: t.canDelete,
+    );
+  }
+
+  Future<void> _toClipboard(String value, String done, String failed) async {
+    try {
+      await Clipboard.setData(ClipboardData(text: value));
+      AppNotices.success(done);
+    } catch (e, st) {
+      AppLog.e('conversation_controller', e, st, 'clipboard');
+      _say(failed);
+    }
+  }
+
+  Future<void> copyWords(Message m) =>
+      _toClipboard(copyTextOf(m), AppTexts.copied, AppTexts.couldNotCopy);
+
+  Future<void> copyLinkOf(Message m) async {
+    final link = linkOf(m);
+    if (link == null) return;
+    await _toClipboard(link, AppTexts.linkCopied, AppTexts.couldNotCopyLink);
+  }
+
+  /// Saved or unsaved at once; a refusal puts it back with the reason.
+  Future<void> toggleSaveMessage(Message m) async {
+    final repo = marks;
+    if (repo == null) return;
+    final was = repo.isSaved(m.msgId);
+    await safeCall<void>(
+      'conversation_controller',
+      () => repo.toggleSave(m.msgId, conv: conversationId),
+    );
+    AppNotices.success(was ? AppTexts.unsavedToast : AppTexts.savedToast);
+  }
+
+  Future<void> togglePinMessage(Message m) => _pin(m.msgId, isPinnedMessage(m));
+
+  Future<void> unpinMessage(String msgId) => _pin(msgId, true);
+
+  Future<void> _pin(String msgId, bool wasPinned) async {
+    final repo = marks;
+    if (repo == null) return;
+    await safeCall<void>(
+      'conversation_controller',
+      () => wasPinned
+          ? repo.unpin(msgId, conv: conversationId)
+          : repo.togglePin(msgId, conv: conversationId),
+    );
+    AppNotices.success(
+      wasPinned ? AppTexts.unpinnedToast : AppTexts.pinnedToast,
+    );
+  }
+
+  bool _isUnreadMarked = false;
+
+  /// "Mark as unread" from [m]: this message and the later ones count again
+  /// in the chat list, here and on my other devices.
+  Future<void> markUnreadFrom(Message m) async {
+    final problem = await safeCall<String?>(
+      'conversation_controller',
+      () => conversations.markUnread(conversationId, m.msgId),
+    );
+    if (problem != null) {
+      _say(problem);
+      return;
+    }
+    _isUnreadMarked = true;
+    AppNotices.success(AppTexts.markedUnread(title));
+  }
+
+  // ---- pinned bar ----------------------------------------------------------
+
+  final _pinCycle = PinCycle();
+
+  /// Bumped when a tap moves the bar to the next pin.
+  final pinTurn = 0.obs;
+
+  bool get hasPins => marks != null && MarkCmd.isPinnable(conversationId);
+
+  /// This chat's pins as the bar and the list show them, newest pin first.
+  /// Reads observable state: call it in an Obx.
+  List<PinnedEntry> get pinnedEntries {
+    final repo = marks;
+    if (repo == null || !hasPins) return const [];
+    // Rebuilds with the thread, so a pin's own row takes over once loaded.
+    items.length;
+    return [
+      for (final p in repo.pinsOf(conversationId))
+        if (!(_byId[p.msgId]?.isDeleted ?? false)) _entryOf(p),
+    ];
+  }
+
+  PinnedEntry _entryOf(MessageMark p) {
+    final m = _byId[p.msgId];
+    final sender = (m?.sender ?? p.sender).trim();
+    return PinnedEntry(
+      msgId: p.msgId,
+      preview: m == null
+          ? MessagePreview.ofMark(p)
+          : MessagePreview.ofMessage(m),
+      pinnedBy: p.pinnedBy.isEmpty ? '' : personName(p.pinnedBy),
+      senderName: sender.isEmpty ? '' : personName(sender),
+      ts: m?.ts ?? p.msgTs,
+    );
+  }
+
+  /// "You", or the name of [username].
+  String personName(String username) {
+    final u = username.toLowerCase();
+    if (myNames.contains(u)) return AppTexts.you;
+    if (isDirect && u == target.toLowerCase()) return title;
+    return tickets.nameOf(username);
+  }
+
+  /// The loaded picture of a pinned message, or null (then its icon shows).
+  ImageProvider? pinImage(PinnedEntry pin) {
+    final tag = pin.preview.image;
+    return tag == null || tag.isUnreadable ? null : imageOf(tag);
+  }
+
+  int pinIndex(List<PinnedEntry> pins) {
+    pinTurn.value;
+    return _pinCycle.indexIn([for (final p in pins) p.msgId]);
+  }
+
+  /// A tap on the bar: shows its pin and moves the bar to the next one.
+  Future<void> tapPinnedBar(List<PinnedEntry> pins) async {
+    final id = _pinCycle.advance([for (final p in pins) p.msgId]);
+    if (id == null) return;
+    pinTurn.value++;
+    await showMessage(id);
+  }
+
   /// What one message allows from the selection bar. A message that is not on
   /// the server yet, or failed, only takes retry and delete (remove).
   SelectionTarget targetOf(Message m) {
@@ -2000,6 +2435,15 @@ class ConversationController extends GetxController
           m.isMine && canDelete && !m.isDeleted && (!isForm || !isSettled),
       canRetry: !isForm && m.status == MessageStatus.failed,
       canEdit: !SeedUi.isActive && !isForm && messages.canEditChat(m),
+      canStar:
+          marks != null &&
+          isSettled &&
+          !m.isDeleted &&
+          !isForm &&
+          MarkCmd.isMarkable(conversationId),
+      canPin: hasPins && isSettled && !m.isDeleted && !isForm,
+      canCopyLink: isSettled && !m.isDeleted && !isForm && linkOf(m) != null,
+      canUnread: isSettled && !m.isMine && !m.isDeleted && isMarkable,
       canReact: canReact(m),
       hasFormMenu: isForm,
     );
@@ -2020,14 +2464,10 @@ class ConversationController extends GetxController
     if (m != null) await toggleReaction(m, emoji);
   }
 
-  Future<void> copyMany(List<Message> list) => Clipboard.setData(
-    ClipboardData(
-      text: [
-        for (final m in list)
-          if (!m.isEncryptedUnsupported)
-            AttachmentMessage.copyText(ForwardedText.parse(m.text).text),
-      ].join('\n'),
-    ),
+  Future<void> copyMany(List<Message> list) => _toClipboard(
+    [for (final m in list) copyTextOf(m)].where((t) => t.isNotEmpty).join('\n'),
+    AppTexts.copied,
+    AppTexts.couldNotCopy,
   );
 
   /// Deletes each message in turn; stops at the first refusal and returns it.
@@ -2113,16 +2553,14 @@ class ConversationController extends GetxController
     }
   }
 
-  /// My username and display name, lower case: the author of a forward line is
+  /// Every name of mine, lower case (the organisation's and the account's, so
+  /// lines written under either one count): the author of a forward line is
   /// shown as "You" when it matches ([ChatNames.authorOf]).
-  Set<String> get myNames {
-    final name = (store.identity.value?.name ?? '').trim().toLowerCase();
-    return {me, if (name.isNotEmpty) name};
-  }
+  Set<String> get myNames => {me, ...store.ownNames};
 
   String get _myName {
-    final name = store.identity.value?.name ?? '';
-    return name.isNotEmpty ? name : (store.userId ?? me);
+    final name = store.myDisplayName;
+    return name.isNotEmpty ? name : me;
   }
 
   String _authorOf(Message m) => m.isMine
@@ -2132,38 +2570,21 @@ class ConversationController extends GetxController
             : m.sender);
 
   /// Sends [m] to each of [chosen] as an ordinary message, so encryption, the
-  /// outbox, ticks and retry work as for a typed one. A refusal is told by
-  /// name, with Retry for those that failed.
-  Future<void> forward(Message m, List<Conversation> chosen) async {
-    final line = Forward.text(m, forwarder: _myName, author: _authorOf(m));
-    final files = Forward.filesOf(m);
-    final failed = <Conversation>[];
-    for (final c in chosen) {
-      final result = SeedUi.isActive
-          ? SendResult.queued
-          : files.isEmpty
-          ? await messages.sendText(c.convId, line)
-          : await messages.sendForwardedAttachment(c.convId, line, files);
-      if (SeedUi.isActive) {
-        SeedMessages.send(c.convId, line, isEncrypted: false);
-      }
-      if (result != SendResult.queued) failed.add(c);
-    }
-    final done = chosen.length - failed.length;
-    if (failed.isEmpty) {
-      AppNotices.success(
-        'Message forwarded to $done recipient${done == 1 ? '' : 's'}',
+  /// outbox, ticks and retry work as for a typed one.
+  Future<void> forward(Message m, List<Conversation> chosen) =>
+      ForwardDelivery.run(
+        m,
+        chosen,
+        forwarder: _myName,
+        author: _authorOf(m),
+        send: (to, line, files) async {
+          if (!SeedUi.isActive) {
+            return ForwardDelivery.through(messages, to, line, files);
+          }
+          SeedMessages.send(to.convId, line, isEncrypted: false);
+          return SendResult.queued;
+        },
       );
-      return;
-    }
-    AppNotices.show(
-      "Couldn't forward to ${failed.map((c) => c.title).join(', ')}",
-      variant: AppNoticeVariant.error,
-      actionLabel: 'Retry',
-      isPersistent: true,
-      onAction: () => forward(m, failed),
-    );
-  }
 
   Future<void> copy(Message m) => Clipboard.setData(
     ClipboardData(
@@ -2263,12 +2684,27 @@ class ConversationController extends GetxController
     _seedTimer?.cancel();
     _listWorker?.dispose();
     _approvalWorker?.dispose();
+    _linkWorker?.dispose();
+    _threadWorker?.dispose();
     _noticeRowWorker?.dispose();
     _onlineWorker?.dispose();
     _setupWorker?.dispose();
+    _voiceWorker?.dispose();
     _noticesSub?.cancel();
+    _marksNoticesSub?.cancel();
+    marks?.unwatch(conversationId);
+    if (_isUnreadMarked) {
+      safeSync(
+        'conversation_controller',
+        () => conversations.releaseUnread(conversationId),
+      );
+    }
     final told = tray.leave();
     if (told != null) AppNotices.info(told);
+    voicePlayer?.leave(conversationId);
+    if (voice?.close() ?? false) {
+      AppNotices.info(VoiceTexts.discardedOnLeave);
+    }
     _imageCancel.cancel();
     for (final download in downloads.values) {
       download.cancel.cancel();

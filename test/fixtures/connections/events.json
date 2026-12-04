@@ -1,0 +1,18 @@
+{
+  "assocList": {"associates": [
+    {"user": {"username": "Priya", "name": "Priya Shah", "designation": "Manager", "status": "In a meeting"}, "relation": "peer", "online": true},
+    {"user": {"username": "pat", "name": "Pat Lee"}, "relation": "peer", "threadOnly": true, "careThread": "group:care-pat"},
+    {"user": {"name": "No username"}},
+    "junk"
+  ]},
+  "incoming": {"id": 7, "type": "associate", "status": "pending", "from": "rhea", "fromName": "Rhea Rao", "subject": "ana", "subjectName": "Ana Iyer", "approvers": ["ana"], "createdTs": 1000, "canRespond": true, "direction": "incoming", "data": {}},
+  "outgoing": {"id": 8, "type": "associate", "status": "pending", "from": "ana", "fromName": "Ana Iyer", "subject": "meg", "subjectName": "Meg Das", "approvers": ["meg"], "createdTs": 2000, "canRespond": false, "direction": "outgoing", "data": {}},
+  "accepted": {"id": 9, "type": "associate", "status": "accepted", "from": "ana", "fromName": "Ana Iyer", "subject": "meg", "subjectName": "Meg Das", "approvers": ["meg"], "createdTs": 2000, "resolvedTs": 3000, "resolvedBy": "meg", "resolvedByName": "Meg Das", "data": {}},
+  "declined": {"id": 10, "type": "associate", "status": "rejected", "from": "rhea", "fromName": "Rhea Rao", "subject": "ana", "subjectName": "Ana Iyer", "approvers": ["ana"], "createdTs": 1000, "resolvedTs": 4000, "resolvedBy": "ana", "resolvedByName": "Ana Iyer", "data": {}},
+  "ignored": {"id": 11, "type": "associate", "status": "ignored", "from": "rhea", "subject": "ana", "approvers": ["ana"], "createdTs": 1000, "resolvedBy": "ana", "data": {}},
+  "membership": {"id": 12, "type": "membership", "status": "pending", "from": "sam", "fromName": "Sam Roy", "subject": "sam", "approvers": ["ana"], "createdTs": 500, "canRespond": true, "data": {"label": "a member of Acme"}},
+  "groupInvite": {"id": 13, "type": "group_invite", "status": "pending", "from": "sam", "fromName": "Sam Roy", "subject": "ana", "approvers": ["ana"], "createdTs": 600, "canRespond": true, "data": {"group": "ops"}},
+  "handover": {"id": 14, "type": "handover", "status": "pending", "from": "sam", "fromName": "Sam Roy", "subject": "ana", "toName": "Doc Rao", "approvers": ["ana"], "createdTs": 700, "canRespond": true, "data": {"to": "doc"}},
+  "form": {"id": 15, "type": "submission", "status": "pending", "from": "rhea", "fromName": "Rhea Rao", "approvers": ["ana"], "createdTs": 800, "canRespond": true, "data": {"caption": "Leave request"}},
+  "linkPreview": {"type": "dm_link_preview", "messageId": 5, "previewUrl": "https://example.com/a", "previewTitle": "Example", "previewDescription": "About", "previewImage": ""}
+}

@@ -294,5 +294,8 @@ class StudioConversations implements ConversationRepository {
   final conversations = <Conversation>[].obs;
 
   @override
+  Stream<String> get liveNotices => const Stream.empty();
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => null;
 }

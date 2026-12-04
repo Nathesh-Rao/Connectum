@@ -27,6 +27,22 @@ class ForwardSheet extends StatelessWidget {
   /// How many messages go; the preview then says so.
   final int count;
 
+  /// "Forward to" for a screen that is not a chat (My Work Space).
+  static Future<void> pick(
+    BuildContext context, {
+    required Message message,
+    required List<Conversation> targets,
+    required void Function(List<Conversation> chosen) onSend,
+  }) => AppBottomSheet.show<void>(
+    context,
+    title: 'Forward to',
+    child: ForwardSheet(
+      onSend: onSend,
+      message: message,
+      picker: ForwardPicker(targets: targets),
+    ),
+  );
+
   static Future<void> showMany(
     BuildContext context,
     ConversationController controller,

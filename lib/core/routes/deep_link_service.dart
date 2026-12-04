@@ -16,6 +16,9 @@ import '../widgets/app_notice_card.dart';
 import '../widgets/app_notices.dart';
 import 'app_clip_invite_importer.dart';
 import 'app_routes.dart';
+import 'conversation_route.dart';
+import 'message_link_route.dart';
+import '../config/app_config.dart';
 import 'home_reload.dart';
 
 /// The one receiver of Connectum links: the cold-start link, links while the
@@ -135,6 +138,8 @@ class DeepLinkService extends GetxService with WidgetsBindingObserver {
     ever(_connectivity.state, (state) {
       if (state == AppConnectivity.online) resume();
     });
+    MessageLinkRoute.handler = (target) =>
+        fireAndLog('deep_link_service', () => receiveMessage(target));
     await safeCall('deep_link_service', _load);
     _subscription = _appLinks.uriLinkStream.listen(
       (uri) => receive(uri.toString(), source: 'warm'),
@@ -283,9 +288,74 @@ class DeepLinkService extends GetxService with WidgetsBindingObserver {
     );
   }
 
+  // ---- links to a message --------------------------------------------------
+
+  /// As long as the web keeps a message link that waits for a sign-in.
+  static const messageLinkLife = Duration(hours: 1);
+
+  ({MessageLinkTarget target, DateTime at})? _pendingMessage;
+  bool _isOpeningMessage = false;
+
+  /// A message link that waits for a sign-in (or an enterprise).
+  MessageLinkTarget? get pendingMessage => _pendingMessage?.target;
+
+  /// Set once by the app's bindings: true when the chat is one of mine.
+  bool Function(String convId)? knowsChat;
+
+  /// How long the chat list is given to load before the chat counts as not
+  /// mine, and how often it is asked.
+  Duration chatWait = const Duration(seconds: 20);
+  Duration chatPoll = const Duration(milliseconds: 500);
+
+  /// Replaceable in tests.
+  void Function(String convId, String msgId)? showMessage;
+
+  /// Shows the linked message now, or keeps the link for up to
+  /// [messageLinkLife] until the person is signed in.
+  Future<void> receiveMessage(MessageLinkTarget target) {
+    _pendingMessage = (target: target, at: DateTime.now());
+    return openPendingMessage();
+  }
+
+  Future<void> openPendingMessage() async {
+    final waiting = _pendingMessage;
+    if (waiting == null || _isOpeningMessage || !_canShow) return;
+    _isOpeningMessage = true;
+    try {
+      _pendingMessage = null;
+      if (DateTime.now().difference(waiting.at) >= messageLinkLife) return;
+      final conv = waiting.target.convId;
+      final knows = knowsChat;
+      var waited = Duration.zero;
+      while (knows != null && !knows(conv) && waited < chatWait) {
+        await Future<void>.delayed(chatPoll);
+        waited += chatPoll;
+      }
+      if (knows != null && !knows(conv)) {
+        AppNotices.info(AppTexts.chatNotAvailable);
+        return;
+      }
+      final show = showMessage;
+      if (show != null) {
+        show(conv, waiting.target.msgId);
+        return;
+      }
+      ConversationRoute.jumpTo(conv, waiting.target.msgId);
+      ConversationRoute.open(conv);
+    } finally {
+      _isOpeningMessage = false;
+    }
+  }
+
   /// A raw link or scanned text. Unreadable text is ignored.
   void receive(String raw, {String source = 'warm'}) {
     AppLog.i('deep_link', 'link received source=$source ${describe(raw)}');
+    final message = MessageLink.parse(raw, AppConfig.baseUrl);
+    if (message != null) {
+      AppLog.i('deep_link', 'message link');
+      fireAndLog('deep_link_service', () => receiveMessage(message));
+      return;
+    }
     final target = ConnectLinkParser.parse(raw).value;
     if (target != null) receiveCode(target);
   }
@@ -397,7 +467,10 @@ class DeepLinkService extends GetxService with WidgetsBindingObserver {
       'confirmed': confirmedLink != null,
       'by': ConnectFlowLog.caller(),
     });
-    if (only == null) outcome.value = null;
+    if (only == null) {
+      outcome.value = null;
+      _pendingMessage = null;
+    }
     pending.value = null;
     confirmedLink = null;
     _lastLink = null;
@@ -420,6 +493,7 @@ class DeepLinkService extends GetxService with WidgetsBindingObserver {
   /// reload running or just done). Safe to call any number of times: while
   /// the sheet is open or a start is waiting, a call does nothing.
   Future<void> resume() async {
+    fireAndLog('deep_link_service', openPendingMessage);
     final target = pending.value;
     ConnectFlowLog.log('resume', {
       'pending': target != null,

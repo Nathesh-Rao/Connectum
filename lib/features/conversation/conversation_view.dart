@@ -10,9 +10,12 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../core/routes/app_routes.dart';
+import '../../core/routes/leave_to_home.dart';
 import 'conversation_tour.dart';
 import 'conversation_controller.dart';
 import 'models/chat_item.dart';
+import 'models/chat_names.dart';
+import 'widgets/connect_notice_row.dart';
 import 'widgets/attachment_grid.dart';
 import 'widgets/attachment_view.dart';
 import 'widgets/bubble_shape.dart';
@@ -58,13 +61,18 @@ class ConversationView extends GetView<ConversationController> {
         // controller: nothing below may be mounted by then.
         if (c.isRetired.value) return const SizedBox.shrink();
         return PopScope(
-          canPop: !c.selection.isActive && !c.isTourActive,
+          canPop:
+              !c.selection.isActive &&
+              !c.isTourActive &&
+              LeaveToHome.hasScreenBelow(context),
           onPopInvokedWithResult: (didPop, _) {
             if (didPop) return;
             if (c.isTourActive) {
               c.cancelTour();
-            } else {
+            } else if (c.selection.isActive) {
               c.selection.clear();
+            } else {
+              LeaveToHome.leave(context);
             }
           },
           child: Column(
@@ -101,7 +109,7 @@ class ConversationView extends GetView<ConversationController> {
                       onAvatarTap: c.personUsername == null
                           ? null
                           : c.openPersonProfile,
-                      onBack: Get.back,
+                      onBack: () => LeaveToHome.leave(context),
                     );
                   }),
                 ),
@@ -119,6 +127,7 @@ class ConversationView extends GetView<ConversationController> {
                     color: c.palette.background,
                     child: Column(
                       children: [
+                        _PinnedBar(controller: c),
                         Expanded(
                           child: KeyedSubtree(
                             key: c.tour?.areaKey,
@@ -317,6 +326,13 @@ class _MessageArea extends StatelessWidget {
       ChatItemKind.day => DayDivider(label: item.label, gapAbove: gap),
       ChatItemKind.unread => UnreadDivider(label: item.label, gapAbove: gap),
       ChatItemKind.system => SystemRow(text: item.label, gapAbove: gap),
+      ChatItemKind.connect => ConnectNoticeRow(
+        text: item.label,
+        onAsk: item.canAsk
+            ? () => fireAndLog('conversation_view', c.askToConnect)
+            : null,
+        gapAbove: gap,
+      ),
       ChatItemKind.loadingOlder => const LoadingOlderRow(),
       ChatItemKind.olderError => OlderErrorRow(onRetry: c.retryOlder),
       ChatItemKind.start => const StartRow(),
@@ -482,11 +498,17 @@ Widget _bubbleOf(
     isDirect: c.isDirect,
     original: c.originalOf(m),
     onLongPress: () => c.onMessageLongPress(m),
+    isSaved: c.isSavedMessage(m),
+    isPinned: c.isPinnedMessage(m),
     onRetry: () => c.retry(m),
     reactions: c.reactionsOf(m),
     onReact: (emoji) => c.toggleReaction(m, emoji),
-    attachmentOf: (tag) =>
-        AttachmentView(tag: tag, controller: c, isMine: m.isMine),
+    attachmentOf: (tag) => AttachmentView(
+      tag: tag,
+      controller: c,
+      isMine: m.isMine,
+      sender: m.isMine ? 'you' : ChatNames.senderOf(m),
+    ),
     imagesOf: (images) => AttachmentPictures(tags: images, controller: c),
     people: c.mentionPeople,
     myNames: c.myNames,
@@ -511,6 +533,46 @@ Widget _bubbleOf(
         : null,
   );
 }
+
+/// The pinned messages under the header; nothing where there are none.
+class _PinnedBar extends StatelessWidget {
+  const _PinnedBar({required this.controller});
+
+  final ConversationController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    if (!c.hasPins) return const SizedBox.shrink();
+    return Obx(() {
+      final pins = c.isLoaded.value ? c.pinnedEntries : const <PinnedEntry>[];
+      final index = pins.isEmpty ? 0 : c.pinIndex(pins);
+      // Reads the loaded pictures, so a thumbnail replaces its icon.
+      final image = pins.isEmpty ? null : c.pinImage(pins[index]);
+      return PinnedBar(
+        pins: pins,
+        index: index,
+        imageOf: (_) => image,
+        onTap: () =>
+            fireAndLog('conversation_view', () => c.tapPinnedBar(pins)),
+        onOpenList: () => _openPinned(context, c),
+        onUnpin: (id) =>
+            fireAndLog('conversation_view', () => c.unpinMessage(id)),
+      );
+    });
+  }
+}
+
+void _openPinned(BuildContext context, ConversationController c) => fireAndLog(
+  'conversation_view',
+  () => PinnedList.show(
+    context,
+    pins: () => c.pinnedEntries,
+    imageOf: c.pinImage,
+    onOpen: (id) => fireAndLog('conversation_view', () => c.showMessage(id)),
+    onUnpin: (id) => fireAndLog('conversation_view', () => c.unpinMessage(id)),
+  ),
+);
 
 class _SkeletonBubbles extends StatelessWidget {
   const _SkeletonBubbles();

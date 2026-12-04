@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'package:connectum/core/theme/theme.dart';
+import 'app_back_layers.dart';
 import 'app_fab.dart';
 
 /// One bubble of an [AppSpeedDial].
@@ -133,10 +134,12 @@ class _AppSpeedDialState extends State<AppSpeedDial>
     }
     final total = _durationFor(options.length).inMilliseconds;
     final head = _head / total;
-    return PopScope(
-      canPop: !_isOpen,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _set(false);
+    return AppBackLayer(
+      isBlocking: _isOpen,
+      takeBack: () {
+        if (!_isOpen) return false;
+        _set(false);
+        return true;
       },
       child: AnimatedBuilder(
         animation: _anim,

@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:connectum/core/tour/tour.dart';
 import 'package:connectum/data/repositories/repositories.dart';
 import 'package:connectum/data/socket/socket.dart';
+import 'package:connectum/features/inbox/approval_responder.dart';
 import '../../data/smart_view/sv_prefs.dart';
 import '../tickets/ticket_detail_controller.dart';
 import 'smart_view_controller.dart';
@@ -31,6 +32,13 @@ class SmartViewBinding extends Bindings {
             : SmartViewPrefs(),
         tour: Get.isRegistered<TourService>()
             ? SmartViewTour(service: Get.find<TourService>())
+            : null,
+        answers: Get.isRegistered<ApprovalRepository>()
+            ? ApprovalResponder(
+                Get.find<ApprovalRepository>(),
+                isOnline: () =>
+                    Get.find<ConnectivityService>().hasNetwork.value,
+              )
             : null,
         newTicketDetail: (id) => TicketDetailController(
           ticketId: id,

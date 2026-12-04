@@ -104,10 +104,8 @@ class FormMessageSheet extends StatelessWidget {
             c.startReply(m);
           case CardMenuItem.copy:
             c.copy(m);
-          case CardMenuItem.save:
-          case CardMenuItem.pin:
           case CardMenuItem.unread:
-            c.tapPlaceholder();
+            fireAndLog('form_message_sheet', () => c.markUnreadFrom(m));
           case CardMenuItem.edit:
             c.editForm(m, card);
           case CardMenuItem.history:

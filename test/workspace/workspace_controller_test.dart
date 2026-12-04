@@ -25,8 +25,7 @@ import 'package:connectum/features/conversation/widgets/composer_surface.dart';
 import 'package:connectum/features/workspace/widgets/workspace_composer.dart';
 import 'package:connectum/features/workspace/widgets/workspace_message.dart';
 import 'package:connectum/features/workspace/widgets/workspace_selection.dart';
-import 'package:connectum/features/workspace/widgets/workspace_pinned_bar.dart';
-import 'package:connectum/features/workspace/widgets/workspace_saved_sheet.dart';
+import 'package:connectum/features/workspace/widgets/workspace_pins.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -669,20 +668,21 @@ void main() {
       expect(c.canMarkNote(sentNote('7')), isTrue);
     });
 
-    testWidgets('the pinned bar shows the newest pin, a count and unpins', (
+    testWidgets('the pinned bar shows the newest pin, a count and a list', (
       t,
     ) async {
       await t.runAsync(start);
       messages.notes.assignAll([_note('7', 100), _note('8', 200)]);
       marks.mark('7', isPinned: true, ts: 10);
       marks.mark('8', isPinned: true, ts: 20);
-      await pump(t, WorkspacePinnedBar(controller: c));
-      expect(find.text('note 8'), findsOneWidget);
-      expect(find.text('2 pinned'), findsOneWidget);
-      await t.tap(find.byKey(const ValueKey('pinned-count')));
+      await pump(t, WorkspacePins(controller: c));
       await t.pump(const Duration(milliseconds: 400));
+      expect(find.text('note 8'), findsOneWidget);
+      expect(find.text('1/2'), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('pinned-open-list')));
+      await t.pumpAndSettle();
       expect(find.text('note 7'), findsOneWidget);
-      await t.tap(find.byKey(const ValueKey('pinned-unpin')));
+      await t.tap(find.bySemanticsLabel('Unpin').first);
       expect(marks.calls, ['unpin|8']);
       expect(t.takeException(), isNull);
     });
@@ -711,7 +711,7 @@ void main() {
 
     testWidgets('no pins: nothing is drawn', (t) async {
       await t.runAsync(start);
-      await pump(t, WorkspacePinnedBar(controller: c));
+      await pump(t, WorkspacePins(controller: c));
       expect(find.byKey(const ValueKey('pinned-bar')), findsNothing);
     });
 
@@ -719,42 +719,11 @@ void main() {
       await t.runAsync(start);
       marks.mark('50', isPinned: true, preview: 'from the server');
       marks.mark('51', isPinned: true, ts: 0);
-      await pump(t, WorkspacePinnedBar(controller: c));
-      expect(c.pinLines().map((l) => l.text), [
+      await pump(t, WorkspacePins(controller: c));
+      expect(c.pinnedEntries.map((p) => p.preview.title), [
         'from the server',
-        'Encrypted note',
+        'Message',
       ]);
-    });
-
-    testWidgets('the saved list: saved notes, newest first, jump or remove', (
-      t,
-    ) async {
-      await t.runAsync(start);
-      messages.notes.assignAll([
-        _note('7', 100),
-        _note('8', 200),
-        _note('9', 300),
-      ]);
-      marks.mark('7', isSaved: true);
-      marks.mark('9', isSaved: true);
-      await pump(t, WorkspaceSavedSheet(controller: c));
-      expect(find.text('note 9'), findsOneWidget);
-      expect(find.text('note 7'), findsOneWidget);
-      expect(find.text('note 8'), findsNothing);
-      expect(
-        t.getTopLeft(find.text('note 9')).dy <
-            t.getTopLeft(find.text('note 7')).dy,
-        isTrue,
-      );
-      await t.tap(find.byIcon(Icons.bookmark_remove_outlined).first);
-      expect(marks.calls, ['save|9']);
-      expect(t.takeException(), isNull);
-    });
-
-    testWidgets('the saved list with nothing saved says so', (t) async {
-      await t.runAsync(start);
-      await pump(t, WorkspaceSavedSheet(controller: c));
-      expect(find.textContaining('No saved notes yet'), findsOneWidget);
     });
 
     testWidgets('when it cannot be edited Edit is hidden, Delete stays', (
@@ -827,6 +796,8 @@ class _Marks extends Fake implements MarksRepository {
   final marks = <String, MessageMark>{}.obs;
   @override
   final pinned = <MessageMark>[].obs;
+  @override
+  RxList<MessageMark> pinsOf(String conv) => pinned;
   final calls = <String>[];
 
   @override
@@ -842,13 +813,16 @@ class _Marks extends Fake implements MarksRepository {
   bool isPinned(String msgId) => marks[msgId]?.isPinned ?? false;
 
   @override
-  Future<void> toggleSave(String msgId) async => calls.add('save|$msgId');
+  Future<void> toggleSave(String msgId, {String conv = 'self'}) async =>
+      calls.add('save|$msgId');
 
   @override
-  Future<void> togglePin(String msgId) async => calls.add('pin|$msgId');
+  Future<void> togglePin(String msgId, {String conv = 'self'}) async =>
+      calls.add('pin|$msgId');
 
   @override
-  Future<void> unpin(String msgId) async => calls.add('unpin|$msgId');
+  Future<void> unpin(String msgId, {String conv = 'self'}) async =>
+      calls.add('unpin|$msgId');
 
   void mark(
     String id, {

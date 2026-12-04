@@ -7,6 +7,7 @@ import 'package:connectum/core/log/log.dart';
 import 'package:connectum/core/theme/theme.dart';
 import 'package:connectum/core/tour/tour.dart';
 import 'package:connectum/core/widgets/widgets.dart';
+import '../home_shell/home_tab.dart';
 import 'inbox_controller.dart';
 import 'inbox_filter_controller.dart';
 import 'widgets/approval_card.dart';
@@ -34,23 +35,38 @@ class InboxView extends GetView<InboxController> {
       AppStateImageKind.noResults,
       AppStateImageKind.offline,
     ]);
+    final isInHome = AppBackScope.maybeOf(context) != null;
     return InboxPromptHost(
       controller: c,
       child: Obx(
-        () => PopScope(
-          canPop: !c.isBackBlocked && !c.isSearchOpen.value,
-          onPopInvokedWithResult: (didPop, _) {
-            if (didPop) return;
-            if (c.isSearchOpen.value) {
-              c.closeSearch();
-            } else {
-              _leave(context, c);
-            }
-          },
+        () => AppBackLayer(
+          takeBack: () => _takeBack(context, c, isInHome),
+          isBlocking: c.isBackBlocked || c.isSearchOpen.value,
           child: _screen(context, c),
         ),
       ),
     );
+  }
+
+  /// Back: search closes first; a change that is not saved is asked about
+  /// before leaving. In the home, a hidden Inbox takes nothing and leaving
+  /// means the chat list.
+  bool _takeBack(BuildContext context, InboxController c, bool isInHome) {
+    if (isInHome && c.shell.tab.value != HomeTab.inbox) return false;
+    if (c.isSearchOpen.value) {
+      c.closeSearch();
+      return true;
+    }
+    if (isInHome && !c.isBackBlocked) return false;
+    fireAndLog(
+      'inbox_view',
+      () => isInHome ? _leaveToChats(c) : _leave(context, c),
+    );
+    return true;
+  }
+
+  Future<void> _leaveToChats(InboxController c) async {
+    if (await c.confirmLeave()) c.shell.select(HomeTab.chats);
   }
 
   /// Back or the back gesture with a change that is not saved: ask first,

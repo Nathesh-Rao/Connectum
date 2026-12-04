@@ -2,6 +2,7 @@
 
 export 'models/card_destination.dart';
 export 'models/card_menu.dart';
+export 'models/record_card_commands.dart';
 export 'models/record_card_rule.dart';
 export 'models/record_history_card.dart';
 export 'models/ticket_action_style.dart';
@@ -13,6 +14,7 @@ export 'ticket_detail_binding.dart';
 export 'ticket_detail_controller.dart';
 export 'tickets_controller.dart';
 export 'tickets_texts.dart';
+export 'widgets/record_action_row.dart';
 export 'widgets/record_card_actions.dart';
 export 'widgets/record_menu_rows.dart';
 export 'widgets/ticket_action_sheet.dart';

@@ -103,6 +103,8 @@ class WorkspaceTour {
     SelectionAction.edit => 'Edit',
     SelectionAction.forward => 'Forward',
     SelectionAction.formMenu => 'Form actions',
+    SelectionAction.copyLink => 'Copy link',
+    SelectionAction.unread => 'Mark as unread',
   };
 
   /// With one of my notes on screen the note steps point at it; without one

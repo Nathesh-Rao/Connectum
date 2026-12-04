@@ -38,9 +38,11 @@ class PickedAttachment {
     required this.mime,
     required this.bytes,
     this.modifiedMs = 0,
+    this.uploadName,
+    this.durationSeconds,
   });
 
-  /// The tag's kind: `image` or `file`.
+  /// The tag's kind: `image`, `file` or `audio` (a voice message).
   final String kind;
   final String path;
   final String name;
@@ -53,6 +55,19 @@ class PickedAttachment {
   final int modifiedMs;
 
   bool get isImage => kind == 'image';
+
+  /// The file name the upload carries when it is not [name].
+  final String? uploadName;
+
+  /// A voice message's length, for the tag's `dur`.
+  final int? durationSeconds;
+
+  /// What an error calls this file.
+  String get noun => switch (kind) {
+    'image' => 'photo',
+    'audio' => 'voice message',
+    _ => 'file',
+  };
 }
 
 /// A file the person chose that cannot go in: its name and why, as the end of
@@ -465,7 +480,7 @@ class AttachmentRepository {
     }
     if (image.bytes > limitOf(image.kind)) {
       throw AttachmentException(
-        'That ${image.isImage ? 'photo' : 'file'} is larger than ${limitText(image.kind)}.',
+        'That ${image.noun} is larger than ${limitText(image.kind)}.',
         isRetryable: false,
       );
     }
@@ -477,7 +492,7 @@ class AttachmentRepository {
         data: FormData.fromMap({
           'file': await MultipartFile.fromFile(
             image.path,
-            filename: image.name,
+            filename: image.uploadName ?? image.name,
             contentType: DioMediaType.parse(image.mime),
           ),
         }),
@@ -504,7 +519,7 @@ class AttachmentRepository {
             : image.mime,
       );
     } on DioException catch (e) {
-      throw _fail(e, image.isImage ? 'photo' : 'file');
+      throw _fail(e, image.noun);
     }
   }
 
@@ -514,7 +529,7 @@ class AttachmentRepository {
     final blob = file.bytes + blobOverhead;
     if (blob > maxBlobBytes || blob > limitOf(file.kind) + blobOverhead) {
       throw AttachmentException(
-        'That ${file.isImage ? 'photo' : 'file'} is larger than ${limitText(file.kind)}.',
+        'That ${file.noun} is larger than ${limitText(file.kind)}.',
         isRetryable: false,
       );
     }

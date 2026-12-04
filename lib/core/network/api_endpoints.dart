@@ -44,6 +44,13 @@ abstract final class ApiEndpoints {
   static const join = '/join';
   static const joinCheck = '/join/check';
 
+  // Document reading (OCR): availability (GET), reading (POST, the file as the
+  // body) and the mappings the organisation remembers per form
+  static const ocrStatus = '/ocr';
+  static const ocrRead = '/ocr';
+  static const ocrMapsList = '/ocr/maps/list';
+  static const ocrMapsSave = '/ocr/maps/save';
+
   // Files (relative to the server origin, not to [prefix])
   static const uploadFromOrigin = '/upload';
   static const formFilesFromOrigin = '$prefix/files';
@@ -56,7 +63,7 @@ abstract final class ApiEndpoints {
   static const uploadsPrefix = '/uploads/';
 
   /// REST path prefixes whose bodies are never logged (sign-in, OTP,
-  /// passwords, device approval, registration).
+  /// passwords, device approval, registration, scanned documents).
   static const sensitivePrefixes = [
     '/login',
     '/password',
@@ -67,6 +74,7 @@ abstract final class ApiEndpoints {
     session,
     '/device',
     '/e2e',
+    ocrStatus,
   ];
 
   static String _e(String part) => Uri.encodeComponent(part);

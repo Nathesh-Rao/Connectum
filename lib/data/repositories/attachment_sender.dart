@@ -85,6 +85,7 @@ class AttachmentSender {
     type: upload.file.mime,
     e2eKey: upload.e2eKey,
     e2eIv: upload.e2eIv,
+    dur: upload.file.durationSeconds,
   );
 
   /// How many files go up at the same time (the web's `PARALLEL`).
@@ -167,7 +168,7 @@ class AttachmentSender {
       AppLog.e('attachment_sender', e, st);
       upload.isFailed.value = true;
       upload.error.value =
-          "That ${upload.file.isImage ? 'photo' : 'file'} couldn't be uploaded. Try again.";
+          "That ${upload.file.noun} couldn't be uploaded. Try again.";
     } finally {
       upload.isUploading.value = false;
     }
@@ -191,9 +192,7 @@ class AttachmentSender {
       case SendResult.tooLong:
       case SendResult.invalid:
       case SendResult.noSession:
-        throw AttachmentException(
-          "That ${upload.file.isImage ? 'photo' : 'file'} couldn't be sent.",
-        );
+        throw AttachmentException("That ${upload.file.noun} couldn't be sent.");
     }
   }
 }

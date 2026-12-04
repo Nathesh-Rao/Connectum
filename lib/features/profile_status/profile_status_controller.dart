@@ -51,10 +51,8 @@ class ProfileStatusController extends GetxController {
 
   void _refresh() => isDirty.value = isStatusChanged || isPresenceChanged;
 
-  String get username => store.userId ?? '';
-  String get name => store.identity.value?.name.isNotEmpty == true
-      ? store.identity.value!.name
-      : username;
+  String get username => store.myHandle;
+  String get name => store.myDisplayName;
   String? get picture => avatars.urlOf(username);
 
   bool get isStatusChanged => StatusText.toSend(text.text) != _baseStatus;

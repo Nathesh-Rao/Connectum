@@ -11,6 +11,8 @@ enum SelectionAction {
   pin,
   edit,
   formMenu,
+  copyLink,
+  unread,
 }
 
 /// What one selected message allows, decided by its controller with the same
@@ -29,6 +31,8 @@ class SelectionTarget {
     this.canReact = false,
     this.hasFormMenu = false,
     this.canSave = false,
+    this.canCopyLink = false,
+    this.canUnread = false,
   });
 
   final String id;
@@ -45,6 +49,12 @@ class SelectionTarget {
 
   /// It carries files that can be saved to the device.
   final bool canSave;
+
+  /// The web's link to this message can be copied.
+  final bool canCopyLink;
+
+  /// "Mark as unread" (someone else's message).
+  final bool canUnread;
 }
 
 /// Which actions apply to a selection, and how many fit as icons. Pure, so it
@@ -75,7 +85,9 @@ class SelectionRules {
   static const overflowOrder = [
     SelectionAction.save,
     SelectionAction.copy,
+    SelectionAction.copyLink,
     SelectionAction.pin,
+    SelectionAction.unread,
     SelectionAction.edit,
     SelectionAction.formMenu,
   ];
@@ -101,6 +113,8 @@ class SelectionRules {
       SelectionAction.pin: isOne && first.canPin,
       SelectionAction.edit: isOne && first.canEdit,
       SelectionAction.formMenu: isOne && first.hasFormMenu,
+      SelectionAction.copyLink: isOne && first.canCopyLink,
+      SelectionAction.unread: isOne && first.canUnread,
     };
     final order = isEditIcon
         ? [

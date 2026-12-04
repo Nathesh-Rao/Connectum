@@ -11,6 +11,7 @@ import 'bubble_shape.dart';
 import 'bubble_shell.dart';
 import 'reaction_chips.dart';
 import 'stretch_column.dart';
+import 'link_preview_card.dart';
 import 'message_status_mark.dart';
 import 'unreadable_placeholder.dart';
 
@@ -138,10 +139,15 @@ class MessageBubble extends StatelessWidget {
           ? BubbleFooterPlacement.inline
           : BubbleFooterPlacement.below;
     }
+    // The time goes under a link's preview card, never over it.
+    if (m.linkPreview != null) return BubbleFooterPlacement.below;
     final forward = ForwardedText.parse(m.text, sender: m.sender);
     final parsed = AttachmentMessage.parse(forward.text);
     if (!parsed.hasFiles || parsed.words.isNotEmpty) {
       return BubbleFooterPlacement.inline;
+    }
+    if (parsed.files.length == 1 && parsed.files.first.isVoice) {
+      return BubbleFooterPlacement.shared;
     }
     return parsed.files.every((f) => f.isImage)
         ? BubbleFooterPlacement.overlay
@@ -237,6 +243,8 @@ class MessageBubble extends StatelessWidget {
             onReviewKey: onReviewKey,
             onOpenUnreadable: onOpenUnreadable,
           ),
+          if (m.linkPreview case final preview? when !m.isEncryptedUnsupported)
+            LinkPreviewCard(preview: preview, isMine: isMine),
           if (failed)
             Padding(
               padding: const EdgeInsets.only(top: AppSpacing.xxs),
@@ -602,13 +610,11 @@ class _Quote extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = ChatPalette.of(context);
     final o = original;
-    final text = o == null
-        ? 'Message #$replyTo'
-        : o.isEncryptedUnsupported
-        ? !o.isDecrypting && UnreadableReason.of(o.unreadableCode) != null
-              ? E2eTexts.waitingShort
-              : "Can't be read on this device"
-        : AttachmentMessage.shortOf(ForwardedText.parse(o.text).text);
+    final text = o == null ? 'Message #$replyTo' : MessagePreview.quoteLine(o);
+    final isVoice =
+        o != null &&
+        !o.isEncryptedUnsupported &&
+        AttachmentMessage.voiceOf(ForwardedText.parse(o.text).text) != null;
     final bar = isMine ? p.onOutgoingAccent : p.accent;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.xs),
@@ -649,17 +655,40 @@ class _Quote extends StatelessWidget {
                         color: isMine ? p.onOutgoing : p.accent,
                       ),
                     ),
-                    AppMentionText(
-                      text: text,
-                      style: AppText.caption.copyWith(
-                        color: isMine ? p.onOutgoingMeta : p.onSoft,
+                    if (isVoice)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.mic_rounded,
+                            size: AppSpacing.voiceBadgeIcon,
+                            color: isMine ? p.onOutgoingMeta : p.onSoft,
+                          ),
+                          const SizedBox(width: AppSpacing.xxs),
+                          Flexible(
+                            child: Text(
+                              text,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.caption.copyWith(
+                                color: isMine ? p.onOutgoingMeta : p.onSoft,
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    else
+                      AppMentionText(
+                        text: text,
+                        style: AppText.caption.copyWith(
+                          color: isMine ? p.onOutgoingMeta : p.onSoft,
+                        ),
+                        people: people,
+                        mentionColor: bar,
+                        mentionMeColor: bar,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      people: people,
-                      mentionColor: bar,
-                      mentionMeColor: bar,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
                   ],
                 ),
               ),

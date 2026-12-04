@@ -17,7 +17,7 @@ Opt-in, mobile only. Profile > Logs switch (default OFF). While OFF no file exis
     detail line (4 spaces: first 8 stack frames, E only)
     ... repeated 3 times
 ```
-Levels I, W, E. The caller comes from the stack and is worked out only while logging is on. Identical consecutive entries collapse. Header (80 `=` rule) is written at creation and when the switch re-starts on an existing file; a plain restart writes `SESSION START <time> | app <version>`. `CONTEXT user=... org=...` is written when the signed-in user or organisation changes.
+Levels I, W, E. The caller comes from the stack and is worked out only while logging is on. Identical consecutive entries collapse. Header (80 `=` rule) is written at creation and when the switch re-starts on an existing file; a plain restart writes `SESSION START <time> | app <version>`. `CONTEXT user=... org=...` is written when the sign-in state or organisation changes; `user` only says `signed in` (never a name, username or e-mail).
 
 ## What is logged
 Every `AppLog.e` (type and context only, never the error text), unhandled errors (Flutter, platform, isolate) with stack, `sdCall` results (action, ok/failed, code, ms), socket state and reconnects, session events, outbox events (queued, send, sent, failed, retry), form submit results (name, status, cid, posted to chat), E2E setup phase, push token and permission, notification received/opened, lifecycle, connectivity, DB open and schema version, app version change.

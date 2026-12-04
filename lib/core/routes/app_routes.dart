@@ -14,6 +14,7 @@ class AppRoutes {
   static const submissionDetail = '/submissions/:id';
   static const structRecords = '/struct-records';
   static const workspace = '/workspace';
+  static const saved = '/saved';
   static const smartView = '/smart-view';
   static const inbox = '/inbox';
   static const form = '/form';
@@ -56,6 +57,7 @@ class AppRoutes {
   static const debugPhotoCrop = '/debug/photo-crop';
   static const debugRefresh = '/debug/refresh';
   static const debugCrashTest = '/debug/crashtest';
+  static const debugOcr = '/debug/ocr';
   static const debugFormJson = '/debug/form-json';
   static const debugScreenshots = '/debug/screenshots';
   static const debugScreenshotsScene = '/debug/screenshots/:scene';

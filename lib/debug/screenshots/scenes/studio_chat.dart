@@ -9,6 +9,9 @@ import 'package:connectum/core/widgets/widgets.dart';
 import 'package:connectum/data/models/models.dart';
 import 'package:connectum/features/conversation/conversation.dart';
 import 'package:connectum/features/tickets/tickets.dart';
+import '../../../data/voice/voice_player_service.dart';
+import '../../../features/conversation/voice/voice_composer.dart';
+import '../../../features/conversation/voice/voice_recorder.dart';
 import '../data/studio_art.dart';
 import '../data/studio_clock.dart';
 import 'studio_thread.dart';
@@ -24,7 +27,11 @@ class StudioComposer {
     this.edit,
     this.tray = const [],
     this.emoji = StudioEmojiState.none,
+    this.voice,
   });
+
+  /// The recording side, fixed in one state.
+  final VoiceRecorder? voice;
 
   final StudioEmojiState emoji;
   final String text;
@@ -47,7 +54,11 @@ class StudioChat extends StatefulWidget {
     this.typingLabel,
     this.composer = const StudioComposer(),
     this.selected = const [],
+    this.player,
   });
+
+  /// Draws voice messages in the thread.
+  final VoicePlayerService? player;
 
   final StudioThread thread;
   final String title;
@@ -111,6 +122,10 @@ class _StudioChatState extends State<StudioChat> {
     canCopy: m.text.trim().isNotEmpty,
     canDelete: m.isMine,
     canEdit: m.isMine && m.kind != 'form' && !m.isEncrypted,
+    canStar: m.kind != 'form',
+    canPin: m.kind != 'form',
+    canCopyLink: m.kind != 'form',
+    canUnread: !m.isMine,
   );
 
   List<SelectionBarItem> _barItems() {
@@ -126,6 +141,14 @@ class _StudioChatState extends State<StudioChat> {
           SelectionAction.forward => _item(a, Icons.shortcut, 'Forward'),
           SelectionAction.copy => _item(a, Icons.copy, 'Copy'),
           SelectionAction.edit => _item(a, Icons.edit_outlined, 'Edit'),
+          SelectionAction.star => _item(a, Icons.bookmark_border, 'Save'),
+          SelectionAction.pin => _item(a, Icons.push_pin_outlined, 'Pin'),
+          SelectionAction.copyLink => _item(a, Icons.link, 'Copy link'),
+          SelectionAction.unread => _item(
+            a,
+            Icons.mark_chat_unread_outlined,
+            'Mark as unread',
+          ),
           SelectionAction.retry => _item(a, Icons.refresh, 'Retry'),
           SelectionAction.formMenu => _item(
             a,
@@ -258,6 +281,11 @@ class _StudioChatState extends State<StudioChat> {
       ChatItemKind.day => DayDivider(label: item.label, gapAbove: gap),
       ChatItemKind.unread => UnreadDivider(label: item.label, gapAbove: gap),
       ChatItemKind.system => SystemRow(text: item.label, gapAbove: gap),
+      ChatItemKind.connect => ConnectNoticeRow(
+        text: item.label,
+        onAsk: item.canAsk ? () {} : null,
+        gapAbove: gap,
+      ),
       ChatItemKind.loadingOlder => const LoadingOlderRow(),
       ChatItemKind.olderError => OlderErrorRow(onRetry: () {}),
       ChatItemKind.start => const StartRow(),
@@ -281,7 +309,14 @@ class _StudioChatState extends State<StudioChat> {
       onOpenOriginal: m.replyTo == null ? null : () {},
       reactions: t.reactions[m.msgId] ?? const [],
       onReact: (_) {},
-      attachmentOf: (tag) => studioAttachment(tag, isMine: m.isMine),
+      attachmentOf: (tag) => tag.isVoice && widget.player != null
+          ? VoiceBubble(
+              player: widget.player!,
+              item: studioVoiceItem(tag, isMine: m.isMine),
+              isMine: m.isMine,
+              sender: m.isMine ? 'you' : m.sender,
+            )
+          : studioAttachment(tag, isMine: m.isMine),
       imagesOf: (images) => AttachmentGrid(
         count: images.length,
         tileOf: (i) => StudioPicture(seed: StudioText.seedOf(images[i])),
@@ -346,6 +381,10 @@ class _StudioChatState extends State<StudioChat> {
     );
   }
 
+  Widget _recording(VoiceRecorder? recorder, Widget surface) => recorder == null
+      ? surface
+      : VoiceComposerArea(recorder: recorder, child: surface);
+
   Widget _composer() {
     final c = widget.composer;
     final edit = c.edit;
@@ -361,7 +400,7 @@ class _StudioChatState extends State<StudioChat> {
           : reply != null
           ? ComposerReplyCard(
               message: reply,
-              quote: AttachmentMessage.shortOf(
+              quote: AttachmentMessage.quoteOf(
                 ForwardedText.parse(reply.text).text,
               ),
               people: widget.thread.people,
@@ -385,6 +424,7 @@ class _StudioChatState extends State<StudioChat> {
             )
           : null,
       input: ComposerInputRow(
+        mic: c.voice == null ? null : VoiceMicButton(recorder: c.voice!),
         textController: _text,
         focusNode: _focus,
         emoji: _emoji,
@@ -398,12 +438,21 @@ class _StudioChatState extends State<StudioChat> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        surface,
+        _recording(c.voice, surface),
         EmojiPanelSlot(emoji: _emoji),
       ],
     );
   }
 }
+
+VoiceItem studioVoiceItem(AttachmentTag tag, {required bool isMine}) =>
+    VoiceItem(
+      key: tag.url,
+      conversationId: 'studio',
+      tag: tag,
+      seconds: tag.seconds,
+      isReceived: !isMine,
+    );
 
 /// A picture or file inside a bubble, drawn with the real frame and the real
 /// document card; the picture is made in code.

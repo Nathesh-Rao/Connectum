@@ -451,7 +451,7 @@ void main() {
     });
 
     test(
-      'pins_changed deleted for another conversation changes nothing',
+      'pins_changed deleted for another message changes nothing',
       () async {
         await addNote(7);
         await repo.togglePin('7');
@@ -461,7 +461,7 @@ void main() {
         await emit({
           'type': 'sd_event',
           'event': 'pins_changed',
-          'data': {'conv': 'dm:bob', 'id': 7, 'pinned': false, 'deleted': true},
+          'data': {'conv': 'dm:bob', 'id': 99, 'pinned': false, 'deleted': true},
         });
         await fire();
         expect(repo.pinned.map((m) => m.msgId), ['7']);
@@ -469,12 +469,25 @@ void main() {
       },
     );
 
-    test('pins_changed of another conversation is not read', () async {
+    test('pins_changed of a chat reads that chat\'s pins', () async {
+      socket.answers[MarkCmd.pins] = pins([]);
       await emit({
         'type': 'sd_event',
         'event': 'pins_changed',
         'data': {'conv': 'dm:bob', 'id': 1, 'pinned': true, 'by': 'bob'},
       });
+      await fire();
+      expect(socket.calls.single.args, {'conv': 'dm:bob'});
+    });
+
+    test('the general room and team chats have no pins to read', () async {
+      for (final conv in ['global', 'host:x']) {
+        await emit({
+          'type': 'sd_event',
+          'event': 'pins_changed',
+          'data': {'conv': conv, 'id': 1, 'pinned': true},
+        });
+      }
       await fire();
       expect(socket.calls, isEmpty);
     });

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:connectum/core/log/log.dart';
+import 'package:connectum/core/utils/utils.dart';
+import 'package:connectum/core/widgets/widgets.dart';
 import 'package:connectum/data/models/models.dart';
 import 'package:connectum/data/repositories/repositories.dart';
 import 'package:connectum/data/socket/socket.dart';
@@ -32,7 +34,32 @@ class ChatInfoController extends GetxController {
     this.inbox,
     this.profiles,
     this.presence,
+    this.connections,
   });
+
+  /// My connections: a connected person's page offers Disconnect; null in
+  /// tests.
+  final ConnectionsRepository? connections;
+
+  /// This is a direct chat with someone I am connected with. Reads Rx values.
+  bool get canDisconnect {
+    final peer = conversation?.peer;
+    return peer != null && (connections?.isConnected(peer) ?? false);
+  }
+
+  /// Ends the connection (the person confirmed): the row goes at once and
+  /// comes back when the server refuses.
+  Future<void> disconnect() async {
+    final peer = conversation?.peer;
+    final people = connections;
+    if (peer == null || people == null) return;
+    final problem = await people.disconnect(peer);
+    if (problem != null) {
+      AppNotices.error(problem);
+    } else {
+      AppNotices.show(ConnectionTexts.disconnected(peer));
+    }
+  }
 
   final String conversationId;
 

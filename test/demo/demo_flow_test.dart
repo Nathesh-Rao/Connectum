@@ -34,6 +34,7 @@ class _Session extends Fake implements SessionRepository {
     required String token,
     int? expiresTs,
     String? orgName,
+    String? userName,
   }) => store.save(SessionInfo(orgId: orgId, userId: userId), token);
 }
 

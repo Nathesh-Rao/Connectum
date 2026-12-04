@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:connectum/data/models/models.dart';
 import 'package:get/get.dart';
+import 'package:connectum/features/inbox/approval_responder.dart';
 
 import '../../core/crash/crash_breadcrumbs.dart';
 
@@ -54,6 +56,7 @@ class SmartViewController extends GetxController {
     required this.tickets,
     required this.submissions,
     required this.newTicketDetail,
+    this.answers,
     SmartViewPrefs? prefs,
     this.files,
     this.views,
@@ -66,6 +69,10 @@ class SmartViewController extends GetxController {
   final TicketRepository tickets;
   final SubmissionRepository submissions;
   final TicketDetailController Function(int id) newTicketDetail;
+
+  /// Answers a request that waits on a record of the list; null where
+  /// requests are not set up.
+  final ApprovalResponder? answers;
   final SmartViewPrefs prefs;
 
   /// Fetches the files of records for the viewer; null: no file viewer.
@@ -1059,6 +1066,25 @@ class SmartViewController extends GetxController {
   void openRecordMenu(int id) =>
       fireAndLog('smart_view_controller', () => tickets.ensureMenu(id));
 
+  /// The record's own screen (its History is there).
+  void openRecord(int id) => Get.toNamed(AppRoutes.ticketOf(id));
+
+  /// What a card's record was delivered with, so no `records.summary` read
+  /// is needed.
+  RecordSummary summaryOf(SvSource source, SvRow row) {
+    final field = source.table?.field;
+    final status = field == null ? '' : idText(row.values[field]);
+    return RecordSummary(
+      status: status,
+      holder: row.holder,
+      claimants: row.claimants,
+      completion: row.completion,
+      isFinal: source.table?.isFinal(status) ?? false,
+      ts: row.ts,
+      by: row.by,
+    );
+  }
+
   TicketDetailController detailOf(int id) => _details.putIfAbsent(id, () {
     final c = newTicketDetail(id);
     c.onInit();
@@ -1077,6 +1103,7 @@ class SmartViewController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    answers?.start();
     if (tour == null) return;
     void schedule() => _tourTrigger.schedule();
     _tourWorkers.addAll([

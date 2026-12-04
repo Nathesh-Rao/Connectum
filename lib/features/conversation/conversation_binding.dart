@@ -16,6 +16,8 @@ import '../../data/ai/ai_repository.dart';
 import '../../data/ai/ai_setup_cache.dart';
 import '../../data/attachment_cache.dart';
 import '../../data/session_store.dart';
+import '../../data/voice/voice_player_service.dart';
+import '../../data/voice/voice_recorder_gateway.dart';
 import 'conversation_controller.dart';
 
 /// Puts one controller per conversation id (its tag), so another route's
@@ -59,6 +61,12 @@ class ConversationBinding extends Bindings {
         saver: Get.isRegistered<DeviceSaveService>()
             ? Get.find<DeviceSaveService>()
             : null,
+        voicePlayer: Get.isRegistered<VoicePlayerService>()
+            ? Get.find<VoicePlayerService>()
+            : null,
+        recorderGateway: Get.isRegistered<VoicePlayerService>()
+            ? VoiceRecorderGateway()
+            : null,
         tickets: Get.find<TicketRepository>(),
         aiRepository: Get.find<AiRepository>(),
         aiSetup: Get.find<AiSetupCache>(),
@@ -73,8 +81,14 @@ class ConversationBinding extends Bindings {
                 pictureOf: avatars.urlOf,
                 isOnline: () => connectivity.hasNetwork.value,
               ),
+        connections: Get.isRegistered<ConnectionsRepository>()
+            ? Get.find<ConnectionsRepository>()
+            : null,
         tour: tours == null ? null : ConversationTour(service: tours),
         emojiRecents: Get.find<EmojiRecentsRepository>(),
+        marks: Get.isRegistered<MarksRepository>()
+            ? Get.find<MarksRepository>()
+            : null,
         commandsTour: tours == null
             ? null
             : CommandsTour(

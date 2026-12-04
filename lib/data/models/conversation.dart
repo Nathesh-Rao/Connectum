@@ -113,6 +113,12 @@ class Conversation {
   /// `lastKind` of a row whose preview is a waiting approval.
   static const kApprovalPreview = 'approval';
 
+  /// `lastKind` of a connection I have no chat with yet: listed as the web
+  /// lists it, with nothing kept on the server (no pin, no mute).
+  static const kConnection = 'connection';
+
+  bool get isConnectionOnly => lastKind == kConnection;
+
   Conversation _copy({
     String? title,
     bool? isPinned,

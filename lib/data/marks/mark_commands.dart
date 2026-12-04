@@ -44,6 +44,22 @@ class MarkCmd {
   static Map<String, dynamic> pinsArgs(String conv) => {'conv': conv};
 
   static const savedIdsArgs = <String, dynamic>{'ids': true};
+
+  /// The server pages at most 100; the web asks 30.
+  static const savedPage = 30;
+
+  static Map<String, dynamic> savedPageArgs(int offset) => {
+    'limit': savedPage,
+    'offset': offset,
+  };
+
+  /// `conv` values that take a pin: a direct chat, a group, or my own notes
+  /// (`self`). Never the general room or a team chat.
+  static bool isPinnable(String conv) =>
+      conv == 'self' || conv.startsWith('dm:') || conv.startsWith('group:');
+
+  /// `conv` values that take Save: the pinnable ones and the general room.
+  static bool isMarkable(String conv) => isPinnable(conv) || conv == 'global';
 }
 
 class MarkEvents {
@@ -58,4 +74,13 @@ class MarkEvents {
 
   /// `{messageId}`: the note and its marks are gone.
   static const selfDeleted = 'self_deleted';
+
+  /// Every "deleted for everyone" event (general room, direct chat, group,
+  /// My Work Space): the message's marks go at once.
+  static const deleted = {
+    'deleted',
+    'dm_deleted',
+    'group_deleted',
+    selfDeleted,
+  };
 }

@@ -38,7 +38,7 @@ App Store Connect takes 1290 x 2796 for the 6.9" iPhone and 2064 x 2752 for the 
 
 ### Chat
 
-`chat_group`, `chat_list_swipe` (the chat list with a row swiped left: Pin, Mute, Rename), `chat_approvals`, `chat_direct`, `chat_composer_tray`, `chat_composer_reply`, `chat_composer_edit`, `chat_composer_emoji_panel`, `chat_composer_emoji_suggestion`, `chat_selection`, `chat_states`.
+`chat_group`, `chat_list_swipe` (the chat list with a row swiped left: Pin, Mute, Rename), `chat_approvals`, `connection_request_workspace`, `connection_request_chat`, `chat_list_with_requests` (a waiting form's row and connections with no chat yet), `chat_direct`, `chat_composer_tray`, `chat_composer_reply`, `chat_composer_edit`, `chat_composer_emoji_panel`, `chat_composer_emoji_suggestion`, `chat_selection`, `chat_states`, `voice_recording`, `voice_locked`, `voice_preview`, `voice_bubbles` (sent, received, playing, in a group).
 
 ### Notifications
 

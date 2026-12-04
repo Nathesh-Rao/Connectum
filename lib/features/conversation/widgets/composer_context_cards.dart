@@ -72,7 +72,29 @@ class ComposerReplyCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: AppText.label.copyWith(color: accent),
                         ),
-                        if (people == null)
+                        if (AttachmentMessage.voiceOf(
+                              ForwardedText.parse(message.text).text,
+                            ) !=
+                            null)
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.mic_rounded,
+                                size: AppSpacing.voiceBadgeIcon,
+                                color: AppColors.muted,
+                              ),
+                              const SizedBox(width: AppSpacing.xxs),
+                              Expanded(
+                                child: Text(
+                                  quote,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppText.caption,
+                                ),
+                              ),
+                            ],
+                          )
+                        else if (people == null)
                           Text(
                             quote,
                             maxLines: 2,

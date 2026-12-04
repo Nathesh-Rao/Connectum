@@ -118,6 +118,10 @@ void main() {
       ),
       'join': '$p${ApiEndpoints.join}',
       'joinCheck': '$p${ApiEndpoints.joinCheck}',
+      'ocrStatus': '$p${ApiEndpoints.ocrStatus}',
+      'ocrRead': '$p${ApiEndpoints.ocrRead}',
+      'ocrMapsList': '$p${ApiEndpoints.ocrMapsList}',
+      'ocrMapsSave': '$p${ApiEndpoints.ocrMapsSave}',
       'uploadFromOrigin': ApiEndpoints.uploadFromOrigin,
       'formFilesFromOrigin': ApiEndpoints.formFilesFromOrigin,
       'fileFromOrigin': ApiEndpoints.fileFromOrigin(

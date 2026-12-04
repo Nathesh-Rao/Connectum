@@ -24,6 +24,7 @@ abstract final class WsActions {
   static const usersSearch = 'users.search';
   static const assocList = 'assoc.list';
   static const assocInvite = 'assoc.invite';
+  static const assocRemove = 'assoc.remove';
   static const reqList = 'req.list';
   static const reqTeam = 'req.team';
   static const reqRespond = 'req.respond';
@@ -47,6 +48,7 @@ abstract final class WsActions {
   static const convRead = 'conv.read';
   static const convDelivered = 'conv.delivered';
   static const convReaders = 'conv.readers';
+  static const convUnread = 'conv.unread';
   static const recordNames = 'record.names';
   static const recordRename = 'record.rename';
   static const orgName = 'org.name';
@@ -119,4 +121,26 @@ abstract final class WsCommands {
   static const cmds = '/cmds';
   static const cmdComplete = '/cmdcomplete';
   static const hashHelp = '#help';
+}
+
+/// The `event` names of `sd_event` frames the connection and thread code
+/// listens for (received, never sent).
+abstract final class SdEvents {
+  static const frame = 'sd_event';
+  static const requestCreated = 'request_created';
+  static const requestResolved = 'request_resolved';
+  static const associationsChanged = 'associations_changed';
+  static const membershipAdded = 'membership_added';
+}
+
+/// The `type` of received chat frames named outside the message code.
+abstract final class WsEvents {
+  static const groupSystem = 'group_system';
+  static const addedToGroup = 'added_to_group';
+  static const linkPreview = 'link_preview';
+  static const dmLinkPreview = 'dm_link_preview';
+  static const groupLinkPreview = 'group_link_preview';
+
+  /// `{id, change, conversation}`: one of my devices changed a chat's state.
+  static const conversationChanged = 'conversation_changed';
 }

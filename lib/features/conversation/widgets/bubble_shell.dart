@@ -18,6 +18,10 @@ enum BubbleFooterPlacement {
   /// caption.
   overlay,
 
+  /// On the content's own last line: the content fills its start and leaves
+  /// the end free (a voice message's length sits beside the time).
+  shared,
+
   /// No footer.
   none,
 }
@@ -217,7 +221,7 @@ class ChatBubbleShell extends StatelessWidget {
     );
     final Widget inner = switch (where) {
       BubbleFooterPlacement.none => content,
-      BubbleFooterPlacement.inline => Stack(
+      BubbleFooterPlacement.inline || BubbleFooterPlacement.shared => Stack(
         children: [
           content,
           PositionedDirectional(

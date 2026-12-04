@@ -10,6 +10,7 @@ import 'package:connectum/features/chats/chats.dart';
 import 'package:connectum/features/inbox/inbox.dart';
 import 'package:connectum/features/smart_view/smart_view.dart';
 import 'package:connectum/features/submissions/submissions.dart';
+import 'home_back.dart';
 import 'home_shell_controller.dart';
 import 'home_tab.dart';
 
@@ -60,11 +61,9 @@ class HomeShellView extends GetView<HomeShellController> {
     final media = MediaQuery.of(context);
     final navHeight = AppBottomNav.heightFor(context);
     return Obx(
-      () => PopScope(
-        canPop: !c.isTourActive,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) c.cancelTour();
-        },
+      () => HomeBackGuard(
+        flow: c.back,
+        isTourActive: c.isTourActive,
         child: _scaffold(c, media, navHeight),
       ),
     );

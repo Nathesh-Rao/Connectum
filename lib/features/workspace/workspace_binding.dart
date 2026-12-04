@@ -4,11 +4,13 @@ import 'package:connectum/core/tour/tour.dart';
 import 'package:connectum/data/repositories/repositories.dart';
 import 'package:connectum/data/socket/socket.dart';
 import 'package:connectum/features/commands/commands.dart';
+import 'package:connectum/features/conversation/conversation.dart';
 import 'package:connectum/features/home_shell/home_shell.dart';
 import 'package:connectum/features/tickets/tickets.dart';
 import '../../data/session_store.dart';
 import 'workspace_tour.dart';
 import 'workspace_controller.dart';
+import '../../data/voice/voice_player_service.dart';
 
 class WorkspaceBinding extends Bindings {
   @override
@@ -18,7 +20,26 @@ class WorkspaceBinding extends Bindings {
           ? Get.find<TourService>()
           : null;
       late final WorkspaceController controller;
+      final store = Get.find<SessionStore>();
+      final connectivity = Get.find<ConnectivityService>();
       return controller = WorkspaceController(
+        approvals: Get.isRegistered<ApprovalRepository>()
+            ? ChatApprovals(
+                approvals: Get.find<ApprovalRepository>(),
+                peer: '',
+                isWorkspace: true,
+                me: () => (store.userId ?? '').toLowerCase(),
+                nameOf: Get.find<TicketRepository>().nameOf,
+                pictureOf: Get.find<PeopleAvatars>().urlOf,
+                isOnline: () => connectivity.hasNetwork.value,
+              )
+            : null,
+        feed: Get.isRegistered<FeedRepository>()
+            ? Get.find<FeedRepository>()
+            : null,
+        voicePlayer: Get.isRegistered<VoicePlayerService>()
+            ? Get.find<VoicePlayerService>()
+            : null,
         submissions: Get.find<SubmissionRepository>(),
         store: Get.find<SessionStore>(),
         connectivity: Get.find<ConnectivityService>(),
@@ -29,6 +50,7 @@ class WorkspaceBinding extends Bindings {
         commands: Get.find<CommandRepository>(),
         messages: Get.find<MessageRepository>(),
         marks: Get.find<MarksRepository>(),
+        conversations: Get.find<ConversationRepository>(),
         workspace: Get.find<WorkspaceRepository>(),
         tickets: Get.find<TicketRepository>(),
         smartView: Get.find<SmartViewRepository>(),

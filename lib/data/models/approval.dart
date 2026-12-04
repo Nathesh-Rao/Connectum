@@ -79,6 +79,9 @@ class Approval {
     this.previousApproverName = '',
     this.previousApproverActive = true,
     this.cameBack,
+    this.group = '',
+    this.toName = '',
+    this.membershipLabel = '',
   });
 
   static const pending = 'pending';
@@ -155,6 +158,15 @@ class Approval {
   /// The record a submission request is about (`submissionId`).
   final int? submissionId;
 
+  /// `data.group` of a group invitation.
+  final String group;
+
+  /// Who an introduction (`handover`) is to.
+  final String toName;
+
+  /// `data.label` of a `membership` request ("an employee (...)").
+  final String membershipLabel;
+
   /// It came from `req.team`: a direct report raised it (read only).
   final bool isTeam;
 
@@ -223,6 +235,9 @@ class Approval {
     previousApproverName: previousApproverName,
     previousApproverActive: previousApproverActive,
     cameBack: cameBack,
+    group: group,
+    toName: toName,
+    membershipLabel: membershipLabel,
   );
 
   /// The same request marked as one of a direct report's (`req.team`).
@@ -298,6 +313,11 @@ class Approval {
       previousApproverName: _text(json['previousApproverName']),
       previousApproverActive: json['previousApproverActive'] != false,
       cameBack: ApprovalCameBack.tryParse(data['returned']),
+      group: _text(data['group']),
+      toName: _text(json['toName']).isNotEmpty
+          ? _text(json['toName'])
+          : _text(data['to']),
+      membershipLabel: _text(data['label']),
       submissionId: json['type'] == submissionType
           ? idNumber(json['submissionId'])
           : null,

@@ -73,6 +73,10 @@ class FakeSession extends Fake implements SessionStore {
   String? get orgId => 'org';
   @override
   String? get userId => 'me';
+  @override
+  String get myDisplayName => 'Me Myself';
+  @override
+  String get myHandle => 'me';
 }
 
 class FakeAvatars extends Fake implements PeopleAvatars {

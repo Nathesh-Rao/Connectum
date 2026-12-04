@@ -219,6 +219,15 @@ class StudioText {
   static String files(List<AttachmentTag> tags, [String words = '']) =>
       '${tags.map((t) => t.build()).join(' ')}${words.isEmpty ? '' : ' $words'}';
 
+  static AttachmentTag voice(String id, int seconds) => AttachmentTag(
+    kind: 'audio',
+    name: VoiceNote.nameOf(seconds),
+    size: '',
+    url: '/uploads/studio-voice-$id.m4a',
+    type: VoiceNote.mime,
+    dur: seconds,
+  );
+
   static AttachmentTag picture(int seed, {String size = '2.1 MB'}) =>
       AttachmentTag(
         kind: 'image',

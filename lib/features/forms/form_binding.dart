@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../../data/form_logic/form_logic_service.dart';
 import '../../data/location/geocoder_service.dart';
 import '../../data/location/google_lookup.dart';
+import '../../data/ocr/ocr_documents.dart';
 import 'package:connectum/data/repositories/repositories.dart';
 import 'package:connectum/data/socket/socket.dart';
 import '../../data/session_store.dart';
@@ -29,6 +30,10 @@ class FormBinding extends Bindings {
         places: FormPlaces(
           geocoder: GeocoderService(google: Get.find<GoogleLookup>()),
         ),
+        ocrRepository: Get.isRegistered<OcrRepository>()
+            ? Get.find<OcrRepository>()
+            : null,
+        ocrDocuments: OcrDocuments(),
       ),
       tag: launch.tag,
     );

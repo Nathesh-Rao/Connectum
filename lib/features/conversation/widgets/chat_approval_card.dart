@@ -10,7 +10,7 @@ import '../chat_approvals.dart';
 import 'bubble_shape.dart';
 import 'bubble_shell.dart';
 
-/// One request as a card inside a direct chat, left aligned like a received
+/// One request as a card inside a direct chat or My Work Space, left aligned like a received
 /// bubble. It is the Inbox card ([ApprovalCardView]) with the chat's own
 /// state: the answer buttons open the same sheets, and an answer is sent
 /// through the one repository, so the Inbox and the chat agree. While the
@@ -41,8 +41,10 @@ class ChatApprovalCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = request;
+    final me = approvals.me();
     final rows = [
-      for (final (n, v) in ApprovalPane.detailRows(a)) InboxCardRow.plain(n, v),
+      for (final (n, v) in ApprovalThreadText.rows(a, me))
+        InboxCardRow.plain(n, v),
     ];
     final all = ApprovalRules.actionsFor(a);
     final p = ChatPalette.of(context);
@@ -73,6 +75,7 @@ class ChatApprovalCard extends StatelessWidget {
                     bubbleShape: shape,
                     bubbleGutter: RecordBubbleFrame.gutterOf(isMine: false),
                     request: a,
+                    title: ApprovalThreadText.title(a, me),
                     name: approvals.whoOf(a),
                     picture: approvals.pictureOf(a.fromUser),
                     actions: actions,

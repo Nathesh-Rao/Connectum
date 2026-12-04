@@ -1,5 +1,6 @@
 // Barrel: public API of the conversation feature. Export lines only.
 
+export 'chat_approvals.dart';
 export 'conversation_binding.dart';
 export 'conversation_controller.dart';
 export 'conversation_view.dart';
@@ -12,20 +13,29 @@ export 'emoji/emoji_panel_slot.dart';
 export 'emoji/emoji_suggester.dart';
 export 'models/chat_item.dart';
 export 'models/command_prompt.dart';
+export 'models/connect_notice.dart';
 export 'models/document_info.dart';
+export 'models/forward.dart';
+export 'models/forward_delivery.dart';
+export 'voice/voice_bubble.dart';
 export 'widgets/attachment_carousel.dart';
 export 'widgets/attachment_grid.dart';
 export 'widgets/bubble_shape.dart';
+export 'widgets/bubble_shell.dart';
+export 'widgets/chat_approval_card.dart';
 export 'widgets/chat_rows.dart';
 export 'widgets/chat_thread_list.dart';
 export 'widgets/commands_panel.dart';
 export 'widgets/composer_context_cards.dart';
 export 'widgets/composer_surface.dart';
+export 'widgets/connect_notice_row.dart';
 export 'widgets/conversation_composer.dart';
 export 'widgets/conversation_header.dart';
 export 'widgets/document_card.dart';
 export 'widgets/e2e_notice.dart';
 export 'widgets/e2e_sheets.dart';
+export 'widgets/forward_sheet.dart';
+export 'widgets/link_preview_card.dart';
 export 'widgets/message_bubble.dart';
 export 'widgets/message_status_mark.dart';
 export 'widgets/reaction_chips.dart';

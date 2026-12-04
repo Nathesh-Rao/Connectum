@@ -53,6 +53,18 @@ class ApprovalRules {
   /// `reason` and `comment` are trimmed text of at most this many characters.
   static const maxText = 500;
 
+  /// The request of record [recordId] among [requests]: the waiting one, else
+  /// the first found.
+  static Approval? requestFor(int recordId, Iterable<Approval> requests) {
+    Approval? found;
+    for (final a in requests) {
+      if (a.submissionId != recordId || !a.isSubmission) continue;
+      if (a.isPending) return a;
+      found ??= a;
+    }
+    return found;
+  }
+
   /// Nothing when the person cannot answer: the request is then read-only.
   /// Approve, Return (forms only) and Decline, in that order.
   static List<ApprovalAction> actionsFor(Approval r) {

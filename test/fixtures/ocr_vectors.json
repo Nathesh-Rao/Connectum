@@ -1,0 +1,9894 @@
+{
+ "unicode": "17.0",
+ "strings": [
+  {
+   "in": "பெயர்",
+   "norm": "பெயர்",
+   "words": "பெயர்",
+   "hash": 2919607718846801,
+   "label": true
+  },
+  {
+   "in": "பிறந்த தேதி: 04/07/1990",
+   "norm": "பிறந்ததேதி04071990",
+   "words": "பிறந்த தேதி 04 07 1990",
+   "hash": 4960771957032578,
+   "label": false
+  },
+  {
+   "in": "இந்திய அரசு",
+   "norm": "இந்தியஅரசு",
+   "words": "இந்திய அரசு",
+   "hash": 5497346071998453,
+   "label": true
+  },
+  {
+   "in": "పేరు",
+   "norm": "పేరు",
+   "words": "పేరు",
+   "hash": 7387349854335884,
+   "label": true
+  },
+  {
+   "in": "పుట్టిన తేదీ",
+   "norm": "పుట్టినతేదీ",
+   "words": "పుట్టిన తేదీ",
+   "hash": 932279598532979,
+   "label": true
+  },
+  {
+   "in": "భారత ప్రభుత్వం",
+   "norm": "భారతప్రభుత్వం",
+   "words": "భారత ప్రభుత్వం",
+   "hash": 4643947990070942,
+   "label": true
+  },
+  {
+   "in": "ಹೆಸರು",
+   "norm": "ಹೆಸರು",
+   "words": "ಹೆಸರು",
+   "hash": 7146577160265948,
+   "label": true
+  },
+  {
+   "in": "ಜನ್ಮ ದಿನಾಂಕ",
+   "norm": "ಜನ್ಮದಿನಾಂಕ",
+   "words": "ಜನ್ಮ ದಿನಾಂಕ",
+   "hash": 7103580544787378,
+   "label": true
+  },
+  {
+   "in": "ಭಾರತ ಸರ್ಕಾರ",
+   "norm": "ಭಾರತಸರ್ಕಾರ",
+   "words": "ಭಾರತ ಸರ್ಕಾರ",
+   "hash": 2958096593360472,
+   "label": true
+  },
+  {
+   "in": "नाम",
+   "norm": "नाम",
+   "words": "नाम",
+   "hash": 790178749577693,
+   "label": true
+  },
+  {
+   "in": "जन्म तिथि / DOB",
+   "norm": "जन्मतिथिdob",
+   "words": "जन्म तिथि dob",
+   "hash": 7152226617544278,
+   "label": true
+  },
+  {
+   "in": "भारत सरकार",
+   "norm": "भारतसरकार",
+   "words": "भारत सरकार",
+   "hash": 8637061898821012,
+   "label": true
+  },
+  {
+   "in": "الاسم",
+   "norm": "الاسم",
+   "words": "الاسم",
+   "hash": 8274493916299157,
+   "label": true
+  },
+  {
+   "in": "تاريخ الميلاد: ١٩٩٠",
+   "norm": "تاريخالميلاد١٩٩٠",
+   "words": "تاريخ الميلاد ١٩٩٠",
+   "hash": 6917133969008689,
+   "label": true
+  },
+  {
+   "in": "حكومة",
+   "norm": "حكومة",
+   "words": "حكومة",
+   "hash": 7900936775344496,
+   "label": true
+  },
+  {
+   "in": "Prénom",
+   "norm": "prénom",
+   "words": "prénom",
+   "hash": 4764446247869238,
+   "label": true
+  },
+  {
+   "in": "Adresse électronique",
+   "norm": "adresseélectronique",
+   "words": "adresse électronique",
+   "hash": 7527094712369214,
+   "label": true
+  },
+  {
+   "in": "ÅNGSTRÖM Œuvre",
+   "norm": "ångströmœuvre",
+   "words": "ångström œuvre",
+   "hash": 6679446852235542,
+   "label": true
+  },
+  {
+   "in": "Café",
+   "norm": "café",
+   "words": "café",
+   "hash": 6385928824243083,
+   "label": true
+  },
+  {
+   "in": "İsim",
+   "norm": "i̇sim",
+   "words": "i̇sim",
+   "hash": 141721510159118,
+   "label": true
+  },
+  {
+   "in": "İSTANBUL",
+   "norm": "i̇stanbul",
+   "words": "i̇stanbul",
+   "hash": 7729405579700038,
+   "label": true
+  },
+  {
+   "in": "Straße",
+   "norm": "straße",
+   "words": "straße",
+   "hash": 8948353355981466,
+   "label": true
+  },
+  {
+   "in": "STRASSE",
+   "norm": "strasse",
+   "words": "strasse",
+   "hash": 8993710868830708,
+   "label": true
+  },
+  {
+   "in": "ẞ",
+   "norm": "ß",
+   "words": "ß",
+   "hash": 1286486276847277,
+   "label": true
+  },
+  {
+   "in": "ΟΔΟΣ",
+   "norm": "οδος",
+   "words": "οδος",
+   "hash": 8306861784874903,
+   "label": true
+  },
+  {
+   "in": "ΟΔΟΣ ΟΔΟΣ.",
+   "norm": "οδοςοδος",
+   "words": "οδος οδος",
+   "hash": 3594365785229367,
+   "label": true
+  },
+  {
+   "in": "Σ",
+   "norm": "σ",
+   "words": "σ",
+   "hash": 5457048958579184,
+   "label": true
+  },
+  {
+   "in": "ΣΑΣ'",
+   "norm": "σας",
+   "words": "σας",
+   "hash": 6997006080359157,
+   "label": true
+  },
+  {
+   "in": "ΑΣ.Β",
+   "norm": "ασβ",
+   "words": "ασ β",
+   "hash": 1262077031866219,
+   "label": true
+  },
+  {
+   "in": "ʰΣ",
+   "norm": "ʰσ",
+   "words": "ʰσ",
+   "hash": 1571449845071793,
+   "label": true
+  },
+  {
+   "in": "Ꭰ Ꮿ",
+   "norm": "ꭰꮿ",
+   "words": "ꭰ ꮿ",
+   "hash": 7224469185449713,
+   "label": true
+  },
+  {
+   "in": "ǅ ǈ",
+   "norm": "ǆǉ",
+   "words": "ǆ ǉ",
+   "hash": 7463548209647187,
+   "label": true
+  },
+  {
+   "in": "Ⅻ ①",
+   "norm": "ⅻ①",
+   "words": "ⅻ ①",
+   "hash": 5905290809603065,
+   "label": false
+  },
+  {
+   "in": "𐐀𐐁 Name",
+   "norm": "𐐨𐐩name",
+   "words": "𐐨𐐩 name",
+   "hash": 4358995667203194,
+   "label": true
+  },
+  {
+   "in": "😀 Name 😀",
+   "norm": "name",
+   "words": "name",
+   "hash": 508214603349370,
+   "label": true
+  },
+  {
+   "in": "👨‍👩‍👧 Family",
+   "norm": "family",
+   "words": "family",
+   "hash": 244979180420586,
+   "label": true
+  },
+  {
+   "in": "Flat ４２ / १२३ / ٤٥ / ⅔ ²",
+   "norm": "flat４２१२३٤٥⅔²",
+   "words": "flat ４２ १२३ ٤٥ ⅔ ²",
+   "hash": 8120705889354482,
+   "label": true
+  },
+  {
+   "in": "  Tabs\tand NBSP em  ",
+   "norm": "tabsandnbspem",
+   "words": "tabs and nbsp em",
+   "hash": 665548183144362,
+   "label": true
+  },
+  {
+   "in": "line sep",
+   "norm": "linesep",
+   "words": "line sep",
+   "hash": 2722879836138677,
+   "label": true
+  },
+  {
+   "in": "zero​width﻿",
+   "norm": "zerowidth",
+   "words": "zero width",
+   "hash": 8817100088476858,
+   "label": true
+  },
+  {
+   "in": "nextline",
+   "norm": "nextline",
+   "words": "next line",
+   "hash": 1330253580407139,
+   "label": true
+  },
+  {
+   "in": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx tail",
+   "norm": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxtail",
+   "words": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx tail",
+   "hash": 644648778954134,
+   "label": false
+  },
+  {
+   "in": "Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: Label: ",
+   "norm": "labellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabellabel",
+   "words": "label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label label",
+   "hash": 3267228731231143,
+   "label": false
+  },
+  {
+   "in": "A_b-c.d/e:f",
+   "norm": "abcdef",
+   "words": "a b c d e f",
+   "hash": 2029131704025977,
+   "label": true
+  },
+  {
+   "in": "e-mail",
+   "norm": "email",
+   "words": "e mail",
+   "hash": 5419338984832053,
+   "label": true
+  },
+  {
+   "in": "Père's  name :",
+   "norm": "pèresname",
+   "words": "père s name",
+   "hash": 1555584958333106,
+   "label": true
+  },
+  {
+   "in": "",
+   "norm": "",
+   "words": "",
+   "hash": 0,
+   "label": false
+  },
+  {
+   "in": "   ",
+   "norm": "",
+   "words": "",
+   "hash": 0,
+   "label": false
+  },
+  {
+   "in": "!!! ???",
+   "norm": "",
+   "words": "",
+   "hash": 0,
+   "label": false
+  }
+ ],
+ "hashRaw": [
+  [
+   "",
+   3338908027751811
+  ],
+  [
+   "a",
+   7929297801672961
+  ],
+  [
+   "1,2,3",
+   2089843869292475
+  ],
+  [
+   "5629,9007199254740991",
+   238013363191893
+  ],
+  [
+   "😀",
+   4725715722941614
+  ]
+ ],
+ "parseNumber": [
+  [
+   "0.0000001",
+   "1e-7",
+   null
+  ],
+  [
+   "0.000001",
+   "0.000001",
+   null
+  ],
+  [
+   "1000000000000000000000",
+   "1e+21",
+   "1e+21"
+  ],
+  [
+   "123456789012345678",
+   "123456789012345680",
+   "123456789012345680"
+  ],
+  [
+   "(0)",
+   "0",
+   "0"
+  ],
+  [
+   "-0",
+   "0",
+   "0"
+  ],
+  [
+   "000123",
+   "123",
+   "123"
+  ],
+  [
+   "1,2,3.40",
+   "123.4",
+   null
+  ],
+  [
+   "+5.00",
+   "5",
+   "5"
+  ],
+  [
+   "(12",
+   "12",
+   "12"
+  ],
+  [
+   "- 7",
+   "-7",
+   "-7"
+  ],
+  [
+   ".5",
+   "5",
+   "5"
+  ],
+  [
+   "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+   null,
+   null
+  ],
+  [
+   "१२३",
+   null,
+   null
+  ]
+ ],
+ "parseTime": [
+  [
+   "9:30am",
+   "09:30"
+  ],
+  [
+   "12:00 p.m.",
+   "12:00"
+  ],
+  [
+   "0:05",
+   "00:05"
+  ],
+  [
+   "23.59",
+   "23:59"
+  ],
+  [
+   "13:00 am",
+   null
+  ],
+  [
+   "at 7:05PM ok",
+   "19:05"
+  ],
+  [
+   "123:45",
+   null
+  ]
+ ],
+ "parseDate": [
+  [
+   "१२/०३/१९८८",
+   null
+  ],
+  [
+   "1/2/03",
+   "2003-02-01"
+  ],
+  [
+   "2020.2.29",
+   "2020-02-29"
+  ],
+  [
+   "2019-02-29",
+   null
+  ],
+  [
+   "29 February 2024",
+   "2024-02-29"
+  ],
+  [
+   "Sept 5, 2020",
+   "2020-09-05"
+  ],
+  [
+   "5 Septober 2020",
+   "2020-09-05"
+  ],
+  [
+   "05 07 2020",
+   "2020-07-05"
+  ],
+  [
+   "DOB04/07/1990",
+   null
+  ],
+  [
+   "04/07/1990x",
+   null
+  ],
+  [
+   "31-04-2020",
+   null
+  ],
+  [
+   "7th  of May 2020",
+   null
+  ],
+  [
+   "May 7 90",
+   null
+  ]
+ ],
+ "parseMobile": [
+  [
+   "(022) 2345 6789",
+   "2223456789",
+   "+02223456789"
+  ],
+  [
+   "+91-98860-12345 ext",
+   "9886012345",
+   "+919886012345"
+  ],
+  [
+   "00 91 98860 12345",
+   "9886012345",
+   "+00919886012345"
+  ],
+  [
+   "1234567890123456",
+   null,
+   null
+  ],
+  [
+   "ph:+919886012345",
+   "9886012345",
+   "+919886012345"
+  ]
+ ],
+ "matchOption": [
+  [
+   "",
+   [
+    "A"
+   ],
+   null
+  ],
+  [
+   "a",
+   [
+    "",
+    "b"
+   ],
+   null
+  ],
+  [
+   "Ca",
+   [
+    "Cat",
+    "Car"
+   ],
+   null
+  ],
+  [
+   "Cax",
+   [
+    "Cat",
+    "Car"
+   ],
+   null
+  ],
+  [
+   "Quality Assurance team",
+   [
+    "Quality",
+    "Assurance"
+   ],
+   {
+    "value": "Assurance",
+    "sure": true
+   }
+  ],
+  [
+   "ΟΔΟΣ",
+   [
+    "οδος",
+    "x"
+   ],
+   {
+    "value": "οδος",
+    "sure": true
+   }
+  ],
+  [
+   "İsim",
+   [
+    "isim"
+   ],
+   {
+    "value": "isim",
+    "sure": false
+   }
+  ],
+  [
+   "महिला",
+   [
+    "महिला",
+    "पुरुष"
+   ],
+   {
+    "value": "महिला",
+    "sure": true
+   }
+  ]
+ ],
+ "documents": [
+  {
+   "key": "aadhaarLike",
+   "text": "Government of India\nभारत सरकार\nMeera Sample\nजन्म तिथि / DOB: 12/03/1988\nमहिला / FEMALE\n0000 1111 2222\nAddress:\n14 Invented Street, Sampletown 560000\nMobile: +91 90000 12345",
+   "fields": [
+    {
+     "name": "name",
+     "caption": "Name",
+     "type": "text"
+    },
+    {
+     "name": "dob",
+     "caption": "DOB",
+     "type": "date",
+     "aliases": [
+      "जन्म तिथि",
+      "Date of Birth"
+     ]
+    },
+    {
+     "name": "gender",
+     "caption": "Gender",
+     "type": "list",
+     "options": [
+      "Female",
+      "Male"
+     ]
+    },
+    {
+     "name": "address",
+     "caption": "Address",
+     "type": "text",
+     "multiline": true
+    },
+    {
+     "name": "mobile",
+     "caption": "Mobile",
+     "type": "mobile",
+     "withCountryCode": true
+    }
+   ],
+   "rows": [
+    [
+     "Government of India"
+    ],
+    [
+     "भारत सरकार"
+    ],
+    [
+     "Meera Sample"
+    ],
+    [
+     "जन्म तिथि / DOB: 12/03/1988"
+    ],
+    [
+     "महिला / FEMALE"
+    ],
+    [
+     "0000 1111 2222"
+    ],
+    [
+     "Address:"
+    ],
+    [
+     "14 Invented Street, Sampletown 560000"
+    ],
+    [
+     "Mobile: +91 90000 12345"
+    ]
+   ],
+   "pieces": [
+    {
+     "text": "Government of India",
+     "kind": "cell",
+     "row": 0,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "भारत सरकार",
+     "kind": "cell",
+     "row": 1,
+     "cell": 0,
+     "label": "Government of India"
+    },
+    {
+     "text": "Meera Sample",
+     "kind": "cell",
+     "row": 2,
+     "cell": 0,
+     "label": "भारत सरकार"
+    },
+    {
+     "text": "जन्म तिथि / DOB: 12/03/1988",
+     "kind": "cell",
+     "row": 3,
+     "cell": 0,
+     "label": "Meera Sample"
+    },
+    {
+     "text": "12/03/1988",
+     "kind": "after",
+     "row": 3,
+     "cell": 0,
+     "label": "जन्म तिथि / DOB"
+    },
+    {
+     "text": "महिला / FEMALE",
+     "kind": "cell",
+     "row": 4,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "0000 1111 2222",
+     "kind": "cell",
+     "row": 5,
+     "cell": 0,
+     "label": "महिला / FEMALE"
+    },
+    {
+     "text": "Address:",
+     "kind": "cell",
+     "row": 6,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "14 Invented Street, Sampletown 560000",
+     "kind": "cell",
+     "row": 7,
+     "cell": 0,
+     "label": "Address:"
+    },
+    {
+     "text": "Mobile: +91 90000 12345",
+     "kind": "cell",
+     "row": 8,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "+91 90000 12345",
+     "kind": "after",
+     "row": 8,
+     "cell": 0,
+     "label": "Mobile"
+    }
+   ],
+   "fp": [
+    2822222741181985,
+    3956554784009697,
+    5243646932462439,
+    6882427152950871,
+    8637061898821012
+   ],
+   "result": {
+    "matches": [
+     {
+      "name": "dob",
+      "caption": "DOB",
+      "type": "date",
+      "value": "1988-03-12",
+      "sure": true,
+      "found": "12/03/1988"
+     },
+     {
+      "name": "gender",
+      "caption": "Gender",
+      "type": "list",
+      "value": "Female",
+      "sure": false,
+      "found": "Female"
+     },
+     {
+      "name": "address",
+      "caption": "Address",
+      "type": "text",
+      "value": "14 Invented Street, Sampletown 560000",
+      "sure": true,
+      "found": "14 Invented Street, Sampletown 560000"
+     },
+     {
+      "name": "mobile",
+      "caption": "Mobile",
+      "type": "mobile",
+      "value": "+919000012345",
+      "sure": true,
+      "found": "+91 90000 12345"
+     }
+    ],
+    "unmatched": [
+     "name"
+    ]
+   },
+   "template": {
+    "id": "4847084811983470",
+    "fp": [
+     2822222741181985,
+     3956554784009697,
+     5243646932462439,
+     6882427152950871,
+     8637061898821012
+    ],
+    "map": {
+     "dob": {
+      "k": "after",
+      "l": 5374659210673529,
+      "r": 3,
+      "c": 0
+     },
+     "address": {
+      "k": "cell",
+      "l": 3956554784009697,
+      "r": 7,
+      "c": 0
+     },
+     "mobile": {
+      "k": "after",
+      "l": 3356971263788067,
+      "r": 8,
+      "c": 0
+     }
+    }
+   },
+   "shifted": "Photocopy\nGovernment of India\nभारत सरकार\nMeera Sample\nजन्म तिथि / DOB: 12/03/1988\nमहिला / FEMALE\n0000 1111 2222\nAddress:\n14 Invented Street, Sampletown 560000\nMobile: +91 90000 12345",
+   "located": {
+    "dob": 5,
+    "address": 9,
+    "mobile": 11
+   },
+   "similarity": 0.8333333333333334
+  },
+  {
+   "key": "panLike",
+   "text": "INCOME TAX DEPARTMENT    GOVT. OF INDIA\nPermanent Account Number Card\nABCDE0000Z\nName\nROHAN EXAMPLE\nFather's Name\nVIKRAM EXAMPLE\nDate of Birth\n01/11/1979\nSignature",
+   "fields": [
+    {
+     "name": "full_name",
+     "caption": "Name",
+     "type": "text"
+    },
+    {
+     "name": "father",
+     "caption": "Father's Name",
+     "type": "text"
+    },
+    {
+     "name": "dob",
+     "caption": "Date of Birth",
+     "type": "date",
+     "min": "1950-01-01",
+     "max": "2010-12-31"
+    },
+    {
+     "name": "pan",
+     "caption": "Permanent Account Number",
+     "type": "text"
+    }
+   ],
+   "rows": [
+    [
+     "INCOME TAX DEPARTMENT",
+     "GOVT. OF INDIA"
+    ],
+    [
+     "Permanent Account Number Card"
+    ],
+    [
+     "ABCDE0000Z"
+    ],
+    [
+     "Name"
+    ],
+    [
+     "ROHAN EXAMPLE"
+    ],
+    [
+     "Father's Name"
+    ],
+    [
+     "VIKRAM EXAMPLE"
+    ],
+    [
+     "Date of Birth"
+    ],
+    [
+     "01/11/1979"
+    ],
+    [
+     "Signature"
+    ]
+   ],
+   "pieces": [
+    {
+     "text": "INCOME TAX DEPARTMENT",
+     "kind": "cell",
+     "row": 0,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "GOVT. OF INDIA",
+     "kind": "cell",
+     "row": 0,
+     "cell": 1,
+     "label": "INCOME TAX DEPARTMENT"
+    },
+    {
+     "text": "INCOME TAX DEPARTMENT GOVT. OF INDIA",
+     "kind": "row",
+     "row": 0,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Permanent Account Number Card",
+     "kind": "cell",
+     "row": 1,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "ABCDE0000Z",
+     "kind": "cell",
+     "row": 2,
+     "cell": 0,
+     "label": "Permanent Account Number Card"
+    },
+    {
+     "text": "Name",
+     "kind": "cell",
+     "row": 3,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "ROHAN EXAMPLE",
+     "kind": "cell",
+     "row": 4,
+     "cell": 0,
+     "label": "Name"
+    },
+    {
+     "text": "Father's Name",
+     "kind": "cell",
+     "row": 5,
+     "cell": 0,
+     "label": "ROHAN EXAMPLE"
+    },
+    {
+     "text": "VIKRAM EXAMPLE",
+     "kind": "cell",
+     "row": 6,
+     "cell": 0,
+     "label": "Father's Name"
+    },
+    {
+     "text": "Date of Birth",
+     "kind": "cell",
+     "row": 7,
+     "cell": 0,
+     "label": "VIKRAM EXAMPLE"
+    },
+    {
+     "text": "01/11/1979",
+     "kind": "cell",
+     "row": 8,
+     "cell": 0,
+     "label": "Date of Birth"
+    },
+    {
+     "text": "Signature",
+     "kind": "cell",
+     "row": 9,
+     "cell": 0,
+     "label": ""
+    }
+   ],
+   "fp": [
+    176437001601875,
+    508214603349370,
+    1301732967394431,
+    1370331039422797,
+    1481351151241644,
+    2459550102505570,
+    2891603945179777,
+    4805179073595418,
+    5215814062047535
+   ],
+   "result": {
+    "matches": [
+     {
+      "name": "full_name",
+      "caption": "Name",
+      "type": "text",
+      "value": "ROHAN EXAMPLE",
+      "sure": true,
+      "found": "ROHAN EXAMPLE"
+     },
+     {
+      "name": "father",
+      "caption": "Father's Name",
+      "type": "text",
+      "value": "VIKRAM EXAMPLE",
+      "sure": true,
+      "found": "VIKRAM EXAMPLE"
+     },
+     {
+      "name": "dob",
+      "caption": "Date of Birth",
+      "type": "date",
+      "value": "1979-11-01",
+      "sure": true,
+      "found": "01/11/1979"
+     },
+     {
+      "name": "pan",
+      "caption": "Permanent Account Number",
+      "type": "text",
+      "value": "Card",
+      "sure": true,
+      "found": "Card"
+     }
+    ],
+    "unmatched": []
+   },
+   "template": {
+    "id": "4816267803603638",
+    "fp": [
+     176437001601875,
+     508214603349370,
+     1301732967394431,
+     1370331039422797,
+     1481351151241644,
+     2459550102505570,
+     2891603945179777,
+     4805179073595418,
+     5215814062047535
+    ],
+    "map": {
+     "full_name": {
+      "k": "cell",
+      "l": 508214603349370,
+      "r": 4,
+      "c": 0
+     },
+     "father": {
+      "k": "cell",
+      "l": 2459550102505570,
+      "r": 6,
+      "c": 0
+     },
+     "dob": {
+      "k": "cell",
+      "l": 176437001601875,
+      "r": 8,
+      "c": 0
+     }
+    }
+   },
+   "shifted": "Photocopy\nINCOME TAX DEPARTMENT    GOVT. OF INDIA\nPermanent Account Number Card\nABCDE0000Z\nName\nROHAN EXAMPLE\nFather's Name\nVIKRAM EXAMPLE\nDate of Birth\n01/11/1979\nSignature",
+   "located": {
+    "full_name": 7,
+    "father": 9,
+    "dob": 11
+   },
+   "similarity": 0.9
+  },
+  {
+   "key": "tableForm",
+   "text": "EMPLOYEE JOINING FORM\nEmployee Name\tKiran Placeholder\tAge\t31\nDepartment  Quality Assurance  Grade  B2\nDate of Joining  4th July 2024  Shift  9.30 pm\nSalary  Rs. 1,25,000.50  Gender  Femle\nSkills  red, blue and pink\nOffice Email  kiran.placeholder@example.org  Website  www.example.org/team,\nEmergency Contact  98765-00000",
+   "fields": [
+    {
+     "name": "emp",
+     "caption": "Employee Name",
+     "type": "text"
+    },
+    {
+     "name": "age",
+     "caption": "Age",
+     "type": "wholenumber",
+     "min": 18,
+     "max": 60
+    },
+    {
+     "name": "dept",
+     "caption": "Department",
+     "type": "list",
+     "options": [
+      "Quality Assurance",
+      "Quality",
+      "Sales"
+     ]
+    },
+    {
+     "name": "grade",
+     "caption": "Grade",
+     "type": "text"
+    },
+    {
+     "name": "doj",
+     "caption": "Date of Joining",
+     "type": "date"
+    },
+    {
+     "name": "shift",
+     "caption": "Shift",
+     "type": "time"
+    },
+    {
+     "name": "salary",
+     "caption": "Salary",
+     "type": "number",
+     "min": "0"
+    },
+    {
+     "name": "gender",
+     "caption": "Gender",
+     "type": "list",
+     "options": [
+      "Male",
+      "Female"
+     ]
+    },
+    {
+     "name": "skills",
+     "caption": "Skills",
+     "type": "list",
+     "multi": true,
+     "options": [
+      "Red",
+      "Green",
+      "Blue"
+     ]
+    },
+    {
+     "name": "email",
+     "caption": "Office Email",
+     "type": "email"
+    },
+    {
+     "name": "site",
+     "caption": "Website",
+     "type": "url"
+    },
+    {
+     "name": "sos",
+     "caption": "Emergency Contact",
+     "type": "mobile"
+    }
+   ],
+   "rows": [
+    [
+     "EMPLOYEE JOINING FORM"
+    ],
+    [
+     "Employee Name",
+     "Kiran Placeholder",
+     "Age",
+     "31"
+    ],
+    [
+     "Department",
+     "Quality Assurance",
+     "Grade",
+     "B2"
+    ],
+    [
+     "Date of Joining",
+     "4th July 2024",
+     "Shift",
+     "9.30 pm"
+    ],
+    [
+     "Salary",
+     "Rs. 1,25,000.50",
+     "Gender",
+     "Femle"
+    ],
+    [
+     "Skills",
+     "red, blue and pink"
+    ],
+    [
+     "Office Email",
+     "kiran.placeholder@example.org",
+     "Website",
+     "www.example.org/team,"
+    ],
+    [
+     "Emergency Contact",
+     "98765-00000"
+    ]
+   ],
+   "pieces": [
+    {
+     "text": "EMPLOYEE JOINING FORM",
+     "kind": "cell",
+     "row": 0,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Employee Name",
+     "kind": "cell",
+     "row": 1,
+     "cell": 0,
+     "label": "EMPLOYEE JOINING FORM"
+    },
+    {
+     "text": "Kiran Placeholder",
+     "kind": "cell",
+     "row": 1,
+     "cell": 1,
+     "label": "Employee Name"
+    },
+    {
+     "text": "Age",
+     "kind": "cell",
+     "row": 1,
+     "cell": 2,
+     "label": "Kiran Placeholder"
+    },
+    {
+     "text": "31",
+     "kind": "cell",
+     "row": 1,
+     "cell": 3,
+     "label": "Age"
+    },
+    {
+     "text": "Employee Name Kiran Placeholder Age 31",
+     "kind": "row",
+     "row": 1,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Department",
+     "kind": "cell",
+     "row": 2,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Quality Assurance",
+     "kind": "cell",
+     "row": 2,
+     "cell": 1,
+     "label": "Department"
+    },
+    {
+     "text": "Grade",
+     "kind": "cell",
+     "row": 2,
+     "cell": 2,
+     "label": "Quality Assurance"
+    },
+    {
+     "text": "B2",
+     "kind": "cell",
+     "row": 2,
+     "cell": 3,
+     "label": "Grade"
+    },
+    {
+     "text": "Department Quality Assurance Grade B2",
+     "kind": "row",
+     "row": 2,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Date of Joining",
+     "kind": "cell",
+     "row": 3,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "4th July 2024",
+     "kind": "cell",
+     "row": 3,
+     "cell": 1,
+     "label": "Date of Joining"
+    },
+    {
+     "text": "Shift",
+     "kind": "cell",
+     "row": 3,
+     "cell": 2,
+     "label": ""
+    },
+    {
+     "text": "9.30 pm",
+     "kind": "cell",
+     "row": 3,
+     "cell": 3,
+     "label": "Shift"
+    },
+    {
+     "text": "Date of Joining 4th July 2024 Shift 9.30 pm",
+     "kind": "row",
+     "row": 3,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Salary",
+     "kind": "cell",
+     "row": 4,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Rs. 1,25,000.50",
+     "kind": "cell",
+     "row": 4,
+     "cell": 1,
+     "label": "Salary"
+    },
+    {
+     "text": "Gender",
+     "kind": "cell",
+     "row": 4,
+     "cell": 2,
+     "label": ""
+    },
+    {
+     "text": "Femle",
+     "kind": "cell",
+     "row": 4,
+     "cell": 3,
+     "label": "Gender"
+    },
+    {
+     "text": "Salary Rs. 1,25,000.50 Gender Femle",
+     "kind": "row",
+     "row": 4,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Skills",
+     "kind": "cell",
+     "row": 5,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "red, blue and pink",
+     "kind": "cell",
+     "row": 5,
+     "cell": 1,
+     "label": "Skills"
+    },
+    {
+     "text": "Skills red, blue and pink",
+     "kind": "row",
+     "row": 5,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Office Email",
+     "kind": "cell",
+     "row": 6,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "kiran.placeholder@example.org",
+     "kind": "cell",
+     "row": 6,
+     "cell": 1,
+     "label": "Office Email"
+    },
+    {
+     "text": "Website",
+     "kind": "cell",
+     "row": 6,
+     "cell": 2,
+     "label": "kiran.placeholder@example.org"
+    },
+    {
+     "text": "www.example.org/team,",
+     "kind": "cell",
+     "row": 6,
+     "cell": 3,
+     "label": "Website"
+    },
+    {
+     "text": "Office Email kiran.placeholder@example.org Website www.example.org/team,",
+     "kind": "row",
+     "row": 6,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Emergency Contact",
+     "kind": "cell",
+     "row": 7,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "98765-00000",
+     "kind": "cell",
+     "row": 7,
+     "cell": 1,
+     "label": "Emergency Contact"
+    },
+    {
+     "text": "Emergency Contact 98765-00000",
+     "kind": "row",
+     "row": 7,
+     "cell": 0,
+     "label": ""
+    }
+   ],
+   "fp": [
+    422852501581182,
+    966340137293750,
+    1859635419394629,
+    2591263463240328,
+    2735389904192401,
+    2808520417664113,
+    2991081070992321,
+    3853306593170226,
+    4215834262020072,
+    4375181703524834,
+    4600074616687857,
+    5133830803124739,
+    5279039176110791,
+    5679783292047232,
+    5863111495165217,
+    5878585661838862,
+    6013332344613299,
+    6865771815473327,
+    7974534441611266,
+    8194352842155506,
+    8342308721855114
+   ],
+   "result": {
+    "matches": [
+     {
+      "name": "emp",
+      "caption": "Employee Name",
+      "type": "text",
+      "value": "Kiran Placeholder",
+      "sure": true,
+      "found": "Kiran Placeholder"
+     },
+     {
+      "name": "age",
+      "caption": "Age",
+      "type": "wholenumber",
+      "value": "31",
+      "sure": true,
+      "found": "31"
+     },
+     {
+      "name": "dept",
+      "caption": "Department",
+      "type": "list",
+      "value": "Quality Assurance",
+      "sure": true,
+      "found": "Quality Assurance"
+     },
+     {
+      "name": "grade",
+      "caption": "Grade",
+      "type": "text",
+      "value": "B2",
+      "sure": true,
+      "found": "B2"
+     },
+     {
+      "name": "doj",
+      "caption": "Date of Joining",
+      "type": "date",
+      "value": "2024-07-04",
+      "sure": true,
+      "found": "4th July 2024"
+     },
+     {
+      "name": "shift",
+      "caption": "Shift",
+      "type": "time",
+      "value": "21:30",
+      "sure": true,
+      "found": "9.30 pm"
+     },
+     {
+      "name": "salary",
+      "caption": "Salary",
+      "type": "number",
+      "value": "125000.5",
+      "sure": true,
+      "found": "Rs. 1,25,000.50"
+     },
+     {
+      "name": "gender",
+      "caption": "Gender",
+      "type": "list",
+      "value": "Female",
+      "sure": false,
+      "found": "Femle"
+     },
+     {
+      "name": "skills",
+      "caption": "Skills",
+      "type": "list",
+      "value": [
+       "Red",
+       "Blue"
+      ],
+      "sure": false,
+      "found": "red, blue and pink"
+     },
+     {
+      "name": "email",
+      "caption": "Office Email",
+      "type": "email",
+      "value": "kiran.placeholder@example.org",
+      "sure": true,
+      "found": "kiran.placeholder@example.org"
+     },
+     {
+      "name": "site",
+      "caption": "Website",
+      "type": "url",
+      "value": "https://www.example.org/team",
+      "sure": true,
+      "found": "www.example.org/team,"
+     },
+     {
+      "name": "sos",
+      "caption": "Emergency Contact",
+      "type": "mobile",
+      "value": "+919876500000",
+      "sure": true,
+      "found": "98765-00000"
+     }
+    ],
+    "unmatched": []
+   },
+   "template": {
+    "id": "8766320518008842",
+    "fp": [
+     422852501581182,
+     966340137293750,
+     1859635419394629,
+     2591263463240328,
+     2735389904192401,
+     2808520417664113,
+     2991081070992321,
+     3853306593170226,
+     4215834262020072,
+     4375181703524834,
+     4600074616687857,
+     5133830803124739,
+     5279039176110791,
+     5679783292047232,
+     5863111495165217,
+     5878585661838862,
+     6013332344613299,
+     6865771815473327,
+     7974534441611266,
+     8194352842155506,
+     8342308721855114
+    ],
+    "map": {
+     "emp": {
+      "k": "cell",
+      "l": 5133830803124739,
+      "r": 1,
+      "c": 1
+     },
+     "age": {
+      "k": "cell",
+      "l": 422852501581182,
+      "r": 1,
+      "c": 3
+     },
+     "dept": {
+      "k": "cell",
+      "l": 5279039176110791,
+      "r": 2,
+      "c": 1
+     },
+     "grade": {
+      "k": "cell",
+      "l": 5878585661838862,
+      "r": 2,
+      "c": 3
+     },
+     "doj": {
+      "k": "cell",
+      "l": 2808520417664113,
+      "r": 3,
+      "c": 1
+     },
+     "shift": {
+      "k": "cell",
+      "l": 2991081070992321,
+      "r": 3,
+      "c": 3
+     },
+     "salary": {
+      "k": "cell",
+      "l": 3853306593170226,
+      "r": 4,
+      "c": 1
+     },
+     "gender": {
+      "k": "cell",
+      "l": 8342308721855114,
+      "r": 4,
+      "c": 3
+     },
+     "skills": {
+      "k": "cell",
+      "l": 6865771815473327,
+      "r": 5,
+      "c": 1
+     },
+     "email": {
+      "k": "cell",
+      "l": 7974534441611266,
+      "r": 6,
+      "c": 1
+     },
+     "site": {
+      "k": "cell",
+      "l": 5863111495165217,
+      "r": 6,
+      "c": 3
+     },
+     "sos": {
+      "k": "cell",
+      "l": 1859635419394629,
+      "r": 7,
+      "c": 1
+     }
+    }
+   },
+   "shifted": "Photocopy\nEMPLOYEE JOINING FORM\nEmployee Name\tKiran Placeholder\tAge\t31\nDepartment  Quality Assurance  Grade  B2\nDate of Joining  4th July 2024  Shift  9.30 pm\nSalary  Rs. 1,25,000.50  Gender  Femle\nSkills  red, blue and pink\nOffice Email  kiran.placeholder@example.org  Website  www.example.org/team,\nEmergency Contact  98765-00000",
+   "located": {
+    "emp": 3,
+    "age": 5,
+    "dept": 8,
+    "grade": 10,
+    "doj": 13,
+    "shift": 15,
+    "salary": 18,
+    "gender": 20,
+    "skills": 23,
+    "email": 26,
+    "site": 28,
+    "sos": 31
+   },
+   "similarity": 0.9545454545454546
+  },
+  {
+   "key": "labelAbove",
+   "text": "Registration\nFull Name\nAnita Fiction\nDate of Birth\n15 Mar 51\nCity\nSampleville\nRemarks\n\nThank you\nwrite to desk@example.net",
+   "fields": [
+    {
+     "name": "full_name",
+     "caption": "Full Name",
+     "type": "text"
+    },
+    {
+     "name": "dob",
+     "caption": "Date of Birth",
+     "type": "date"
+    },
+    {
+     "name": "city",
+     "caption": "City",
+     "type": "text"
+    },
+    {
+     "name": "remarks",
+     "caption": "Remarks",
+     "type": "text"
+    },
+    {
+     "name": "mail",
+     "caption": "Contact mail",
+     "type": "email"
+    },
+    {
+     "name": "when",
+     "caption": "When",
+     "type": "date"
+    }
+   ],
+   "rows": [
+    [
+     "Registration"
+    ],
+    [
+     "Full Name"
+    ],
+    [
+     "Anita Fiction"
+    ],
+    [
+     "Date of Birth"
+    ],
+    [
+     "15 Mar 51"
+    ],
+    [
+     "City"
+    ],
+    [
+     "Sampleville"
+    ],
+    [
+     "Remarks"
+    ],
+    [
+     "Thank you"
+    ],
+    [
+     "write to desk@example.net"
+    ]
+   ],
+   "pieces": [
+    {
+     "text": "Registration",
+     "kind": "cell",
+     "row": 0,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Full Name",
+     "kind": "cell",
+     "row": 1,
+     "cell": 0,
+     "label": "Registration"
+    },
+    {
+     "text": "Anita Fiction",
+     "kind": "cell",
+     "row": 2,
+     "cell": 0,
+     "label": "Full Name"
+    },
+    {
+     "text": "Date of Birth",
+     "kind": "cell",
+     "row": 3,
+     "cell": 0,
+     "label": "Anita Fiction"
+    },
+    {
+     "text": "15 Mar 51",
+     "kind": "cell",
+     "row": 4,
+     "cell": 0,
+     "label": "Date of Birth"
+    },
+    {
+     "text": "City",
+     "kind": "cell",
+     "row": 5,
+     "cell": 0,
+     "label": "15 Mar 51"
+    },
+    {
+     "text": "Sampleville",
+     "kind": "cell",
+     "row": 6,
+     "cell": 0,
+     "label": "City"
+    },
+    {
+     "text": "Remarks",
+     "kind": "cell",
+     "row": 7,
+     "cell": 0,
+     "label": "Sampleville"
+    },
+    {
+     "text": "Thank you",
+     "kind": "cell",
+     "row": 8,
+     "cell": 0,
+     "label": "Remarks"
+    },
+    {
+     "text": "write to desk@example.net",
+     "kind": "cell",
+     "row": 9,
+     "cell": 0,
+     "label": "Thank you"
+    }
+   ],
+   "fp": [
+    176437001601875,
+    209468418456097,
+    519109960868773,
+    2559358650218189,
+    3082506794136461,
+    5599944307966042,
+    5830656200432942,
+    5969266360977668,
+    7085398381757619,
+    8675794995751677
+   ],
+   "result": {
+    "matches": [
+     {
+      "name": "full_name",
+      "caption": "Full Name",
+      "type": "text",
+      "value": "Anita Fiction",
+      "sure": true,
+      "found": "Anita Fiction"
+     },
+     {
+      "name": "dob",
+      "caption": "Date of Birth",
+      "type": "date",
+      "value": "1951-03-15",
+      "sure": true,
+      "found": "15 Mar 51"
+     },
+     {
+      "name": "city",
+      "caption": "City",
+      "type": "text",
+      "value": "Sampleville",
+      "sure": true,
+      "found": "Sampleville"
+     },
+     {
+      "name": "remarks",
+      "caption": "Remarks",
+      "type": "text",
+      "value": "Thank you",
+      "sure": true,
+      "found": "Thank you"
+     },
+     {
+      "name": "mail",
+      "caption": "Contact mail",
+      "type": "email",
+      "value": "desk@example.net",
+      "sure": false,
+      "found": "desk@example.net"
+     }
+    ],
+    "unmatched": [
+     "when"
+    ]
+   },
+   "template": {
+    "id": "8005629144918910",
+    "fp": [
+     176437001601875,
+     209468418456097,
+     519109960868773,
+     2559358650218189,
+     3082506794136461,
+     5599944307966042,
+     5830656200432942,
+     5969266360977668,
+     7085398381757619,
+     8675794995751677
+    ],
+    "map": {
+     "full_name": {
+      "k": "cell",
+      "l": 7085398381757619,
+      "r": 2,
+      "c": 0
+     },
+     "dob": {
+      "k": "cell",
+      "l": 176437001601875,
+      "r": 4,
+      "c": 0
+     },
+     "city": {
+      "k": "cell",
+      "l": 8675794995751677,
+      "r": 6,
+      "c": 0
+     },
+     "remarks": {
+      "k": "cell",
+      "l": 2559358650218189,
+      "r": 8,
+      "c": 0
+     }
+    }
+   },
+   "shifted": "Photocopy\nRegistration\nFull Name\nAnita Fiction\nDate of Birth\n15 Mar 51\nCity\nSampleville\nRemarks\n\nThank you\nwrite to desk@example.net",
+   "located": {
+    "full_name": 3,
+    "dob": 5,
+    "city": 7,
+    "remarks": 9
+   },
+   "similarity": 0.9090909090909091
+  },
+  {
+   "key": "tamilForm",
+   "text": "விண்ணப்பம்\nபெயர்: மாதிரி நபர்\nபிறந்த தேதி  02-02-2002\nNotes  From NBSP\tand tabs\nஊர்\nகற்பனை",
+   "fields": [
+    {
+     "name": "peyar",
+     "caption": "பெயர்",
+     "type": "text"
+    },
+    {
+     "name": "dob",
+     "caption": "பிறந்த தேதி",
+     "type": "date"
+    },
+    {
+     "name": "ooru",
+     "caption": "ஊர்",
+     "type": "text"
+    },
+    {
+     "name": "notes",
+     "caption": "Notes",
+     "type": "text"
+    }
+   ],
+   "rows": [
+    [
+     "விண்ணப்பம்"
+    ],
+    [
+     "பெயர்: மாதிரி நபர்"
+    ],
+    [
+     "பிறந்த தேதி",
+     "02-02-2002"
+    ],
+    [
+     "Notes",
+     "From NBSP",
+     "and tabs"
+    ],
+    [
+     "ஊர்"
+    ],
+    [
+     "கற்பனை"
+    ]
+   ],
+   "pieces": [
+    {
+     "text": "விண்ணப்பம்",
+     "kind": "cell",
+     "row": 0,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "பெயர்: மாதிரி நபர்",
+     "kind": "cell",
+     "row": 1,
+     "cell": 0,
+     "label": "விண்ணப்பம்"
+    },
+    {
+     "text": "மாதிரி நபர்",
+     "kind": "after",
+     "row": 1,
+     "cell": 0,
+     "label": "பெயர்"
+    },
+    {
+     "text": "பிறந்த தேதி",
+     "kind": "cell",
+     "row": 2,
+     "cell": 0,
+     "label": "பெயர்: மாதிரி நபர்"
+    },
+    {
+     "text": "02-02-2002",
+     "kind": "cell",
+     "row": 2,
+     "cell": 1,
+     "label": "பிறந்த தேதி"
+    },
+    {
+     "text": "பிறந்த தேதி 02-02-2002",
+     "kind": "row",
+     "row": 2,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Notes",
+     "kind": "cell",
+     "row": 3,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "From NBSP",
+     "kind": "cell",
+     "row": 3,
+     "cell": 1,
+     "label": "Notes"
+    },
+    {
+     "text": "and tabs",
+     "kind": "cell",
+     "row": 3,
+     "cell": 2,
+     "label": "From NBSP"
+    },
+    {
+     "text": "Notes From NBSP and tabs",
+     "kind": "row",
+     "row": 3,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "ஊர்",
+     "kind": "cell",
+     "row": 4,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "கற்பனை",
+     "kind": "cell",
+     "row": 5,
+     "cell": 0,
+     "label": "ஊர்"
+    }
+   ],
+   "fp": [
+    2224607472790664,
+    2647828743879851,
+    2724971097910159,
+    3455877455650844,
+    3703401782629739,
+    4106352560300181,
+    6334583274871101,
+    6759081481490290
+   ],
+   "result": {
+    "matches": [
+     {
+      "name": "peyar",
+      "caption": "பெயர்",
+      "type": "text",
+      "value": "மாதிரி நபர்",
+      "sure": true,
+      "found": "மாதிரி நபர்"
+     },
+     {
+      "name": "dob",
+      "caption": "பிறந்த தேதி",
+      "type": "date",
+      "value": "2002-02-02",
+      "sure": true,
+      "found": "02-02-2002"
+     },
+     {
+      "name": "ooru",
+      "caption": "ஊர்",
+      "type": "text",
+      "value": "கற்பனை",
+      "sure": true,
+      "found": "கற்பனை"
+     },
+     {
+      "name": "notes",
+      "caption": "Notes",
+      "type": "text",
+      "value": "From NBSP",
+      "sure": true,
+      "found": "From NBSP"
+     }
+    ],
+    "unmatched": []
+   },
+   "template": {
+    "id": "5798295522721215",
+    "fp": [
+     2224607472790664,
+     2647828743879851,
+     2724971097910159,
+     3455877455650844,
+     3703401782629739,
+     4106352560300181,
+     6334583274871101,
+     6759081481490290
+    ],
+    "map": {
+     "peyar": {
+      "k": "after",
+      "l": 2919607718846801,
+      "r": 1,
+      "c": 0
+     },
+     "dob": {
+      "k": "cell",
+      "l": 3703401782629739,
+      "r": 2,
+      "c": 1
+     },
+     "ooru": {
+      "k": "cell",
+      "l": 4106352560300181,
+      "r": 5,
+      "c": 0
+     },
+     "notes": {
+      "k": "cell",
+      "l": 3455877455650844,
+      "r": 3,
+      "c": 1
+     }
+    }
+   },
+   "shifted": "Photocopy\nவிண்ணப்பம்\nபெயர்: மாதிரி நபர்\nபிறந்த தேதி  02-02-2002\nNotes  From NBSP\tand tabs\nஊர்\nகற்பனை",
+   "located": {
+    "peyar": 3,
+    "dob": 5,
+    "ooru": 12,
+    "notes": 8
+   },
+   "similarity": 0.8888888888888888
+  },
+  {
+   "key": "mixed",
+   "text": "FORM\r\nName : : Asha\r\nNames  Not This\r\nDate  July 4, 1990\r\nDates: 01/01/2001\r\nFullname:Ravi Kumar\r\nAmount (250)\r\nCount  -0\r\nTiny  0.0000001\r\nHuge  1000000000000000000000\r\nPhone  12345",
+   "fields": [
+    {
+     "name": "name",
+     "caption": "Name",
+     "type": "text"
+    },
+    {
+     "name": "date",
+     "caption": "Date",
+     "type": "date"
+    },
+    {
+     "name": "full",
+     "caption": "Full name",
+     "type": "text"
+    },
+    {
+     "name": "amount",
+     "caption": "Amount",
+     "type": "number"
+    },
+    {
+     "name": "count",
+     "caption": "Count",
+     "type": "number"
+    },
+    {
+     "name": "tiny",
+     "caption": "Tiny",
+     "type": "number"
+    },
+    {
+     "name": "huge",
+     "caption": "Huge",
+     "type": "number"
+    },
+    {
+     "name": "phone",
+     "caption": "Phone",
+     "type": "mobile"
+    },
+    {
+     "name": "pic",
+     "caption": "Photo",
+     "type": "file"
+    }
+   ],
+   "rows": [
+    [
+     "FORM"
+    ],
+    [
+     "Name : : Asha"
+    ],
+    [
+     "Names",
+     "Not This"
+    ],
+    [
+     "Date",
+     "July 4, 1990"
+    ],
+    [
+     "Dates: 01/01/2001"
+    ],
+    [
+     "Fullname:Ravi Kumar"
+    ],
+    [
+     "Amount (250)"
+    ],
+    [
+     "Count",
+     "-0"
+    ],
+    [
+     "Tiny",
+     "0.0000001"
+    ],
+    [
+     "Huge",
+     "1000000000000000000000"
+    ],
+    [
+     "Phone",
+     "12345"
+    ]
+   ],
+   "pieces": [
+    {
+     "text": "FORM",
+     "kind": "cell",
+     "row": 0,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Name : : Asha",
+     "kind": "cell",
+     "row": 1,
+     "cell": 0,
+     "label": "FORM"
+    },
+    {
+     "text": ": Asha",
+     "kind": "after",
+     "row": 1,
+     "cell": 0,
+     "label": "Name "
+    },
+    {
+     "text": "Names",
+     "kind": "cell",
+     "row": 2,
+     "cell": 0,
+     "label": "Name : : Asha"
+    },
+    {
+     "text": "Not This",
+     "kind": "cell",
+     "row": 2,
+     "cell": 1,
+     "label": "Names"
+    },
+    {
+     "text": "Names Not This",
+     "kind": "row",
+     "row": 2,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Date",
+     "kind": "cell",
+     "row": 3,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "July 4, 1990",
+     "kind": "cell",
+     "row": 3,
+     "cell": 1,
+     "label": "Date"
+    },
+    {
+     "text": "Date July 4, 1990",
+     "kind": "row",
+     "row": 3,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Dates: 01/01/2001",
+     "kind": "cell",
+     "row": 4,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "01/01/2001",
+     "kind": "after",
+     "row": 4,
+     "cell": 0,
+     "label": "Dates"
+    },
+    {
+     "text": "Fullname:Ravi Kumar",
+     "kind": "cell",
+     "row": 5,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Ravi Kumar",
+     "kind": "after",
+     "row": 5,
+     "cell": 0,
+     "label": "Fullname"
+    },
+    {
+     "text": "Amount (250)",
+     "kind": "cell",
+     "row": 6,
+     "cell": 0,
+     "label": "Fullname:Ravi Kumar"
+    },
+    {
+     "text": "Count",
+     "kind": "cell",
+     "row": 7,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "-0",
+     "kind": "cell",
+     "row": 7,
+     "cell": 1,
+     "label": "Count"
+    },
+    {
+     "text": "Count -0",
+     "kind": "row",
+     "row": 7,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Tiny",
+     "kind": "cell",
+     "row": 8,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "0.0000001",
+     "kind": "cell",
+     "row": 8,
+     "cell": 1,
+     "label": "Tiny"
+    },
+    {
+     "text": "Tiny 0.0000001",
+     "kind": "row",
+     "row": 8,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Huge",
+     "kind": "cell",
+     "row": 9,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "1000000000000000000000",
+     "kind": "cell",
+     "row": 9,
+     "cell": 1,
+     "label": "Huge"
+    },
+    {
+     "text": "Huge 1000000000000000000000",
+     "kind": "row",
+     "row": 9,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Phone",
+     "kind": "cell",
+     "row": 10,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "12345",
+     "kind": "cell",
+     "row": 10,
+     "cell": 1,
+     "label": "Phone"
+    },
+    {
+     "text": "Phone 12345",
+     "kind": "row",
+     "row": 10,
+     "cell": 0,
+     "label": ""
+    }
+   ],
+   "fp": [
+    1370535770062373,
+    1640606994594841,
+    3055319153857048,
+    3855047687013106,
+    4393578493907935,
+    6182863997057366,
+    6568332447301753,
+    7345662450519349,
+    7712491623106402,
+    7906020269206396
+   ],
+   "result": {
+    "matches": [
+     {
+      "name": "name",
+      "caption": "Name",
+      "type": "text",
+      "value": ": Asha",
+      "sure": true,
+      "found": ": Asha"
+     },
+     {
+      "name": "date",
+      "caption": "Date",
+      "type": "date",
+      "value": "1990-07-04",
+      "sure": true,
+      "found": "July 4, 1990"
+     },
+     {
+      "name": "full",
+      "caption": "Full name",
+      "type": "text",
+      "value": "Ravi Kumar",
+      "sure": true,
+      "found": "Ravi Kumar"
+     },
+     {
+      "name": "amount",
+      "caption": "Amount",
+      "type": "number",
+      "value": "-250",
+      "sure": true,
+      "found": "(250)"
+     },
+     {
+      "name": "count",
+      "caption": "Count",
+      "type": "number",
+      "value": "0",
+      "sure": true,
+      "found": "0"
+     },
+     {
+      "name": "tiny",
+      "caption": "Tiny",
+      "type": "number",
+      "value": "1e-7",
+      "sure": true,
+      "found": "0.0000001"
+     },
+     {
+      "name": "huge",
+      "caption": "Huge",
+      "type": "number",
+      "value": "1e+21",
+      "sure": true,
+      "found": "1000000000000000000000"
+     }
+    ],
+    "unmatched": [
+     "phone"
+    ]
+   },
+   "template": {
+    "id": "1110625679886004",
+    "fp": [
+     1370535770062373,
+     1640606994594841,
+     3055319153857048,
+     3855047687013106,
+     4393578493907935,
+     6182863997057366,
+     6568332447301753,
+     7345662450519349,
+     7712491623106402,
+     7906020269206396
+    ],
+    "map": {
+     "name": {
+      "k": "after",
+      "l": 508214603349370,
+      "r": 1,
+      "c": 0
+     },
+     "date": {
+      "k": "cell",
+      "l": 1370535770062373,
+      "r": 3,
+      "c": 1
+     },
+     "full": {
+      "k": "after",
+      "l": 7085398381757619,
+      "r": 5,
+      "c": 0
+     },
+     "tiny": {
+      "k": "cell",
+      "l": 4393578493907935,
+      "r": 8,
+      "c": 1
+     },
+     "huge": {
+      "k": "cell",
+      "l": 1640606994594841,
+      "r": 9,
+      "c": 1
+     }
+    }
+   },
+   "shifted": "Photocopy\nFORM\r\nName : : Asha\r\nNames  Not This\r\nDate  July 4, 1990\r\nDates: 01/01/2001\r\nFullname:Ravi Kumar\r\nAmount (250)\r\nCount  -0\r\nTiny  0.0000001\r\nHuge  1000000000000000000000\r\nPhone  12345",
+   "located": {
+    "name": 3,
+    "date": 8,
+    "full": 13,
+    "tiny": 19,
+    "huge": 22
+   },
+   "similarity": 0.9090909090909091
+  },
+  {
+   "key": "idTamil",
+   "text": "இந்திய அரசாங்கம்\nGovernment of India\nமாதிரி நபர்\nMaathiri Nabar\nபிறந்த நாள் / DOB: 05/06/1992\nஆண் / MALE\n0000 2222 4444\nVID : 0000 1111 2222 3333",
+   "fields": [
+    {
+     "name": "name",
+     "caption": "Name",
+     "type": "text"
+    },
+    {
+     "name": "gender",
+     "caption": "Gender",
+     "type": "list",
+     "options": [
+      "Male",
+      "Female",
+      "Transgender"
+     ]
+    },
+    {
+     "name": "dob",
+     "caption": "Date of Birth",
+     "type": "date",
+     "aliases": [
+      "DOB",
+      "பிறந்த நாள்",
+      "जन्म तिथि"
+     ]
+    },
+    {
+     "name": "vid",
+     "caption": "VID",
+     "type": "text"
+    },
+    {
+     "name": "address",
+     "caption": "Address",
+     "type": "text"
+    },
+    {
+     "name": "peyar",
+     "caption": "பெயர்",
+     "type": "text"
+    },
+    {
+     "name": "naam",
+     "caption": "नाम",
+     "type": "text"
+    },
+    {
+     "name": "sex",
+     "caption": "Sex",
+     "type": "list",
+     "aliases": [
+      "ஆண்"
+     ],
+     "options": [
+      "Male",
+      "Female"
+     ]
+    }
+   ],
+   "rows": [
+    [
+     "இந்திய அரசாங்கம்"
+    ],
+    [
+     "Government of India"
+    ],
+    [
+     "மாதிரி நபர்"
+    ],
+    [
+     "Maathiri Nabar"
+    ],
+    [
+     "பிறந்த நாள் / DOB: 05/06/1992"
+    ],
+    [
+     "ஆண் / MALE"
+    ],
+    [
+     "0000 2222 4444"
+    ],
+    [
+     "VID : 0000 1111 2222 3333"
+    ]
+   ],
+   "pieces": [
+    {
+     "text": "இந்திய அரசாங்கம்",
+     "kind": "cell",
+     "row": 0,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Government of India",
+     "kind": "cell",
+     "row": 1,
+     "cell": 0,
+     "label": "இந்திய அரசாங்கம்"
+    },
+    {
+     "text": "மாதிரி நபர்",
+     "kind": "cell",
+     "row": 2,
+     "cell": 0,
+     "label": "Government of India"
+    },
+    {
+     "text": "Maathiri Nabar",
+     "kind": "cell",
+     "row": 3,
+     "cell": 0,
+     "label": "மாதிரி நபர்"
+    },
+    {
+     "text": "பிறந்த நாள் / DOB: 05/06/1992",
+     "kind": "cell",
+     "row": 4,
+     "cell": 0,
+     "label": "Maathiri Nabar"
+    },
+    {
+     "text": "05/06/1992",
+     "kind": "after",
+     "row": 4,
+     "cell": 0,
+     "label": "பிறந்த நாள் / DOB"
+    },
+    {
+     "text": "ஆண் / MALE",
+     "kind": "cell",
+     "row": 5,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "0000 2222 4444",
+     "kind": "cell",
+     "row": 6,
+     "cell": 0,
+     "label": "ஆண் / MALE"
+    },
+    {
+     "text": "VID : 0000 1111 2222 3333",
+     "kind": "cell",
+     "row": 7,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "0000 1111 2222 3333",
+     "kind": "after",
+     "row": 7,
+     "cell": 0,
+     "label": "VID "
+    }
+   ],
+   "fp": [
+    1695027547520785,
+    2822222741181985,
+    3828508393293989,
+    5421383315566796,
+    7860550704578124
+   ],
+   "result": {
+    "matches": [
+     {
+      "name": "gender",
+      "caption": "Gender",
+      "type": "list",
+      "value": "Male",
+      "sure": false,
+      "found": "Male"
+     },
+     {
+      "name": "dob",
+      "caption": "Date of Birth",
+      "type": "date",
+      "value": "1992-06-05",
+      "sure": true,
+      "found": "05/06/1992"
+     },
+     {
+      "name": "vid",
+      "caption": "VID",
+      "type": "text",
+      "value": "0000 1111 2222 3333",
+      "sure": true,
+      "found": "0000 1111 2222 3333"
+     },
+     {
+      "name": "sex",
+      "caption": "Sex",
+      "type": "list",
+      "value": "Male",
+      "sure": true,
+      "found": "/ MALE"
+     }
+    ],
+    "unmatched": [
+     "name",
+     "address",
+     "peyar",
+     "naam"
+    ]
+   },
+   "template": {
+    "id": "6735906052740952",
+    "fp": [
+     1695027547520785,
+     2822222741181985,
+     3828508393293989,
+     5421383315566796,
+     7860550704578124
+    ],
+    "map": {
+     "dob": {
+      "k": "after",
+      "l": 5374659210673529,
+      "r": 4,
+      "c": 0
+     },
+     "vid": {
+      "k": "after",
+      "l": 2615689888737562,
+      "r": 7,
+      "c": 0
+     }
+    }
+   },
+   "shifted": "Photocopy\nஇந்திய அரசாங்கம்\nGovernment of India\nமாதிரி நபர்\nMaathiri Nabar\nபிறந்த நாள் / DOB: 05/06/1992\nஆண் / MALE\n0000 2222 4444\nVID : 0000 1111 2222 3333",
+   "located": {
+    "dob": 6,
+    "vid": 10
+   },
+   "similarity": 0.8333333333333334
+  },
+  {
+   "key": "idHindi",
+   "text": "भारत सरकार  GOVERNMENT OF INDIA\nकल्पित व्यक्ति\nKalpit Vyakti\nजन्म तिथि/DOB: 01/01/1990\nपुरुष/ MALE\n0000 3333 5555\nVID:0000 4444 5555 6666\nमेरा आधार, मेरी पहचान",
+   "fields": [
+    {
+     "name": "name",
+     "caption": "Name",
+     "type": "text"
+    },
+    {
+     "name": "gender",
+     "caption": "Gender",
+     "type": "list",
+     "options": [
+      "Male",
+      "Female",
+      "Transgender"
+     ]
+    },
+    {
+     "name": "dob",
+     "caption": "Date of Birth",
+     "type": "date",
+     "aliases": [
+      "DOB",
+      "பிறந்த நாள்",
+      "जन्म तिथि"
+     ]
+    },
+    {
+     "name": "vid",
+     "caption": "VID",
+     "type": "text"
+    },
+    {
+     "name": "address",
+     "caption": "Address",
+     "type": "text"
+    },
+    {
+     "name": "peyar",
+     "caption": "பெயர்",
+     "type": "text"
+    },
+    {
+     "name": "naam",
+     "caption": "नाम",
+     "type": "text"
+    },
+    {
+     "name": "sex",
+     "caption": "Sex",
+     "type": "list",
+     "aliases": [
+      "ஆண்"
+     ],
+     "options": [
+      "Male",
+      "Female"
+     ]
+    }
+   ],
+   "rows": [
+    [
+     "भारत सरकार",
+     "GOVERNMENT OF INDIA"
+    ],
+    [
+     "कल्पित व्यक्ति"
+    ],
+    [
+     "Kalpit Vyakti"
+    ],
+    [
+     "जन्म तिथि/DOB: 01/01/1990"
+    ],
+    [
+     "पुरुष/ MALE"
+    ],
+    [
+     "0000 3333 5555"
+    ],
+    [
+     "VID:0000 4444 5555 6666"
+    ],
+    [
+     "मेरा आधार, मेरी पहचान"
+    ]
+   ],
+   "pieces": [
+    {
+     "text": "भारत सरकार",
+     "kind": "cell",
+     "row": 0,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "GOVERNMENT OF INDIA",
+     "kind": "cell",
+     "row": 0,
+     "cell": 1,
+     "label": "भारत सरकार"
+    },
+    {
+     "text": "भारत सरकार GOVERNMENT OF INDIA",
+     "kind": "row",
+     "row": 0,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "कल्पित व्यक्ति",
+     "kind": "cell",
+     "row": 1,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Kalpit Vyakti",
+     "kind": "cell",
+     "row": 2,
+     "cell": 0,
+     "label": "कल्पित व्यक्ति"
+    },
+    {
+     "text": "जन्म तिथि/DOB: 01/01/1990",
+     "kind": "cell",
+     "row": 3,
+     "cell": 0,
+     "label": "Kalpit Vyakti"
+    },
+    {
+     "text": "01/01/1990",
+     "kind": "after",
+     "row": 3,
+     "cell": 0,
+     "label": "जन्म तिथि/DOB"
+    },
+    {
+     "text": "पुरुष/ MALE",
+     "kind": "cell",
+     "row": 4,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "0000 3333 5555",
+     "kind": "cell",
+     "row": 5,
+     "cell": 0,
+     "label": "पुरुष/ MALE"
+    },
+    {
+     "text": "VID:0000 4444 5555 6666",
+     "kind": "cell",
+     "row": 6,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "0000 4444 5555 6666",
+     "kind": "after",
+     "row": 6,
+     "cell": 0,
+     "label": "VID"
+    },
+    {
+     "text": "मेरा आधार, मेरी पहचान",
+     "kind": "cell",
+     "row": 7,
+     "cell": 0,
+     "label": ""
+    }
+   ],
+   "fp": [
+    142284783696125,
+    2418582518227541,
+    2822222741181985,
+    4849712297392121,
+    7908296134481044,
+    8637061898821012
+   ],
+   "result": {
+    "matches": [
+     {
+      "name": "gender",
+      "caption": "Gender",
+      "type": "list",
+      "value": "Male",
+      "sure": false,
+      "found": "Male"
+     },
+     {
+      "name": "dob",
+      "caption": "Date of Birth",
+      "type": "date",
+      "value": "1990-01-01",
+      "sure": true,
+      "found": "01/01/1990"
+     },
+     {
+      "name": "vid",
+      "caption": "VID",
+      "type": "text",
+      "value": "0000 4444 5555 6666",
+      "sure": true,
+      "found": "0000 4444 5555 6666"
+     },
+     {
+      "name": "sex",
+      "caption": "Sex",
+      "type": "list",
+      "value": "Male",
+      "sure": false,
+      "found": "Male"
+     }
+    ],
+    "unmatched": [
+     "name",
+     "address",
+     "peyar",
+     "naam"
+    ]
+   },
+   "template": {
+    "id": "6367164399020463",
+    "fp": [
+     142284783696125,
+     2418582518227541,
+     2822222741181985,
+     4849712297392121,
+     7908296134481044,
+     8637061898821012
+    ],
+    "map": {
+     "dob": {
+      "k": "after",
+      "l": 5374659210673529,
+      "r": 3,
+      "c": 0
+     },
+     "vid": {
+      "k": "after",
+      "l": 2615689888737562,
+      "r": 6,
+      "c": 0
+     }
+    }
+   },
+   "shifted": "Photocopy\nभारत सरकार  GOVERNMENT OF INDIA\nकल्पित व्यक्ति\nKalpit Vyakti\nजन्म तिथि/DOB: 01/01/1990\nपुरुष/ MALE\n0000 3333 5555\nVID:0000 4444 5555 6666\nमेरा आधार, मेरी पहचान",
+   "located": {
+    "dob": 7,
+    "vid": 11
+   },
+   "similarity": 0.8571428571428571
+  },
+  {
+   "key": "idMarks",
+   "text": "भार‍त सर‌कार\nGovern­mentofIndia\nＧＯＶＥＲＮＭＥＮＴ　ＯＦ　ＩＮＤＩＡ\nOﬃce of the ﬂag\n ஆண் / MALE \nDOB：05/06/1992\nVID : 0000 1111\nபெயர்் = கற்பனை\n​\nக்ஷ ஸ்ரீ கொ கோ கௌ\n/ MALE\n// FEMALE //\nऩाम क्‍ष\nécole ÉCOLE İD\n𝐌𝐀𝐋𝐄 😀 / MALE\n４４４ ABC\n१२३ पता\nAB12 CD34",
+   "fields": [
+    {
+     "name": "name",
+     "caption": "Name",
+     "type": "text"
+    },
+    {
+     "name": "gender",
+     "caption": "Gender",
+     "type": "list",
+     "options": [
+      "Male",
+      "Female",
+      "Transgender"
+     ]
+    },
+    {
+     "name": "dob",
+     "caption": "Date of Birth",
+     "type": "date",
+     "aliases": [
+      "DOB",
+      "பிறந்த நாள்",
+      "जन्म तिथि"
+     ]
+    },
+    {
+     "name": "vid",
+     "caption": "VID",
+     "type": "text"
+    },
+    {
+     "name": "address",
+     "caption": "Address",
+     "type": "text"
+    },
+    {
+     "name": "peyar",
+     "caption": "பெயர்",
+     "type": "text"
+    },
+    {
+     "name": "naam",
+     "caption": "नाम",
+     "type": "text"
+    },
+    {
+     "name": "sex",
+     "caption": "Sex",
+     "type": "list",
+     "aliases": [
+      "ஆண்"
+     ],
+     "options": [
+      "Male",
+      "Female"
+     ]
+    }
+   ],
+   "rows": [
+    [
+     "भार‍त सर‌कार"
+    ],
+    [
+     "Govern­mentofIndia"
+    ],
+    [
+     "ＧＯＶＥＲＮＭＥＮＴ　ＯＦ　ＩＮＤＩＡ"
+    ],
+    [
+     "Oﬃce of the ﬂag"
+    ],
+    [
+     "ஆண் / MALE"
+    ],
+    [
+     "DOB：05/06/1992"
+    ],
+    [
+     "VID : 0000 1111"
+    ],
+    [
+     "பெயர்் = கற்பனை"
+    ],
+    [
+     "​"
+    ],
+    [
+     "க்ஷ ஸ்ரீ கொ கோ கௌ"
+    ],
+    [
+     "/ MALE"
+    ],
+    [
+     "// FEMALE //"
+    ],
+    [
+     "ऩाम क्‍ष"
+    ],
+    [
+     "école ÉCOLE İD"
+    ],
+    [
+     "𝐌𝐀𝐋𝐄 😀 / MALE"
+    ],
+    [
+     "４４４ ABC"
+    ],
+    [
+     "१२३ पता"
+    ],
+    [
+     "AB12 CD34"
+    ]
+   ],
+   "pieces": [
+    {
+     "text": "भार‍त सर‌कार",
+     "kind": "cell",
+     "row": 0,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Govern­mentofIndia",
+     "kind": "cell",
+     "row": 1,
+     "cell": 0,
+     "label": "भार‍त सर‌कार"
+    },
+    {
+     "text": "ＧＯＶＥＲＮＭＥＮＴ　ＯＦ　ＩＮＤＩＡ",
+     "kind": "cell",
+     "row": 2,
+     "cell": 0,
+     "label": "Govern­mentofIndia"
+    },
+    {
+     "text": "Oﬃce of the ﬂag",
+     "kind": "cell",
+     "row": 3,
+     "cell": 0,
+     "label": "ＧＯＶＥＲＮＭＥＮＴ　ＯＦ　ＩＮＤＩＡ"
+    },
+    {
+     "text": "ஆண் / MALE",
+     "kind": "cell",
+     "row": 4,
+     "cell": 0,
+     "label": "Oﬃce of the ﬂag"
+    },
+    {
+     "text": "DOB：05/06/1992",
+     "kind": "cell",
+     "row": 5,
+     "cell": 0,
+     "label": "ஆண் / MALE"
+    },
+    {
+     "text": "05/06/1992",
+     "kind": "after",
+     "row": 5,
+     "cell": 0,
+     "label": "DOB"
+    },
+    {
+     "text": "VID : 0000 1111",
+     "kind": "cell",
+     "row": 6,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "0000 1111",
+     "kind": "after",
+     "row": 6,
+     "cell": 0,
+     "label": "VID "
+    },
+    {
+     "text": "பெயர்் = கற்பனை",
+     "kind": "cell",
+     "row": 7,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "கற்பனை",
+     "kind": "after",
+     "row": 7,
+     "cell": 0,
+     "label": "பெயர்் "
+    },
+    {
+     "text": "​",
+     "kind": "cell",
+     "row": 8,
+     "cell": 0,
+     "label": "பெயர்் = கற்பனை"
+    },
+    {
+     "text": "க்ஷ ஸ்ரீ கொ கோ கௌ",
+     "kind": "cell",
+     "row": 9,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "/ MALE",
+     "kind": "cell",
+     "row": 10,
+     "cell": 0,
+     "label": "க்ஷ ஸ்ரீ கொ கோ கௌ"
+    },
+    {
+     "text": "// FEMALE //",
+     "kind": "cell",
+     "row": 11,
+     "cell": 0,
+     "label": "/ MALE"
+    },
+    {
+     "text": "ऩाम क्‍ष",
+     "kind": "cell",
+     "row": 12,
+     "cell": 0,
+     "label": "// FEMALE //"
+    },
+    {
+     "text": "école ÉCOLE İD",
+     "kind": "cell",
+     "row": 13,
+     "cell": 0,
+     "label": "ऩाम क्‍ष"
+    },
+    {
+     "text": "𝐌𝐀𝐋𝐄 😀 / MALE",
+     "kind": "cell",
+     "row": 14,
+     "cell": 0,
+     "label": "école ÉCOLE İD"
+    },
+    {
+     "text": "４４４ ABC",
+     "kind": "cell",
+     "row": 15,
+     "cell": 0,
+     "label": "𝐌𝐀𝐋𝐄 😀 / MALE"
+    },
+    {
+     "text": "१२३ पता",
+     "kind": "cell",
+     "row": 16,
+     "cell": 0,
+     "label": "４４４ ABC"
+    },
+    {
+     "text": "AB12 CD34",
+     "kind": "cell",
+     "row": 17,
+     "cell": 0,
+     "label": "१२३ पता"
+    }
+   ],
+   "fp": [
+    1233565937879036,
+    1384442635190320,
+    1560015342975409,
+    2822222741181985,
+    2971851616029826,
+    3828508393293989,
+    4029656889716002,
+    4416128769429229,
+    5296984453191387,
+    5967484330115433,
+    6766355828244334,
+    6896601440419238,
+    7800252048838552,
+    7949975644463754,
+    8637061898821012
+   ],
+   "result": {
+    "matches": [
+     {
+      "name": "dob",
+      "caption": "Date of Birth",
+      "type": "date",
+      "value": "1992-06-05",
+      "sure": true,
+      "found": "05/06/1992"
+     },
+     {
+      "name": "vid",
+      "caption": "VID",
+      "type": "text",
+      "value": "0000 1111",
+      "sure": true,
+      "found": "0000 1111"
+     },
+     {
+      "name": "sex",
+      "caption": "Sex",
+      "type": "list",
+      "value": "Male",
+      "sure": true,
+      "found": "/ MALE"
+     }
+    ],
+    "unmatched": [
+     "name",
+     "gender",
+     "address",
+     "peyar",
+     "naam"
+    ]
+   },
+   "template": {
+    "id": "3348774571969068",
+    "fp": [
+     1233565937879036,
+     1384442635190320,
+     1560015342975409,
+     2822222741181985,
+     2971851616029826,
+     3828508393293989,
+     4029656889716002,
+     4416128769429229,
+     5296984453191387,
+     5967484330115433,
+     6766355828244334,
+     6896601440419238,
+     7800252048838552,
+     7949975644463754,
+     8637061898821012
+    ],
+    "map": {
+     "dob": {
+      "k": "after",
+      "l": 5374659210673529,
+      "r": 5,
+      "c": 0
+     },
+     "vid": {
+      "k": "after",
+      "l": 2615689888737562,
+      "r": 6,
+      "c": 0
+     },
+     "sex": {
+      "k": "cell",
+      "l": 4029656889716002,
+      "r": 10,
+      "c": 0
+     }
+    }
+   },
+   "shifted": "Photocopy\nभार‍त सर‌कार\nGovern­mentofIndia\nＧＯＶＥＲＮＭＥＮＴ　ＯＦ　ＩＮＤＩＡ\nOﬃce of the ﬂag\n ஆண் / MALE \nDOB：05/06/1992\nVID : 0000 1111\nபெயர்் = கற்பனை\n​\nக்ஷ ஸ்ரீ கொ கோ கௌ\n/ MALE\n// FEMALE //\nऩाम क्‍ष\nécole ÉCOLE İD\n𝐌𝐀𝐋𝐄 😀 / MALE\n４４４ ABC\n१२३ पता\nAB12 CD34",
+   "located": {
+    "dob": 7,
+    "vid": 9,
+    "sex": 14
+   },
+   "similarity": 0.9375
+  },
+  {
+   "key": "idEdges",
+   "text": "﻿  GOVERNMENT OF INDIA  \n Name  Kalpit　　Vyakti\nGender​:​MALE\nLine Break  DOB : 1992 \n\nAddress :: 12, Invented Road\nLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL\nLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL\nஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆ\n😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀a\nkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk: tail\nஆண்  MALE\t\tபெண்",
+   "fields": [
+    {
+     "name": "name",
+     "caption": "Name",
+     "type": "text"
+    },
+    {
+     "name": "gender",
+     "caption": "Gender",
+     "type": "list",
+     "options": [
+      "Male",
+      "Female",
+      "Transgender"
+     ]
+    },
+    {
+     "name": "dob",
+     "caption": "Date of Birth",
+     "type": "date",
+     "aliases": [
+      "DOB",
+      "பிறந்த நாள்",
+      "जन्म तिथि"
+     ]
+    },
+    {
+     "name": "vid",
+     "caption": "VID",
+     "type": "text"
+    },
+    {
+     "name": "address",
+     "caption": "Address",
+     "type": "text"
+    },
+    {
+     "name": "peyar",
+     "caption": "பெயர்",
+     "type": "text"
+    },
+    {
+     "name": "naam",
+     "caption": "नाम",
+     "type": "text"
+    },
+    {
+     "name": "sex",
+     "caption": "Sex",
+     "type": "list",
+     "aliases": [
+      "ஆண்"
+     ],
+     "options": [
+      "Male",
+      "Female"
+     ]
+    }
+   ],
+   "rows": [
+    [
+     "GOVERNMENT OF INDIA",
+     ""
+    ],
+    [
+     "Name",
+     "Kalpit",
+     "Vyakti"
+    ],
+    [
+     "Gender​:​MALE"
+    ],
+    [
+     "Line Break",
+     "DOB : 1992"
+    ],
+    [
+     ""
+    ],
+    [
+     "Address :: 12, Invented Road"
+    ],
+    [
+     "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL"
+    ],
+    [
+     "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL"
+    ],
+    [
+     "ஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆ"
+    ],
+    [
+     "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀a"
+    ],
+    [
+     "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk: tail"
+    ],
+    [
+     "ஆண்",
+     "MALE",
+     "பெண்"
+    ]
+   ],
+   "pieces": [
+    {
+     "text": "GOVERNMENT OF INDIA",
+     "kind": "cell",
+     "row": 0,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "",
+     "kind": "cell",
+     "row": 0,
+     "cell": 1,
+     "label": "GOVERNMENT OF INDIA"
+    },
+    {
+     "text": "GOVERNMENT OF INDIA ",
+     "kind": "row",
+     "row": 0,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Name",
+     "kind": "cell",
+     "row": 1,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Kalpit",
+     "kind": "cell",
+     "row": 1,
+     "cell": 1,
+     "label": "Name"
+    },
+    {
+     "text": "Vyakti",
+     "kind": "cell",
+     "row": 1,
+     "cell": 2,
+     "label": "Kalpit"
+    },
+    {
+     "text": "Name Kalpit Vyakti",
+     "kind": "row",
+     "row": 1,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Gender​:​MALE",
+     "kind": "cell",
+     "row": 2,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "​MALE",
+     "kind": "after",
+     "row": 2,
+     "cell": 0,
+     "label": "Gender​"
+    },
+    {
+     "text": "Line Break",
+     "kind": "cell",
+     "row": 3,
+     "cell": 0,
+     "label": "Gender​:​MALE"
+    },
+    {
+     "text": "DOB : 1992",
+     "kind": "cell",
+     "row": 3,
+     "cell": 1,
+     "label": "Line Break"
+    },
+    {
+     "text": "1992",
+     "kind": "after",
+     "row": 3,
+     "cell": 1,
+     "label": "DOB "
+    },
+    {
+     "text": "Line Break DOB : 1992",
+     "kind": "row",
+     "row": 3,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "",
+     "kind": "cell",
+     "row": 4,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Address :: 12, Invented Road",
+     "kind": "cell",
+     "row": 5,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": ": 12, Invented Road",
+     "kind": "after",
+     "row": 5,
+     "cell": 0,
+     "label": "Address "
+    },
+    {
+     "text": "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL",
+     "kind": "cell",
+     "row": 6,
+     "cell": 0,
+     "label": "Address :: 12, Invented Road"
+    },
+    {
+     "text": "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL",
+     "kind": "cell",
+     "row": 7,
+     "cell": 0,
+     "label": "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL"
+    },
+    {
+     "text": "ஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆ",
+     "kind": "cell",
+     "row": 8,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀a",
+     "kind": "cell",
+     "row": 9,
+     "cell": 0,
+     "label": "ஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆ"
+    },
+    {
+     "text": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk: tail",
+     "kind": "cell",
+     "row": 10,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "ஆண்",
+     "kind": "cell",
+     "row": 11,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "MALE",
+     "kind": "cell",
+     "row": 11,
+     "cell": 1,
+     "label": "ஆண்"
+    },
+    {
+     "text": "பெண்",
+     "kind": "cell",
+     "row": 11,
+     "cell": 2,
+     "label": "MALE"
+    },
+    {
+     "text": "ஆண் MALE பெண்",
+     "kind": "row",
+     "row": 11,
+     "cell": 0,
+     "label": ""
+    }
+   ],
+   "fp": [
+    287055803951044,
+    508214603349370,
+    2586277338347673,
+    2822222741181985,
+    3234979949829630,
+    4574136611107404,
+    5967484330115433,
+    6213950050382513,
+    6488946694338416,
+    7393896405333061,
+    8413726047113892,
+    8846919563704189
+   ],
+   "result": {
+    "matches": [
+     {
+      "name": "name",
+      "caption": "Name",
+      "type": "text",
+      "value": "Kalpit",
+      "sure": true,
+      "found": "Kalpit"
+     },
+     {
+      "name": "gender",
+      "caption": "Gender",
+      "type": "list",
+      "value": "Male",
+      "sure": true,
+      "found": "​:​MALE"
+     },
+     {
+      "name": "address",
+      "caption": "Address",
+      "type": "text",
+      "value": "12, Invented Road",
+      "sure": true,
+      "found": "12, Invented Road"
+     },
+     {
+      "name": "sex",
+      "caption": "Sex",
+      "type": "list",
+      "value": "Male",
+      "sure": true,
+      "found": "MALE"
+     }
+    ],
+    "unmatched": [
+     "dob",
+     "vid",
+     "peyar",
+     "naam"
+    ]
+   },
+   "template": {
+    "id": "2080792264684246",
+    "fp": [
+     287055803951044,
+     508214603349370,
+     2586277338347673,
+     2822222741181985,
+     3234979949829630,
+     4574136611107404,
+     5967484330115433,
+     6213950050382513,
+     6488946694338416,
+     7393896405333061,
+     8413726047113892,
+     8846919563704189
+    ],
+    "map": {
+     "name": {
+      "k": "cell",
+      "l": 508214603349370,
+      "r": 1,
+      "c": 1
+     },
+     "sex": {
+      "k": "cell",
+      "l": 6213950050382513,
+      "r": 11,
+      "c": 1
+     }
+    }
+   },
+   "shifted": "Photocopy\n﻿  GOVERNMENT OF INDIA  \n Name  Kalpit　　Vyakti\nGender​:​MALE\nLine Break  DOB : 1992 \n\nAddress :: 12, Invented Road\nLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL\nLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL\nஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆ\n😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀a\nkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk: tail\nஆண்  MALE\t\tபெண்",
+   "located": {
+    "name": 5,
+    "sex": 23
+   },
+   "similarity": 0.9230769230769231
+  },
+  {
+   "key": "gSlash",
+   "text": "Government of India\nTo\nKalpit Vyakti\nDOB: 03/04/1999\n/MALE\n0000 1111 2222",
+   "fields": [
+    {
+     "name": "name",
+     "caption": "Name",
+     "type": "text"
+    },
+    {
+     "name": "gender",
+     "caption": "Gender",
+     "type": "list",
+     "multi": false,
+     "options": [
+      "Male",
+      "Female",
+      "Transgender"
+     ]
+    },
+    {
+     "name": "dob",
+     "caption": "Date of Birth",
+     "type": "date",
+     "aliases": [
+      "DOB"
+     ]
+    },
+    {
+     "name": "address",
+     "caption": "Address",
+     "type": "text",
+     "multiline": true
+    },
+    {
+     "name": "po",
+     "caption": "PO",
+     "type": "text"
+    },
+    {
+     "name": "mobile",
+     "caption": "Mobile",
+     "type": "mobile"
+    }
+   ],
+   "rows": [
+    [
+     "Government of India"
+    ],
+    [
+     "To"
+    ],
+    [
+     "Kalpit Vyakti"
+    ],
+    [
+     "DOB: 03/04/1999"
+    ],
+    [
+     "/MALE"
+    ],
+    [
+     "0000 1111 2222"
+    ]
+   ],
+   "pieces": [
+    {
+     "text": "Government of India",
+     "kind": "cell",
+     "row": 0,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "To",
+     "kind": "cell",
+     "row": 1,
+     "cell": 0,
+     "label": "Government of India"
+    },
+    {
+     "text": "Kalpit Vyakti",
+     "kind": "cell",
+     "row": 2,
+     "cell": 0,
+     "label": "To"
+    },
+    {
+     "text": "DOB: 03/04/1999",
+     "kind": "cell",
+     "row": 3,
+     "cell": 0,
+     "label": "Kalpit Vyakti"
+    },
+    {
+     "text": "03/04/1999",
+     "kind": "after",
+     "row": 3,
+     "cell": 0,
+     "label": "DOB"
+    },
+    {
+     "text": "/MALE",
+     "kind": "cell",
+     "row": 4,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "0000 1111 2222",
+     "kind": "cell",
+     "row": 5,
+     "cell": 0,
+     "label": "/MALE"
+    }
+   ],
+   "fp": [
+    797112643678492,
+    2418582518227541,
+    2822222741181985,
+    5967484330115433
+   ],
+   "result": {
+    "matches": [
+     {
+      "name": "gender",
+      "caption": "Gender",
+      "type": "list",
+      "value": "Male",
+      "sure": false,
+      "found": "Male"
+     },
+     {
+      "name": "dob",
+      "caption": "Date of Birth",
+      "type": "date",
+      "value": "1999-04-03",
+      "sure": true,
+      "found": "03/04/1999"
+     }
+    ],
+    "unmatched": [
+     "name",
+     "address",
+     "po",
+     "mobile"
+    ]
+   },
+   "template": {
+    "id": "1259611220596702",
+    "fp": [
+     797112643678492,
+     2418582518227541,
+     2822222741181985,
+     5967484330115433
+    ],
+    "map": {
+     "dob": {
+      "k": "after",
+      "l": 5374659210673529,
+      "r": 3,
+      "c": 0
+     }
+    }
+   },
+   "shifted": "Photocopy\nGovernment of India\nTo\nKalpit Vyakti\nDOB: 03/04/1999\n/MALE\n0000 1111 2222",
+   "located": {
+    "dob": 5
+   },
+   "similarity": 0.8
+  },
+  {
+   "key": "gPlain",
+   "text": "Government of India\nTo\nKalpit Vyakti\nDOB: 03/04/1999\nMALE\n0000 1111 2222",
+   "fields": [
+    {
+     "name": "name",
+     "caption": "Name",
+     "type": "text"
+    },
+    {
+     "name": "gender",
+     "caption": "Gender",
+     "type": "list",
+     "multi": false,
+     "options": [
+      "Male",
+      "Female",
+      "Transgender"
+     ]
+    },
+    {
+     "name": "dob",
+     "caption": "Date of Birth",
+     "type": "date",
+     "aliases": [
+      "DOB"
+     ]
+    },
+    {
+     "name": "address",
+     "caption": "Address",
+     "type": "text",
+     "multiline": true
+    },
+    {
+     "name": "po",
+     "caption": "PO",
+     "type": "text"
+    },
+    {
+     "name": "mobile",
+     "caption": "Mobile",
+     "type": "mobile"
+    }
+   ],
+   "rows": [
+    [
+     "Government of India"
+    ],
+    [
+     "To"
+    ],
+    [
+     "Kalpit Vyakti"
+    ],
+    [
+     "DOB: 03/04/1999"
+    ],
+    [
+     "MALE"
+    ],
+    [
+     "0000 1111 2222"
+    ]
+   ],
+   "pieces": [
+    {
+     "text": "Government of India",
+     "kind": "cell",
+     "row": 0,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "To",
+     "kind": "cell",
+     "row": 1,
+     "cell": 0,
+     "label": "Government of India"
+    },
+    {
+     "text": "Kalpit Vyakti",
+     "kind": "cell",
+     "row": 2,
+     "cell": 0,
+     "label": "To"
+    },
+    {
+     "text": "DOB: 03/04/1999",
+     "kind": "cell",
+     "row": 3,
+     "cell": 0,
+     "label": "Kalpit Vyakti"
+    },
+    {
+     "text": "03/04/1999",
+     "kind": "after",
+     "row": 3,
+     "cell": 0,
+     "label": "DOB"
+    },
+    {
+     "text": "MALE",
+     "kind": "cell",
+     "row": 4,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "0000 1111 2222",
+     "kind": "cell",
+     "row": 5,
+     "cell": 0,
+     "label": "MALE"
+    }
+   ],
+   "fp": [
+    797112643678492,
+    2418582518227541,
+    2822222741181985,
+    5967484330115433
+   ],
+   "result": {
+    "matches": [
+     {
+      "name": "gender",
+      "caption": "Gender",
+      "type": "list",
+      "value": "Male",
+      "sure": false,
+      "found": "Male"
+     },
+     {
+      "name": "dob",
+      "caption": "Date of Birth",
+      "type": "date",
+      "value": "1999-04-03",
+      "sure": true,
+      "found": "03/04/1999"
+     }
+    ],
+    "unmatched": [
+     "name",
+     "address",
+     "po",
+     "mobile"
+    ]
+   },
+   "template": {
+    "id": "1259611220596702",
+    "fp": [
+     797112643678492,
+     2418582518227541,
+     2822222741181985,
+     5967484330115433
+    ],
+    "map": {
+     "dob": {
+      "k": "after",
+      "l": 5374659210673529,
+      "r": 3,
+      "c": 0
+     }
+    }
+   },
+   "shifted": "Photocopy\nGovernment of India\nTo\nKalpit Vyakti\nDOB: 03/04/1999\nMALE\n0000 1111 2222",
+   "located": {
+    "dob": 5
+   },
+   "similarity": 0.8
+  },
+  {
+   "key": "gFemale",
+   "text": "Government of India\nTo\nKalpit Vyakti\nDOB: 03/04/1999\nFEMALE",
+   "fields": [
+    {
+     "name": "name",
+     "caption": "Name",
+     "type": "text"
+    },
+    {
+     "name": "gender",
+     "caption": "Gender",
+     "type": "list",
+     "multi": false,
+     "options": [
+      "Male",
+      "Female",
+      "Transgender"
+     ]
+    },
+    {
+     "name": "dob",
+     "caption": "Date of Birth",
+     "type": "date",
+     "aliases": [
+      "DOB"
+     ]
+    },
+    {
+     "name": "address",
+     "caption": "Address",
+     "type": "text",
+     "multiline": true
+    },
+    {
+     "name": "po",
+     "caption": "PO",
+     "type": "text"
+    },
+    {
+     "name": "mobile",
+     "caption": "Mobile",
+     "type": "mobile"
+    }
+   ],
+   "rows": [
+    [
+     "Government of India"
+    ],
+    [
+     "To"
+    ],
+    [
+     "Kalpit Vyakti"
+    ],
+    [
+     "DOB: 03/04/1999"
+    ],
+    [
+     "FEMALE"
+    ]
+   ],
+   "pieces": [
+    {
+     "text": "Government of India",
+     "kind": "cell",
+     "row": 0,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "To",
+     "kind": "cell",
+     "row": 1,
+     "cell": 0,
+     "label": "Government of India"
+    },
+    {
+     "text": "Kalpit Vyakti",
+     "kind": "cell",
+     "row": 2,
+     "cell": 0,
+     "label": "To"
+    },
+    {
+     "text": "DOB: 03/04/1999",
+     "kind": "cell",
+     "row": 3,
+     "cell": 0,
+     "label": "Kalpit Vyakti"
+    },
+    {
+     "text": "03/04/1999",
+     "kind": "after",
+     "row": 3,
+     "cell": 0,
+     "label": "DOB"
+    },
+    {
+     "text": "FEMALE",
+     "kind": "cell",
+     "row": 4,
+     "cell": 0,
+     "label": ""
+    }
+   ],
+   "fp": [
+    797112643678492,
+    2418582518227541,
+    2822222741181985,
+    7949975644463754
+   ],
+   "result": {
+    "matches": [
+     {
+      "name": "gender",
+      "caption": "Gender",
+      "type": "list",
+      "value": "Female",
+      "sure": false,
+      "found": "Female"
+     },
+     {
+      "name": "dob",
+      "caption": "Date of Birth",
+      "type": "date",
+      "value": "1999-04-03",
+      "sure": true,
+      "found": "03/04/1999"
+     }
+    ],
+    "unmatched": [
+     "name",
+     "address",
+     "po",
+     "mobile"
+    ]
+   },
+   "template": {
+    "id": "4482258545519351",
+    "fp": [
+     797112643678492,
+     2418582518227541,
+     2822222741181985,
+     7949975644463754
+    ],
+    "map": {
+     "dob": {
+      "k": "after",
+      "l": 5374659210673529,
+      "r": 3,
+      "c": 0
+     }
+    }
+   },
+   "shifted": "Photocopy\nGovernment of India\nTo\nKalpit Vyakti\nDOB: 03/04/1999\nFEMALE",
+   "located": {
+    "dob": 5
+   },
+   "similarity": 0.8
+  },
+  {
+   "key": "gTrans",
+   "text": "Government of India\nTo\nKalpit Vyakti\nDOB: 03/04/1999\n/ TRANSGENDER",
+   "fields": [
+    {
+     "name": "name",
+     "caption": "Name",
+     "type": "text"
+    },
+    {
+     "name": "gender",
+     "caption": "Gender",
+     "type": "list",
+     "multi": false,
+     "options": [
+      "Male",
+      "Female",
+      "Transgender"
+     ]
+    },
+    {
+     "name": "dob",
+     "caption": "Date of Birth",
+     "type": "date",
+     "aliases": [
+      "DOB"
+     ]
+    },
+    {
+     "name": "address",
+     "caption": "Address",
+     "type": "text",
+     "multiline": true
+    },
+    {
+     "name": "po",
+     "caption": "PO",
+     "type": "text"
+    },
+    {
+     "name": "mobile",
+     "caption": "Mobile",
+     "type": "mobile"
+    }
+   ],
+   "rows": [
+    [
+     "Government of India"
+    ],
+    [
+     "To"
+    ],
+    [
+     "Kalpit Vyakti"
+    ],
+    [
+     "DOB: 03/04/1999"
+    ],
+    [
+     "/ TRANSGENDER"
+    ]
+   ],
+   "pieces": [
+    {
+     "text": "Government of India",
+     "kind": "cell",
+     "row": 0,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "To",
+     "kind": "cell",
+     "row": 1,
+     "cell": 0,
+     "label": "Government of India"
+    },
+    {
+     "text": "Kalpit Vyakti",
+     "kind": "cell",
+     "row": 2,
+     "cell": 0,
+     "label": "To"
+    },
+    {
+     "text": "DOB: 03/04/1999",
+     "kind": "cell",
+     "row": 3,
+     "cell": 0,
+     "label": "Kalpit Vyakti"
+    },
+    {
+     "text": "03/04/1999",
+     "kind": "after",
+     "row": 3,
+     "cell": 0,
+     "label": "DOB"
+    },
+    {
+     "text": "/ TRANSGENDER",
+     "kind": "cell",
+     "row": 4,
+     "cell": 0,
+     "label": ""
+    }
+   ],
+   "fp": [
+    797112643678492,
+    2418582518227541,
+    2822222741181985,
+    3006045980000479
+   ],
+   "result": {
+    "matches": [
+     {
+      "name": "gender",
+      "caption": "Gender",
+      "type": "list",
+      "value": "Transgender",
+      "sure": false,
+      "found": "Transgender"
+     },
+     {
+      "name": "dob",
+      "caption": "Date of Birth",
+      "type": "date",
+      "value": "1999-04-03",
+      "sure": true,
+      "found": "03/04/1999"
+     }
+    ],
+    "unmatched": [
+     "name",
+     "address",
+     "po",
+     "mobile"
+    ]
+   },
+   "template": {
+    "id": "6911386291051806",
+    "fp": [
+     797112643678492,
+     2418582518227541,
+     2822222741181985,
+     3006045980000479
+    ],
+    "map": {
+     "dob": {
+      "k": "after",
+      "l": 5374659210673529,
+      "r": 3,
+      "c": 0
+     }
+    }
+   },
+   "shifted": "Photocopy\nGovernment of India\nTo\nKalpit Vyakti\nDOB: 03/04/1999\n/ TRANSGENDER",
+   "located": {
+    "dob": 5
+   },
+   "similarity": 0.8
+  },
+  {
+   "key": "gTwo",
+   "text": "Government of India\nTo\nKalpit Vyakti\nMale Female",
+   "fields": [
+    {
+     "name": "name",
+     "caption": "Name",
+     "type": "text"
+    },
+    {
+     "name": "gender",
+     "caption": "Gender",
+     "type": "list",
+     "multi": false,
+     "options": [
+      "Male",
+      "Female",
+      "Transgender"
+     ]
+    },
+    {
+     "name": "dob",
+     "caption": "Date of Birth",
+     "type": "date",
+     "aliases": [
+      "DOB"
+     ]
+    },
+    {
+     "name": "address",
+     "caption": "Address",
+     "type": "text",
+     "multiline": true
+    },
+    {
+     "name": "po",
+     "caption": "PO",
+     "type": "text"
+    },
+    {
+     "name": "mobile",
+     "caption": "Mobile",
+     "type": "mobile"
+    }
+   ],
+   "rows": [
+    [
+     "Government of India"
+    ],
+    [
+     "To"
+    ],
+    [
+     "Kalpit Vyakti"
+    ],
+    [
+     "Male Female"
+    ]
+   ],
+   "pieces": [
+    {
+     "text": "Government of India",
+     "kind": "cell",
+     "row": 0,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "To",
+     "kind": "cell",
+     "row": 1,
+     "cell": 0,
+     "label": "Government of India"
+    },
+    {
+     "text": "Kalpit Vyakti",
+     "kind": "cell",
+     "row": 2,
+     "cell": 0,
+     "label": "To"
+    },
+    {
+     "text": "Male Female",
+     "kind": "cell",
+     "row": 3,
+     "cell": 0,
+     "label": "Kalpit Vyakti"
+    }
+   ],
+   "fp": [
+    797112643678492,
+    2418582518227541,
+    2822222741181985,
+    5169577666545845
+   ],
+   "result": {
+    "matches": [],
+    "unmatched": [
+     "name",
+     "gender",
+     "dob",
+     "address",
+     "po",
+     "mobile"
+    ]
+   },
+   "template": {
+    "id": "5137329328645543",
+    "fp": [
+     797112643678492,
+     2418582518227541,
+     2822222741181985,
+     5169577666545845
+    ],
+    "map": {}
+   },
+   "shifted": "Photocopy\nGovernment of India\nTo\nKalpit Vyakti\nMale Female",
+   "located": {},
+   "similarity": 0.8
+  },
+  {
+   "key": "gSlashAndWord",
+   "text": "Government of India\nTo\nKalpit Vyakti\n/MALE\nHostel for Female students",
+   "fields": [
+    {
+     "name": "name",
+     "caption": "Name",
+     "type": "text"
+    },
+    {
+     "name": "gender",
+     "caption": "Gender",
+     "type": "list",
+     "multi": false,
+     "options": [
+      "Male",
+      "Female",
+      "Transgender"
+     ]
+    },
+    {
+     "name": "dob",
+     "caption": "Date of Birth",
+     "type": "date",
+     "aliases": [
+      "DOB"
+     ]
+    },
+    {
+     "name": "address",
+     "caption": "Address",
+     "type": "text",
+     "multiline": true
+    },
+    {
+     "name": "po",
+     "caption": "PO",
+     "type": "text"
+    },
+    {
+     "name": "mobile",
+     "caption": "Mobile",
+     "type": "mobile"
+    }
+   ],
+   "rows": [
+    [
+     "Government of India"
+    ],
+    [
+     "To"
+    ],
+    [
+     "Kalpit Vyakti"
+    ],
+    [
+     "/MALE"
+    ],
+    [
+     "Hostel for Female students"
+    ]
+   ],
+   "pieces": [
+    {
+     "text": "Government of India",
+     "kind": "cell",
+     "row": 0,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "To",
+     "kind": "cell",
+     "row": 1,
+     "cell": 0,
+     "label": "Government of India"
+    },
+    {
+     "text": "Kalpit Vyakti",
+     "kind": "cell",
+     "row": 2,
+     "cell": 0,
+     "label": "To"
+    },
+    {
+     "text": "/MALE",
+     "kind": "cell",
+     "row": 3,
+     "cell": 0,
+     "label": "Kalpit Vyakti"
+    },
+    {
+     "text": "Hostel for Female students",
+     "kind": "cell",
+     "row": 4,
+     "cell": 0,
+     "label": "/MALE"
+    }
+   ],
+   "fp": [
+    797112643678492,
+    2418582518227541,
+    2822222741181985,
+    4486803723157349,
+    5967484330115433
+   ],
+   "result": {
+    "matches": [],
+    "unmatched": [
+     "name",
+     "gender",
+     "dob",
+     "address",
+     "po",
+     "mobile"
+    ]
+   },
+   "template": {
+    "id": "2085854915553503",
+    "fp": [
+     797112643678492,
+     2418582518227541,
+     2822222741181985,
+     4486803723157349,
+     5967484330115433
+    ],
+    "map": {}
+   },
+   "shifted": "Photocopy\nGovernment of India\nTo\nKalpit Vyakti\n/MALE\nHostel for Female students",
+   "located": {},
+   "similarity": 0.8333333333333334
+  },
+  {
+   "key": "gBoth",
+   "text": "Government of India\nTo\nKalpit Vyakti\nMale/Female",
+   "fields": [
+    {
+     "name": "name",
+     "caption": "Name",
+     "type": "text"
+    },
+    {
+     "name": "gender",
+     "caption": "Gender",
+     "type": "list",
+     "multi": false,
+     "options": [
+      "Male",
+      "Female",
+      "Transgender"
+     ]
+    },
+    {
+     "name": "dob",
+     "caption": "Date of Birth",
+     "type": "date",
+     "aliases": [
+      "DOB"
+     ]
+    },
+    {
+     "name": "address",
+     "caption": "Address",
+     "type": "text",
+     "multiline": true
+    },
+    {
+     "name": "po",
+     "caption": "PO",
+     "type": "text"
+    },
+    {
+     "name": "mobile",
+     "caption": "Mobile",
+     "type": "mobile"
+    }
+   ],
+   "rows": [
+    [
+     "Government of India"
+    ],
+    [
+     "To"
+    ],
+    [
+     "Kalpit Vyakti"
+    ],
+    [
+     "Male/Female"
+    ]
+   ],
+   "pieces": [
+    {
+     "text": "Government of India",
+     "kind": "cell",
+     "row": 0,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "To",
+     "kind": "cell",
+     "row": 1,
+     "cell": 0,
+     "label": "Government of India"
+    },
+    {
+     "text": "Kalpit Vyakti",
+     "kind": "cell",
+     "row": 2,
+     "cell": 0,
+     "label": "To"
+    },
+    {
+     "text": "Male/Female",
+     "kind": "cell",
+     "row": 3,
+     "cell": 0,
+     "label": "Kalpit Vyakti"
+    }
+   ],
+   "fp": [
+    797112643678492,
+    2418582518227541,
+    2822222741181985,
+    5169577666545845
+   ],
+   "result": {
+    "matches": [],
+    "unmatched": [
+     "name",
+     "gender",
+     "dob",
+     "address",
+     "po",
+     "mobile"
+    ]
+   },
+   "template": {
+    "id": "5137329328645543",
+    "fp": [
+     797112643678492,
+     2418582518227541,
+     2822222741181985,
+     5169577666545845
+    ],
+    "map": {}
+   },
+   "shifted": "Photocopy\nGovernment of India\nTo\nKalpit Vyakti\nMale/Female",
+   "located": {},
+   "similarity": 0.8
+  },
+  {
+   "key": "gTamil",
+   "text": "இந்திய அரசாங்கம்\nGovernment of India\nகற்பனை நபர்\nபிறந்த நாள்/DOB: 03/04/1999\nஆண்/ MALE\n0000 2222 4444",
+   "fields": [
+    {
+     "name": "name",
+     "caption": "Name",
+     "type": "text"
+    },
+    {
+     "name": "gender",
+     "caption": "Gender",
+     "type": "list",
+     "multi": false,
+     "options": [
+      "Male",
+      "Female",
+      "Transgender"
+     ]
+    },
+    {
+     "name": "dob",
+     "caption": "Date of Birth",
+     "type": "date",
+     "aliases": [
+      "DOB"
+     ]
+    },
+    {
+     "name": "address",
+     "caption": "Address",
+     "type": "text",
+     "multiline": true
+    },
+    {
+     "name": "po",
+     "caption": "PO",
+     "type": "text"
+    },
+    {
+     "name": "mobile",
+     "caption": "Mobile",
+     "type": "mobile"
+    }
+   ],
+   "rows": [
+    [
+     "இந்திய அரசாங்கம்"
+    ],
+    [
+     "Government of India"
+    ],
+    [
+     "கற்பனை நபர்"
+    ],
+    [
+     "பிறந்த நாள்/DOB: 03/04/1999"
+    ],
+    [
+     "ஆண்/ MALE"
+    ],
+    [
+     "0000 2222 4444"
+    ]
+   ],
+   "pieces": [
+    {
+     "text": "இந்திய அரசாங்கம்",
+     "kind": "cell",
+     "row": 0,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Government of India",
+     "kind": "cell",
+     "row": 1,
+     "cell": 0,
+     "label": "இந்திய அரசாங்கம்"
+    },
+    {
+     "text": "கற்பனை நபர்",
+     "kind": "cell",
+     "row": 2,
+     "cell": 0,
+     "label": "Government of India"
+    },
+    {
+     "text": "பிறந்த நாள்/DOB: 03/04/1999",
+     "kind": "cell",
+     "row": 3,
+     "cell": 0,
+     "label": "கற்பனை நபர்"
+    },
+    {
+     "text": "03/04/1999",
+     "kind": "after",
+     "row": 3,
+     "cell": 0,
+     "label": "பிறந்த நாள்/DOB"
+    },
+    {
+     "text": "ஆண்/ MALE",
+     "kind": "cell",
+     "row": 4,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "0000 2222 4444",
+     "kind": "cell",
+     "row": 5,
+     "cell": 0,
+     "label": "ஆண்/ MALE"
+    }
+   ],
+   "fp": [
+    2822222741181985,
+    3828508393293989,
+    4889978310680555,
+    7860550704578124
+   ],
+   "result": {
+    "matches": [
+     {
+      "name": "gender",
+      "caption": "Gender",
+      "type": "list",
+      "value": "Male",
+      "sure": false,
+      "found": "Male"
+     },
+     {
+      "name": "dob",
+      "caption": "Date of Birth",
+      "type": "date",
+      "value": "1999-04-03",
+      "sure": true,
+      "found": "03/04/1999"
+     }
+    ],
+    "unmatched": [
+     "name",
+     "address",
+     "po",
+     "mobile"
+    ]
+   },
+   "template": {
+    "id": "7076886492135986",
+    "fp": [
+     2822222741181985,
+     3828508393293989,
+     4889978310680555,
+     7860550704578124
+    ],
+    "map": {
+     "dob": {
+      "k": "after",
+      "l": 5374659210673529,
+      "r": 3,
+      "c": 0
+     }
+    }
+   },
+   "shifted": "Photocopy\nஇந்திய அரசாங்கம்\nGovernment of India\nகற்பனை நபர்\nபிறந்த நாள்/DOB: 03/04/1999\nஆண்/ MALE\n0000 2222 4444",
+   "located": {
+    "dob": 5
+   },
+   "similarity": 0.8
+  },
+  {
+   "key": "gHindi",
+   "text": "भारत सरकार  Government of India\nकल्पित व्यक्ति\nजन्म तिथि/DOB: ०३/०४/१९९९\nमहिला/ FEMALE\n0000 3333 5555",
+   "fields": [
+    {
+     "name": "name",
+     "caption": "Name",
+     "type": "text"
+    },
+    {
+     "name": "gender",
+     "caption": "Gender",
+     "type": "list",
+     "multi": false,
+     "options": [
+      "Male",
+      "Female",
+      "Transgender"
+     ]
+    },
+    {
+     "name": "dob",
+     "caption": "Date of Birth",
+     "type": "date",
+     "aliases": [
+      "DOB"
+     ]
+    },
+    {
+     "name": "address",
+     "caption": "Address",
+     "type": "text",
+     "multiline": true
+    },
+    {
+     "name": "po",
+     "caption": "PO",
+     "type": "text"
+    },
+    {
+     "name": "mobile",
+     "caption": "Mobile",
+     "type": "mobile"
+    }
+   ],
+   "rows": [
+    [
+     "भारत सरकार",
+     "Government of India"
+    ],
+    [
+     "कल्पित व्यक्ति"
+    ],
+    [
+     "जन्म तिथि/DOB: ०३/०४/१९९९"
+    ],
+    [
+     "महिला/ FEMALE"
+    ],
+    [
+     "0000 3333 5555"
+    ]
+   ],
+   "pieces": [
+    {
+     "text": "भारत सरकार",
+     "kind": "cell",
+     "row": 0,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Government of India",
+     "kind": "cell",
+     "row": 0,
+     "cell": 1,
+     "label": "भारत सरकार"
+    },
+    {
+     "text": "भारत सरकार Government of India",
+     "kind": "row",
+     "row": 0,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "कल्पित व्यक्ति",
+     "kind": "cell",
+     "row": 1,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "जन्म तिथि/DOB: ०३/०४/१९९९",
+     "kind": "cell",
+     "row": 2,
+     "cell": 0,
+     "label": "कल्पित व्यक्ति"
+    },
+    {
+     "text": "०३/०४/१९९९",
+     "kind": "after",
+     "row": 2,
+     "cell": 0,
+     "label": "जन्म तिथि/DOB"
+    },
+    {
+     "text": "महिला/ FEMALE",
+     "kind": "cell",
+     "row": 3,
+     "cell": 0,
+     "label": "जन्म तिथि/DOB: ०३/०४/१९९९"
+    },
+    {
+     "text": "0000 3333 5555",
+     "kind": "cell",
+     "row": 4,
+     "cell": 0,
+     "label": "महिला/ FEMALE"
+    }
+   ],
+   "fp": [
+    327675051266727,
+    2822222741181985,
+    4849712297392121,
+    6882427152950871,
+    8637061898821012
+   ],
+   "result": {
+    "matches": [
+     {
+      "name": "gender",
+      "caption": "Gender",
+      "type": "list",
+      "value": "Female",
+      "sure": false,
+      "found": "Female"
+     },
+     {
+      "name": "dob",
+      "caption": "Date of Birth",
+      "type": "date",
+      "value": "1999-04-03",
+      "sure": true,
+      "found": "०३/०४/१९९९"
+     }
+    ],
+    "unmatched": [
+     "name",
+     "address",
+     "po",
+     "mobile"
+    ]
+   },
+   "template": {
+    "id": "4680769575308344",
+    "fp": [
+     327675051266727,
+     2822222741181985,
+     4849712297392121,
+     6882427152950871,
+     8637061898821012
+    ],
+    "map": {
+     "dob": {
+      "k": "after",
+      "l": 5374659210673529,
+      "r": 2,
+      "c": 0
+     }
+    }
+   },
+   "shifted": "Photocopy\nभारत सरकार  Government of India\nकल्पित व्यक्ति\nजन्म तिथि/DOB: ०३/०४/१९९९\nमहिला/ FEMALE\n0000 3333 5555",
+   "located": {
+    "dob": 6
+   },
+   "similarity": 0.8333333333333334
+  },
+  {
+   "key": "gOdd",
+   "text": "Government of India\n / MALE \nDOB：03/04/1999\nMalé\nFe‍male",
+   "fields": [
+    {
+     "name": "name",
+     "caption": "Name",
+     "type": "text"
+    },
+    {
+     "name": "gender",
+     "caption": "Gender",
+     "type": "list",
+     "multi": false,
+     "options": [
+      "Male",
+      "Female",
+      "Transgender"
+     ]
+    },
+    {
+     "name": "dob",
+     "caption": "Date of Birth",
+     "type": "date",
+     "aliases": [
+      "DOB"
+     ]
+    },
+    {
+     "name": "address",
+     "caption": "Address",
+     "type": "text",
+     "multiline": true
+    },
+    {
+     "name": "po",
+     "caption": "PO",
+     "type": "text"
+    },
+    {
+     "name": "mobile",
+     "caption": "Mobile",
+     "type": "mobile"
+    }
+   ],
+   "rows": [
+    [
+     "Government of India"
+    ],
+    [
+     "/ MALE"
+    ],
+    [
+     "DOB：03/04/1999"
+    ],
+    [
+     "Malé"
+    ],
+    [
+     "Fe‍male"
+    ]
+   ],
+   "pieces": [
+    {
+     "text": "Government of India",
+     "kind": "cell",
+     "row": 0,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "/ MALE",
+     "kind": "cell",
+     "row": 1,
+     "cell": 0,
+     "label": "Government of India"
+    },
+    {
+     "text": "DOB：03/04/1999",
+     "kind": "cell",
+     "row": 2,
+     "cell": 0,
+     "label": "/ MALE"
+    },
+    {
+     "text": "03/04/1999",
+     "kind": "after",
+     "row": 2,
+     "cell": 0,
+     "label": "DOB"
+    },
+    {
+     "text": "Malé",
+     "kind": "cell",
+     "row": 3,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Fe‍male",
+     "kind": "cell",
+     "row": 4,
+     "cell": 0,
+     "label": "Malé"
+    }
+   ],
+   "fp": [
+    2822222741181985,
+    4737192284927188,
+    5967484330115433,
+    7949975644463754
+   ],
+   "result": {
+    "matches": [
+     {
+      "name": "gender",
+      "caption": "Gender",
+      "type": "list",
+      "value": "Male",
+      "sure": false,
+      "found": "Male"
+     },
+     {
+      "name": "dob",
+      "caption": "Date of Birth",
+      "type": "date",
+      "value": "1999-04-03",
+      "sure": true,
+      "found": "03/04/1999"
+     }
+    ],
+    "unmatched": [
+     "name",
+     "address",
+     "po",
+     "mobile"
+    ]
+   },
+   "template": {
+    "id": "2366667935603685",
+    "fp": [
+     2822222741181985,
+     4737192284927188,
+     5967484330115433,
+     7949975644463754
+    ],
+    "map": {
+     "dob": {
+      "k": "after",
+      "l": 5374659210673529,
+      "r": 2,
+      "c": 0
+     }
+    }
+   },
+   "shifted": "Photocopy\nGovernment of India\n / MALE \nDOB：03/04/1999\nMalé\nFe‍male",
+   "located": {
+    "dob": 4
+   },
+   "similarity": 0.8
+  },
+  {
+   "key": "gCard",
+   "text": "Government of India\nTo\nKalpit Vyakti\nS/O Invented,\n12,\nMain Road,\nVTC: Kil Nagar,\nPO: Kil Post,\nPIN Code: 000000,\nMobile: 9000012345  Aadhaar is proof\nDOB: 03/04/1999  MALE\nAddress:  .的\n12 Main Road, Kil Nagar\nPO: Kil Post\n6QRuGML)\nSignature\n0000 5432 1098",
+   "fields": [
+    {
+     "name": "name",
+     "caption": "Name",
+     "type": "text"
+    },
+    {
+     "name": "gender",
+     "caption": "Gender",
+     "type": "list",
+     "multi": false,
+     "options": [
+      "Male",
+      "Female",
+      "Transgender"
+     ]
+    },
+    {
+     "name": "dob",
+     "caption": "Date of Birth",
+     "type": "date",
+     "aliases": [
+      "DOB"
+     ]
+    },
+    {
+     "name": "address",
+     "caption": "Address",
+     "type": "text",
+     "multiline": true
+    },
+    {
+     "name": "po",
+     "caption": "PO",
+     "type": "text"
+    },
+    {
+     "name": "mobile",
+     "caption": "Mobile",
+     "type": "mobile"
+    }
+   ],
+   "rows": [
+    [
+     "Government of India"
+    ],
+    [
+     "To"
+    ],
+    [
+     "Kalpit Vyakti"
+    ],
+    [
+     "S/O Invented,"
+    ],
+    [
+     "12,"
+    ],
+    [
+     "Main Road,"
+    ],
+    [
+     "VTC: Kil Nagar,"
+    ],
+    [
+     "PO: Kil Post,"
+    ],
+    [
+     "PIN Code: 000000,"
+    ],
+    [
+     "Mobile: 9000012345",
+     "Aadhaar is proof"
+    ],
+    [
+     "DOB: 03/04/1999",
+     "MALE"
+    ],
+    [
+     "Address:",
+     ".的"
+    ],
+    [
+     "12 Main Road, Kil Nagar"
+    ],
+    [
+     "PO: Kil Post"
+    ],
+    [
+     "6QRuGML)"
+    ],
+    [
+     "Signature"
+    ],
+    [
+     "0000 5432 1098"
+    ]
+   ],
+   "pieces": [
+    {
+     "text": "Government of India",
+     "kind": "cell",
+     "row": 0,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "To",
+     "kind": "cell",
+     "row": 1,
+     "cell": 0,
+     "label": "Government of India"
+    },
+    {
+     "text": "Kalpit Vyakti",
+     "kind": "cell",
+     "row": 2,
+     "cell": 0,
+     "label": "To"
+    },
+    {
+     "text": "S/O Invented,",
+     "kind": "cell",
+     "row": 3,
+     "cell": 0,
+     "label": "Kalpit Vyakti"
+    },
+    {
+     "text": "12,",
+     "kind": "cell",
+     "row": 4,
+     "cell": 0,
+     "label": "S/O Invented,"
+    },
+    {
+     "text": "Main Road,",
+     "kind": "cell",
+     "row": 5,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "VTC: Kil Nagar,",
+     "kind": "cell",
+     "row": 6,
+     "cell": 0,
+     "label": "Main Road,"
+    },
+    {
+     "text": "Kil Nagar,",
+     "kind": "after",
+     "row": 6,
+     "cell": 0,
+     "label": "VTC"
+    },
+    {
+     "text": "PO: Kil Post,",
+     "kind": "cell",
+     "row": 7,
+     "cell": 0,
+     "label": "VTC: Kil Nagar,"
+    },
+    {
+     "text": "Kil Post,",
+     "kind": "after",
+     "row": 7,
+     "cell": 0,
+     "label": "PO"
+    },
+    {
+     "text": "PIN Code: 000000,",
+     "kind": "cell",
+     "row": 8,
+     "cell": 0,
+     "label": "PO: Kil Post,"
+    },
+    {
+     "text": "000000,",
+     "kind": "after",
+     "row": 8,
+     "cell": 0,
+     "label": "PIN Code"
+    },
+    {
+     "text": "Mobile: 9000012345",
+     "kind": "cell",
+     "row": 9,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "9000012345",
+     "kind": "after",
+     "row": 9,
+     "cell": 0,
+     "label": "Mobile"
+    },
+    {
+     "text": "Aadhaar is proof",
+     "kind": "cell",
+     "row": 9,
+     "cell": 1,
+     "label": ""
+    },
+    {
+     "text": "Mobile: 9000012345 Aadhaar is proof",
+     "kind": "row",
+     "row": 9,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "DOB: 03/04/1999",
+     "kind": "cell",
+     "row": 10,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "03/04/1999",
+     "kind": "after",
+     "row": 10,
+     "cell": 0,
+     "label": "DOB"
+    },
+    {
+     "text": "MALE",
+     "kind": "cell",
+     "row": 10,
+     "cell": 1,
+     "label": ""
+    },
+    {
+     "text": "DOB: 03/04/1999 MALE",
+     "kind": "row",
+     "row": 10,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "Address:",
+     "kind": "cell",
+     "row": 11,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": ".的",
+     "kind": "cell",
+     "row": 11,
+     "cell": 1,
+     "label": "Address:"
+    },
+    {
+     "text": "Address: .的",
+     "kind": "row",
+     "row": 11,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "12 Main Road, Kil Nagar",
+     "kind": "cell",
+     "row": 12,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "PO: Kil Post",
+     "kind": "cell",
+     "row": 13,
+     "cell": 0,
+     "label": "12 Main Road, Kil Nagar"
+    },
+    {
+     "text": "Kil Post",
+     "kind": "after",
+     "row": 13,
+     "cell": 0,
+     "label": "PO"
+    },
+    {
+     "text": "6QRuGML)",
+     "kind": "cell",
+     "row": 14,
+     "cell": 0,
+     "label": "PO: Kil Post"
+    },
+    {
+     "text": "Signature",
+     "kind": "cell",
+     "row": 15,
+     "cell": 0,
+     "label": "6QRuGML)"
+    },
+    {
+     "text": "0000 5432 1098",
+     "kind": "cell",
+     "row": 16,
+     "cell": 0,
+     "label": "Signature"
+    }
+   ],
+   "fp": [
+    381756401803380,
+    797112643678492,
+    1673835371538483,
+    2418582518227541,
+    2822222741181985,
+    3251517759434939,
+    3926385734026794,
+    3956554784009697,
+    4001484237387226,
+    4775864119924019,
+    4805179073595418,
+    4913317478342103,
+    4966141092617647,
+    5967484330115433
+   ],
+   "result": {
+    "matches": [
+     {
+      "name": "gender",
+      "caption": "Gender",
+      "type": "list",
+      "value": "Male",
+      "sure": false,
+      "found": "Male"
+     },
+     {
+      "name": "dob",
+      "caption": "Date of Birth",
+      "type": "date",
+      "value": "1999-04-03",
+      "sure": true,
+      "found": "03/04/1999"
+     },
+     {
+      "name": "address",
+      "caption": "Address",
+      "type": "text",
+      "value": "12 Main Road, Kil Nagar",
+      "sure": true,
+      "found": "12 Main Road, Kil Nagar"
+     },
+     {
+      "name": "po",
+      "caption": "PO",
+      "type": "text",
+      "value": "Kil Post",
+      "sure": true,
+      "found": "Kil Post,"
+     },
+     {
+      "name": "mobile",
+      "caption": "Mobile",
+      "type": "mobile",
+      "value": "+919000012345",
+      "sure": true,
+      "found": "9000012345"
+     }
+    ],
+    "unmatched": [
+     "name"
+    ]
+   },
+   "template": {
+    "id": "2929174144767881",
+    "fp": [
+     381756401803380,
+     797112643678492,
+     1673835371538483,
+     2418582518227541,
+     2822222741181985,
+     3251517759434939,
+     3926385734026794,
+     3956554784009697,
+     4001484237387226,
+     4775864119924019,
+     4805179073595418,
+     4913317478342103,
+     4966141092617647,
+     5967484330115433
+    ],
+    "map": {
+     "dob": {
+      "k": "after",
+      "l": 5374659210673529,
+      "r": 10,
+      "c": 0
+     },
+     "address": {
+      "k": "cell",
+      "l": 3008214250924164,
+      "r": 12,
+      "c": 0
+     },
+     "po": {
+      "k": "after",
+      "l": 3926454219144700,
+      "r": 7,
+      "c": 0
+     },
+     "mobile": {
+      "k": "after",
+      "l": 3356971263788067,
+      "r": 9,
+      "c": 0
+     }
+    }
+   },
+   "shifted": "Photocopy\nGovernment of India\nTo\nKalpit Vyakti\nS/O Invented,\n12,\nMain Road,\nVTC: Kil Nagar,\nPO: Kil Post,\nPIN Code: 000000,\nMobile: 9000012345  Aadhaar is proof\nDOB: 03/04/1999  MALE\nAddress:  .的\n12 Main Road, Kil Nagar\nPO: Kil Post\n6QRuGML)\nSignature\n0000 5432 1098",
+   "located": {
+    "dob": 18,
+    "address": 24,
+    "po": 10,
+    "mobile": 14
+   },
+   "similarity": 0.9333333333333333
+  },
+  {
+   "key": "gAddress",
+   "text": "Address:\nS/O Invented, 3/1, Mel Road,\nKil Post, PO: Kundah\nBridge, DIST: Invented,\nms9mem/DOB: 03/04/1999",
+   "fields": [
+    {
+     "name": "name",
+     "caption": "Name",
+     "type": "text"
+    },
+    {
+     "name": "gender",
+     "caption": "Gender",
+     "type": "list",
+     "multi": false,
+     "options": [
+      "Male",
+      "Female",
+      "Transgender"
+     ]
+    },
+    {
+     "name": "dob",
+     "caption": "Date of Birth",
+     "type": "date",
+     "aliases": [
+      "DOB"
+     ]
+    },
+    {
+     "name": "address",
+     "caption": "Address",
+     "type": "text",
+     "multiline": true
+    },
+    {
+     "name": "po",
+     "caption": "PO",
+     "type": "text"
+    },
+    {
+     "name": "mobile",
+     "caption": "Mobile",
+     "type": "mobile"
+    }
+   ],
+   "rows": [
+    [
+     "Address:"
+    ],
+    [
+     "S/O Invented, 3/1, Mel Road,"
+    ],
+    [
+     "Kil Post, PO: Kundah"
+    ],
+    [
+     "Bridge, DIST: Invented,"
+    ],
+    [
+     "ms9mem/DOB: 03/04/1999"
+    ]
+   ],
+   "pieces": [
+    {
+     "text": "Address:",
+     "kind": "cell",
+     "row": 0,
+     "cell": 0,
+     "label": ""
+    },
+    {
+     "text": "S/O Invented, 3/1, Mel Road,",
+     "kind": "cell",
+     "row": 1,
+     "cell": 0,
+     "label": "Address:"
+    },
+    {
+     "text": "Kil Post, PO: Kundah",
+     "kind": "cell",
+     "row": 2,
+     "cell": 0,
+     "label": "S/O Invented, 3/1, Mel Road,"
+    },
+    {
+     "text": "Kundah",
+     "kind": "after",
+     "row": 2,
+     "cell": 0,
+     "label": "Kil Post, PO"
+    },
+    {
+     "text": "Bridge, DIST: Invented,",
+     "kind": "cell",
+     "row": 3,
+     "cell": 0,
+     "label": "Kil Post, PO: Kundah"
+    },
+    {
+     "text": "Invented,",
+     "kind": "after",
+     "row": 3,
+     "cell": 0,
+     "label": "Bridge, DIST"
+    },
+    {
+     "text": "ms9mem/DOB: 03/04/1999",
+     "kind": "cell",
+     "row": 4,
+     "cell": 0,
+     "label": "Bridge, DIST: Invented,"
+    },
+    {
+     "text": "03/04/1999",
+     "kind": "after",
+     "row": 4,
+     "cell": 0,
+     "label": "ms9mem/DOB"
+    }
+   ],
+   "fp": [
+    1737865500701679,
+    3956554784009697,
+    7042253421989014,
+    7066500027981037
+   ],
+   "result": {
+    "matches": [
+     {
+      "name": "dob",
+      "caption": "Date of Birth",
+      "type": "date",
+      "value": "1999-04-03",
+      "sure": true,
+      "found": "03/04/1999"
+     },
+     {
+      "name": "address",
+      "caption": "Address",
+      "type": "text",
+      "value": "S/O Invented, 3/1, Mel Road,\nKil Post, PO: Kundah\nBridge, DIST: Invented,\nms9mem/DOB: 03/04/1999",
+      "sure": true,
+      "found": "S/O Invented, 3/1, Mel Road,\nKil Post, PO: Kundah\nBridge, DIST: Invented,\nms9mem/DOB: 03/04/1999"
+     },
+     {
+      "name": "po",
+      "caption": "PO",
+      "type": "text",
+      "value": "Kundah",
+      "sure": true,
+      "found": "Kundah"
+     }
+    ],
+    "unmatched": [
+     "name",
+     "gender",
+     "mobile"
+    ]
+   },
+   "template": {
+    "id": "5168474407279929",
+    "fp": [
+     1737865500701679,
+     3956554784009697,
+     7042253421989014,
+     7066500027981037
+    ],
+    "map": {
+     "dob": {
+      "k": "after",
+      "l": 5374659210673529,
+      "r": 4,
+      "c": 0
+     },
+     "po": {
+      "k": "after",
+      "l": 4768855557852450,
+      "r": 2,
+      "c": 0
+     }
+    }
+   },
+   "shifted": "Photocopy\nAddress:\nS/O Invented, 3/1, Mel Road,\nKil Post, PO: Kundah\nBridge, DIST: Invented,\nms9mem/DOB: 03/04/1999",
+   "located": {
+    "dob": 8,
+    "po": 4
+   },
+   "similarity": 0.8
+  }
+ ],
+ "cards": [
+  {
+   "key": "idTamil",
+   "trimmedRows": [
+    [
+     "இந்திய அரசாங்கம்"
+    ],
+    [
+     "Government of India"
+    ],
+    [
+     "மாதிரி நபர்"
+    ],
+    [
+     "Maathiri Nabar"
+    ],
+    [
+     "பிறந்த நாள் / DOB: 05/06/1992"
+    ],
+    [
+     "ஆண் / MALE"
+    ],
+    [
+     "0000 2222 4444"
+    ],
+    [
+     "VID : 0000 1111 2222 3333"
+    ]
+   ],
+   "texts": [
+    {
+     "in": "இந்திய அரசாங்கம்",
+     "norm": "இந்தியஅரசாங்கம்",
+     "words": "இந்திய அரசாங்கம்",
+     "hash": 7860550704578124,
+     "label": true
+    },
+    {
+     "in": "",
+     "norm": "",
+     "words": "",
+     "hash": 0,
+     "label": false
+    },
+    {
+     "in": "Government of India",
+     "norm": "governmentofindia",
+     "words": "government of india",
+     "hash": 2822222741181985,
+     "label": true
+    },
+    {
+     "in": "இந்திய அரசாங்கம்",
+     "norm": "இந்தியஅரசாங்கம்",
+     "words": "இந்திய அரசாங்கம்",
+     "hash": 7860550704578124,
+     "label": true
+    },
+    {
+     "in": "மாதிரி நபர்",
+     "norm": "மாதிரிநபர்",
+     "words": "மாதிரி நபர்",
+     "hash": 1695027547520785,
+     "label": true
+    },
+    {
+     "in": "Government of India",
+     "norm": "governmentofindia",
+     "words": "government of india",
+     "hash": 2822222741181985,
+     "label": true
+    },
+    {
+     "in": "Maathiri Nabar",
+     "norm": "maathirinabar",
+     "words": "maathiri nabar",
+     "hash": 5421383315566796,
+     "label": true
+    },
+    {
+     "in": "மாதிரி நபர்",
+     "norm": "மாதிரிநபர்",
+     "words": "மாதிரி நபர்",
+     "hash": 1695027547520785,
+     "label": true
+    },
+    {
+     "in": "பிறந்த நாள் / DOB: 05/06/1992",
+     "norm": "பிறந்தநாள்dob05061992",
+     "words": "பிறந்த நாள் dob 05 06 1992",
+     "hash": 5259765234099840,
+     "label": false
+    },
+    {
+     "in": "Maathiri Nabar",
+     "norm": "maathirinabar",
+     "words": "maathiri nabar",
+     "hash": 5421383315566796,
+     "label": true
+    },
+    {
+     "in": "05/06/1992",
+     "norm": "05061992",
+     "words": "05 06 1992",
+     "hash": 2171639338541853,
+     "label": false
+    },
+    {
+     "in": "பிறந்த நாள் / DOB",
+     "norm": "பிறந்தநாள்dob",
+     "words": "பிறந்த நாள் dob",
+     "hash": 5369959724494889,
+     "label": true
+    },
+    {
+     "in": "ஆண் / MALE",
+     "norm": "ஆண்male",
+     "words": "ஆண் male",
+     "hash": 3828508393293989,
+     "label": true
+    },
+    {
+     "in": "",
+     "norm": "",
+     "words": "",
+     "hash": 0,
+     "label": false
+    },
+    {
+     "in": "0000 2222 4444",
+     "norm": "000022224444",
+     "words": "0000 2222 4444",
+     "hash": 6343353203170255,
+     "label": false
+    },
+    {
+     "in": "ஆண் / MALE",
+     "norm": "ஆண்male",
+     "words": "ஆண் male",
+     "hash": 3828508393293989,
+     "label": true
+    },
+    {
+     "in": "VID : 0000 1111 2222 3333",
+     "norm": "vid0000111122223333",
+     "words": "vid 0000 1111 2222 3333",
+     "hash": 576000795661642,
+     "label": false
+    },
+    {
+     "in": "",
+     "norm": "",
+     "words": "",
+     "hash": 0,
+     "label": false
+    },
+    {
+     "in": "0000 1111 2222 3333",
+     "norm": "0000111122223333",
+     "words": "0000 1111 2222 3333",
+     "hash": 2013022180225944,
+     "label": false
+    },
+    {
+     "in": "VID ",
+     "norm": "vid",
+     "words": "vid",
+     "hash": 2615689888737562,
+     "label": true
+    }
+   ],
+   "similar": {
+    "idTamil": 1,
+    "idHindi": 0.1,
+    "idMarks": 0.1111111111111111,
+    "idEdges": 0.0625
+   },
+   "locators": [
+    {
+     "k": "cell",
+     "l": 2274931302958357,
+     "r": 0,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 7860550704578124,
+     "r": 1,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 2822222741181985,
+     "r": 2,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 1695027547520785,
+     "r": 3,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 5421383315566796,
+     "r": 4,
+     "c": 0
+    },
+    {
+     "k": "after",
+     "l": 5374659210673529,
+     "r": 4,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 7999672201738037,
+     "r": 5,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 5967484330115433,
+     "r": 6,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 5401819219467930,
+     "r": 7,
+     "c": 0
+    },
+    {
+     "k": "after",
+     "l": 2615689888737562,
+     "r": 7,
+     "c": 0
+    }
+   ],
+   "found": {
+    "idTamil": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "idHindi": [
+     0,
+     3,
+     4,
+     5,
+     7,
+     6,
+     8,
+     8,
+     11,
+     10
+    ],
+    "idMarks": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     6,
+     4,
+     5,
+     9,
+     8
+    ],
+    "idEdges": [
+     0,
+     3,
+     1,
+     9,
+     13,
+     11,
+     14,
+     23,
+     17,
+     -1
+    ]
+   }
+  },
+  {
+   "key": "idHindi",
+   "trimmedRows": [
+    [
+     "भारत सरकार",
+     "GOVERNMENT OF INDIA"
+    ],
+    [
+     "कल्पित व्यक्ति"
+    ],
+    [
+     "Kalpit Vyakti"
+    ],
+    [
+     "जन्म तिथि/DOB: 01/01/1990"
+    ],
+    [
+     "पुरुष/ MALE"
+    ],
+    [
+     "0000 3333 5555"
+    ],
+    [
+     "VID:0000 4444 5555 6666"
+    ],
+    [
+     "मेरा आधार, मेरी पहचान"
+    ]
+   ],
+   "texts": [
+    {
+     "in": "भारत सरकार",
+     "norm": "भारतसरकार",
+     "words": "भारत सरकार",
+     "hash": 8637061898821012,
+     "label": true
+    },
+    {
+     "in": "",
+     "norm": "",
+     "words": "",
+     "hash": 0,
+     "label": false
+    },
+    {
+     "in": "GOVERNMENT OF INDIA",
+     "norm": "governmentofindia",
+     "words": "government of india",
+     "hash": 2822222741181985,
+     "label": true
+    },
+    {
+     "in": "भारत सरकार",
+     "norm": "भारतसरकार",
+     "words": "भारत सरकार",
+     "hash": 8637061898821012,
+     "label": true
+    },
+    {
+     "in": "भारत सरकार GOVERNMENT OF INDIA",
+     "norm": "भारतसरकारgovernmentofindia",
+     "words": "भारत सरकार government of india",
+     "hash": 1715565267014219,
+     "label": true
+    },
+    {
+     "in": "",
+     "norm": "",
+     "words": "",
+     "hash": 0,
+     "label": false
+    },
+    {
+     "in": "कल्पित व्यक्ति",
+     "norm": "कल्पितव्यक्ति",
+     "words": "कल्पित व्यक्ति",
+     "hash": 4849712297392121,
+     "label": true
+    },
+    {
+     "in": "",
+     "norm": "",
+     "words": "",
+     "hash": 0,
+     "label": false
+    },
+    {
+     "in": "Kalpit Vyakti",
+     "norm": "kalpitvyakti",
+     "words": "kalpit vyakti",
+     "hash": 2418582518227541,
+     "label": true
+    },
+    {
+     "in": "कल्पित व्यक्ति",
+     "norm": "कल्पितव्यक्ति",
+     "words": "कल्पित व्यक्ति",
+     "hash": 4849712297392121,
+     "label": true
+    },
+    {
+     "in": "जन्म तिथि/DOB: 01/01/1990",
+     "norm": "जन्मतिथिdob01011990",
+     "words": "जन्म तिथि dob 01 01 1990",
+     "hash": 422527784933691,
+     "label": false
+    },
+    {
+     "in": "Kalpit Vyakti",
+     "norm": "kalpitvyakti",
+     "words": "kalpit vyakti",
+     "hash": 2418582518227541,
+     "label": true
+    },
+    {
+     "in": "01/01/1990",
+     "norm": "01011990",
+     "words": "01 01 1990",
+     "hash": 7689790076287713,
+     "label": false
+    },
+    {
+     "in": "जन्म तिथि/DOB",
+     "norm": "जन्मतिथिdob",
+     "words": "जन्म तिथि dob",
+     "hash": 7152226617544278,
+     "label": true
+    },
+    {
+     "in": "पुरुष/ MALE",
+     "norm": "पुरुषmale",
+     "words": "पुरुष male",
+     "hash": 142284783696125,
+     "label": true
+    },
+    {
+     "in": "",
+     "norm": "",
+     "words": "",
+     "hash": 0,
+     "label": false
+    },
+    {
+     "in": "0000 3333 5555",
+     "norm": "000033335555",
+     "words": "0000 3333 5555",
+     "hash": 7734359572426110,
+     "label": false
+    },
+    {
+     "in": "पुरुष/ MALE",
+     "norm": "पुरुषmale",
+     "words": "पुरुष male",
+     "hash": 142284783696125,
+     "label": true
+    },
+    {
+     "in": "VID:0000 4444 5555 6666",
+     "norm": "vid0000444455556666",
+     "words": "vid 0000 4444 5555 6666",
+     "hash": 1104005960534081,
+     "label": false
+    },
+    {
+     "in": "",
+     "norm": "",
+     "words": "",
+     "hash": 0,
+     "label": false
+    },
+    {
+     "in": "0000 4444 5555 6666",
+     "norm": "0000444455556666",
+     "words": "0000 4444 5555 6666",
+     "hash": 2156960579557161,
+     "label": false
+    },
+    {
+     "in": "VID",
+     "norm": "vid",
+     "words": "vid",
+     "hash": 2615689888737562,
+     "label": true
+    },
+    {
+     "in": "मेरा आधार, मेरी पहचान",
+     "norm": "मेराआधारमेरीपहचान",
+     "words": "मेरा आधार मेरी पहचान",
+     "hash": 7908296134481044,
+     "label": true
+    },
+    {
+     "in": "",
+     "norm": "",
+     "words": "",
+     "hash": 0,
+     "label": false
+    }
+   ],
+   "similar": {
+    "idTamil": 0.1,
+    "idHindi": 1,
+    "idMarks": 0.10526315789473684,
+    "idEdges": 0.058823529411764705
+   },
+   "locators": [
+    {
+     "k": "cell",
+     "l": 7763201859799029,
+     "r": 0,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 8637061898821012,
+     "r": 0,
+     "c": 1
+    },
+    {
+     "k": "row",
+     "l": 6281386902921363,
+     "r": 0,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 2546994566336721,
+     "r": 1,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 4849712297392121,
+     "r": 2,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 2418582518227541,
+     "r": 3,
+     "c": 0
+    },
+    {
+     "k": "after",
+     "l": 5374659210673529,
+     "r": 3,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 7157542533440393,
+     "r": 4,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 5967484330115433,
+     "r": 5,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 3317385212357520,
+     "r": 6,
+     "c": 0
+    },
+    {
+     "k": "after",
+     "l": 2615689888737562,
+     "r": 6,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 6455061906982428,
+     "r": 7,
+     "c": 0
+    }
+   ],
+   "found": {
+    "idTamil": [
+     0,
+     -1,
+     -1,
+     1,
+     2,
+     3,
+     5,
+     4,
+     7,
+     7,
+     9,
+     8
+    ],
+    "idHindi": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11
+    ],
+    "idMarks": [
+     0,
+     1,
+     -1,
+     1,
+     2,
+     3,
+     6,
+     4,
+     5,
+     7,
+     8,
+     9
+    ],
+    "idEdges": [
+     0,
+     1,
+     2,
+     3,
+     7,
+     9,
+     11,
+     13,
+     23,
+     16,
+     -1,
+     17
+    ]
+   }
+  },
+  {
+   "key": "idMarks",
+   "trimmedRows": [
+    [
+     "भार‍त सर‌कार"
+    ],
+    [
+     "Govern­mentofIndia"
+    ],
+    [
+     "ＧＯＶＥＲＮＭＥＮＴ　ＯＦ　ＩＮＤＩＡ"
+    ],
+    [
+     "Oﬃce of the ﬂag"
+    ],
+    [
+     "ஆண் / MALE"
+    ],
+    [
+     "DOB：05/06/1992"
+    ],
+    [
+     "VID : 0000 1111"
+    ],
+    [
+     "பெயர்் = கற்பனை"
+    ],
+    [
+     "​"
+    ],
+    [
+     "க்ஷ ஸ்ரீ கொ கோ கௌ"
+    ],
+    [
+     "/ MALE"
+    ],
+    [
+     "// FEMALE //"
+    ],
+    [
+     "ऩाम क्‍ष"
+    ],
+    [
+     "école ÉCOLE İD"
+    ],
+    [
+     "𝐌𝐀𝐋𝐄 😀 / MALE"
+    ],
+    [
+     "４４４ ABC"
+    ],
+    [
+     "१२३ पता"
+    ],
+    [
+     "AB12 CD34"
+    ]
+   ],
+   "texts": [
+    {
+     "in": "भार‍त सर‌कार",
+     "norm": "भारतसरकार",
+     "words": "भार त सर कार",
+     "hash": 8637061898821012,
+     "label": true
+    },
+    {
+     "in": "",
+     "norm": "",
+     "words": "",
+     "hash": 0,
+     "label": false
+    },
+    {
+     "in": "Govern­mentofIndia",
+     "norm": "governmentofindia",
+     "words": "govern mentofindia",
+     "hash": 2822222741181985,
+     "label": true
+    },
+    {
+     "in": "भार‍त सर‌कार",
+     "norm": "भारतसरकार",
+     "words": "भार त सर कार",
+     "hash": 8637061898821012,
+     "label": true
+    },
+    {
+     "in": "ＧＯＶＥＲＮＭＥＮＴ　ＯＦ　ＩＮＤＩＡ",
+     "norm": "ｇｏｖｅｒｎｍｅｎｔｏｆｉｎｄｉａ",
+     "words": "ｇｏｖｅｒｎｍｅｎｔ ｏｆ ｉｎｄｉａ",
+     "hash": 1233565937879036,
+     "label": true
+    },
+    {
+     "in": "Govern­mentofIndia",
+     "norm": "governmentofindia",
+     "words": "govern mentofindia",
+     "hash": 2822222741181985,
+     "label": true
+    },
+    {
+     "in": "Oﬃce of the ﬂag",
+     "norm": "oﬃceoftheﬂag",
+     "words": "oﬃce of the ﬂag",
+     "hash": 7800252048838552,
+     "label": true
+    },
+    {
+     "in": "ＧＯＶＥＲＮＭＥＮＴ　ＯＦ　ＩＮＤＩＡ",
+     "norm": "ｇｏｖｅｒｎｍｅｎｔｏｆｉｎｄｉａ",
+     "words": "ｇｏｖｅｒｎｍｅｎｔ ｏｆ ｉｎｄｉａ",
+     "hash": 1233565937879036,
+     "label": true
+    },
+    {
+     "in": "ஆண் / MALE",
+     "norm": "ஆண்male",
+     "words": "ஆண் male",
+     "hash": 3828508393293989,
+     "label": true
+    },
+    {
+     "in": "Oﬃce of the ﬂag",
+     "norm": "oﬃceoftheﬂag",
+     "words": "oﬃce of the ﬂag",
+     "hash": 7800252048838552,
+     "label": true
+    },
+    {
+     "in": "DOB：05/06/1992",
+     "norm": "dob05061992",
+     "words": "dob 05 06 1992",
+     "hash": 6022396128094250,
+     "label": false
+    },
+    {
+     "in": "ஆண் / MALE",
+     "norm": "ஆண்male",
+     "words": "ஆண் male",
+     "hash": 3828508393293989,
+     "label": true
+    },
+    {
+     "in": "05/06/1992",
+     "norm": "05061992",
+     "words": "05 06 1992",
+     "hash": 2171639338541853,
+     "label": false
+    },
+    {
+     "in": "DOB",
+     "norm": "dob",
+     "words": "dob",
+     "hash": 5374659210673529,
+     "label": true
+    },
+    {
+     "in": "VID : 0000 1111",
+     "norm": "vid00001111",
+     "words": "vid 0000 1111",
+     "hash": 6916918284279971,
+     "label": false
+    },
+    {
+     "in": "",
+     "norm": "",
+     "words": "",
+     "hash": 0,
+     "label": false
+    },
+    {
+     "in": "0000 1111",
+     "norm": "00001111",
+     "words": "0000 1111",
+     "hash": 8544897188427030,
+     "label": false
+    },
+    {
+     "in": "VID ",
+     "norm": "vid",
+     "words": "vid",
+     "hash": 2615689888737562,
+     "label": true
+    },
+    {
+     "in": "பெயர்் = கற்பனை",
+     "norm": "பெயர்்கற்பனை",
+     "words": "பெயர்் கற்பனை",
+     "hash": 6896601440419238,
+     "label": true
+    },
+    {
+     "in": "",
+     "norm": "",
+     "words": "",
+     "hash": 0,
+     "label": false
+    },
+    {
+     "in": "கற்பனை",
+     "norm": "கற்பனை",
+     "words": "கற்பனை",
+     "hash": 2647828743879851,
+     "label": true
+    },
+    {
+     "in": "பெயர்் ",
+     "norm": "பெயர்்",
+     "words": "பெயர்்",
+     "hash": 5004872364731322,
+     "label": true
+    },
+    {
+     "in": "​",
+     "norm": "",
+     "words": "",
+     "hash": 0,
+     "label": false
+    },
+    {
+     "in": "பெயர்் = கற்பனை",
+     "norm": "பெயர்்கற்பனை",
+     "words": "பெயர்் கற்பனை",
+     "hash": 6896601440419238,
+     "label": true
+    },
+    {
+     "in": "க்ஷ ஸ்ரீ கொ கோ கௌ",
+     "norm": "க்ஷஸ்ரீகொகோகௌ",
+     "words": "க்ஷ ஸ்ரீ கொ கோ கௌ",
+     "hash": 4029656889716002,
+     "label": true
+    },
+    {
+     "in": "",
+     "norm": "",
+     "words": "",
+     "hash": 0,
+     "label": false
+    },
+    {
+     "in": "/ MALE",
+     "norm": "male",
+     "words": "male",
+     "hash": 5967484330115433,
+     "label": true
+    },
+    {
+     "in": "க்ஷ ஸ்ரீ கொ கோ கௌ",
+     "norm": "க்ஷஸ்ரீகொகோகௌ",
+     "words": "க்ஷ ஸ்ரீ கொ கோ கௌ",
+     "hash": 4029656889716002,
+     "label": true
+    },
+    {
+     "in": "// FEMALE //",
+     "norm": "female",
+     "words": "female",
+     "hash": 7949975644463754,
+     "label": true
+    },
+    {
+     "in": "/ MALE",
+     "norm": "male",
+     "words": "male",
+     "hash": 5967484330115433,
+     "label": true
+    },
+    {
+     "in": "ऩाम क्‍ष",
+     "norm": "ऩामक्ष",
+     "words": "ऩाम क् ष",
+     "hash": 4416128769429229,
+     "label": true
+    },
+    {
+     "in": "// FEMALE //",
+     "norm": "female",
+     "words": "female",
+     "hash": 7949975644463754,
+     "label": true
+    },
+    {
+     "in": "école ÉCOLE İD",
+     "norm": "écoleécolei̇d",
+     "words": "école école i̇d",
+     "hash": 6766355828244334,
+     "label": true
+    },
+    {
+     "in": "ऩाम क्‍ष",
+     "norm": "ऩामक्ष",
+     "words": "ऩाम क् ष",
+     "hash": 4416128769429229,
+     "label": true
+    },
+    {
+     "in": "𝐌𝐀𝐋𝐄 😀 / MALE",
+     "norm": "𝐌𝐀𝐋𝐄male",
+     "words": "𝐌𝐀𝐋𝐄 male",
+     "hash": 1560015342975409,
+     "label": true
+    },
+    {
+     "in": "école ÉCOLE İD",
+     "norm": "écoleécolei̇d",
+     "words": "école école i̇d",
+     "hash": 6766355828244334,
+     "label": true
+    },
+    {
+     "in": "４４４ ABC",
+     "norm": "４４４abc",
+     "words": "４４４ abc",
+     "hash": 2971851616029826,
+     "label": true
+    },
+    {
+     "in": "𝐌𝐀𝐋𝐄 😀 / MALE",
+     "norm": "𝐌𝐀𝐋𝐄male",
+     "words": "𝐌𝐀𝐋𝐄 male",
+     "hash": 1560015342975409,
+     "label": true
+    },
+    {
+     "in": "१२३ पता",
+     "norm": "१२३पता",
+     "words": "१२३ पता",
+     "hash": 1384442635190320,
+     "label": true
+    },
+    {
+     "in": "４４４ ABC",
+     "norm": "４４４abc",
+     "words": "４４４ abc",
+     "hash": 2971851616029826,
+     "label": true
+    },
+    {
+     "in": "AB12 CD34",
+     "norm": "ab12cd34",
+     "words": "ab12 cd34",
+     "hash": 5296984453191387,
+     "label": true
+    },
+    {
+     "in": "१२३ पता",
+     "norm": "१२३पता",
+     "words": "१२३ पता",
+     "hash": 1384442635190320,
+     "label": true
+    }
+   ],
+   "similar": {
+    "idTamil": 0.1111111111111111,
+    "idHindi": 0.10526315789473684,
+    "idMarks": 1,
+    "idEdges": 0.08
+   },
+   "locators": [
+    {
+     "k": "cell",
+     "l": 2941877867557404,
+     "r": 0,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 8637061898821012,
+     "r": 1,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 2822222741181985,
+     "r": 2,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 1233565937879036,
+     "r": 3,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 7800252048838552,
+     "r": 4,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 5967484330115433,
+     "r": 5,
+     "c": 0
+    },
+    {
+     "k": "after",
+     "l": 5374659210673529,
+     "r": 5,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 811897554532175,
+     "r": 6,
+     "c": 0
+    },
+    {
+     "k": "after",
+     "l": 2615689888737562,
+     "r": 6,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 8793157281072581,
+     "r": 7,
+     "c": 0
+    },
+    {
+     "k": "after",
+     "l": 5004872364731322,
+     "r": 7,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 6896601440419238,
+     "r": 8,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 6183580250345018,
+     "r": 9,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 4029656889716002,
+     "r": 10,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 5967484330115433,
+     "r": 11,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 7949975644463754,
+     "r": 12,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 4416128769429229,
+     "r": 13,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 6766355828244334,
+     "r": 14,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 5967484330115433,
+     "r": 15,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 2971851616029826,
+     "r": 16,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 1384442635190320,
+     "r": 17,
+     "c": 0
+    }
+   ],
+   "found": {
+    "idTamil": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     7,
+     5,
+     7,
+     9,
+     8,
+     9,
+     -1,
+     -1,
+     -1,
+     7,
+     -1,
+     -1,
+     -1,
+     7,
+     -1,
+     -1
+    ],
+    "idHindi": [
+     0,
+     1,
+     4,
+     5,
+     7,
+     8,
+     6,
+     9,
+     10,
+     11,
+     -1,
+     -1,
+     -1,
+     -1,
+     8,
+     -1,
+     -1,
+     -1,
+     8,
+     -1,
+     -1
+    ],
+    "idMarks": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     5,
+     15,
+     16,
+     17,
+     5,
+     19,
+     20
+    ],
+    "idEdges": [
+     0,
+     3,
+     1,
+     9,
+     13,
+     23,
+     11,
+     16,
+     -1,
+     17,
+     -1,
+     18,
+     19,
+     20,
+     23,
+     -1,
+     -1,
+     -1,
+     23,
+     -1,
+     -1
+    ]
+   }
+  },
+  {
+   "key": "idEdges",
+   "trimmedRows": [
+    [
+     "GOVERNMENT OF INDIA",
+     ""
+    ],
+    [
+     "Name",
+     "Kalpit",
+     "Vyakti"
+    ],
+    [
+     "Gender​:​MALE"
+    ],
+    [
+     "Line Break",
+     "DOB : 1992"
+    ],
+    [
+     ""
+    ],
+    [
+     "Address :: 12, Invented Road"
+    ],
+    [
+     "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL"
+    ],
+    [
+     "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL"
+    ],
+    [
+     "ஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆ"
+    ],
+    [
+     "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀a"
+    ],
+    [
+     "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk: tail"
+    ],
+    [
+     "ஆண்",
+     "MALE",
+     "பெண்"
+    ]
+   ],
+   "texts": [
+    {
+     "in": "GOVERNMENT OF INDIA",
+     "norm": "governmentofindia",
+     "words": "government of india",
+     "hash": 2822222741181985,
+     "label": true
+    },
+    {
+     "in": "",
+     "norm": "",
+     "words": "",
+     "hash": 0,
+     "label": false
+    },
+    {
+     "in": "",
+     "norm": "",
+     "words": "",
+     "hash": 0,
+     "label": false
+    },
+    {
+     "in": "GOVERNMENT OF INDIA",
+     "norm": "governmentofindia",
+     "words": "government of india",
+     "hash": 2822222741181985,
+     "label": true
+    },
+    {
+     "in": "GOVERNMENT OF INDIA ",
+     "norm": "governmentofindia",
+     "words": "government of india",
+     "hash": 2822222741181985,
+     "label": true
+    },
+    {
+     "in": "",
+     "norm": "",
+     "words": "",
+     "hash": 0,
+     "label": false
+    },
+    {
+     "in": "Name",
+     "norm": "name",
+     "words": "name",
+     "hash": 508214603349370,
+     "label": true
+    },
+    {
+     "in": "",
+     "norm": "",
+     "words": "",
+     "hash": 0,
+     "label": false
+    },
+    {
+     "in": "Kalpit",
+     "norm": "kalpit",
+     "words": "kalpit",
+     "hash": 8846919563704189,
+     "label": true
+    },
+    {
+     "in": "Name",
+     "norm": "name",
+     "words": "name",
+     "hash": 508214603349370,
+     "label": true
+    },
+    {
+     "in": "Vyakti",
+     "norm": "vyakti",
+     "words": "vyakti",
+     "hash": 287055803951044,
+     "label": true
+    },
+    {
+     "in": "Kalpit",
+     "norm": "kalpit",
+     "words": "kalpit",
+     "hash": 8846919563704189,
+     "label": true
+    },
+    {
+     "in": "Name Kalpit Vyakti",
+     "norm": "namekalpitvyakti",
+     "words": "name kalpit vyakti",
+     "hash": 2675550682060960,
+     "label": true
+    },
+    {
+     "in": "",
+     "norm": "",
+     "words": "",
+     "hash": 0,
+     "label": false
+    },
+    {
+     "in": "Gender​:​MALE",
+     "norm": "gendermale",
+     "words": "gender male",
+     "hash": 4574136611107404,
+     "label": true
+    },
+    {
+     "in": "",
+     "norm": "",
+     "words": "",
+     "hash": 0,
+     "label": false
+    },
+    {
+     "in": "​MALE",
+     "norm": "male",
+     "words": "male",
+     "hash": 5967484330115433,
+     "label": true
+    },
+    {
+     "in": "Gender​",
+     "norm": "gender",
+     "words": "gender",
+     "hash": 8342308721855114,
+     "label": true
+    },
+    {
+     "in": "Line Break",
+     "norm": "linebreak",
+     "words": "line break",
+     "hash": 8413726047113892,
+     "label": true
+    },
+    {
+     "in": "Gender​:​MALE",
+     "norm": "gendermale",
+     "words": "gender male",
+     "hash": 4574136611107404,
+     "label": true
+    },
+    {
+     "in": "DOB : 1992",
+     "norm": "dob1992",
+     "words": "dob 1992",
+     "hash": 2878312618792345,
+     "label": false
+    },
+    {
+     "in": "Line Break",
+     "norm": "linebreak",
+     "words": "line break",
+     "hash": 8413726047113892,
+     "label": true
+    },
+    {
+     "in": "1992",
+     "norm": "1992",
+     "words": "1992",
+     "hash": 7346250409740975,
+     "label": false
+    },
+    {
+     "in": "DOB ",
+     "norm": "dob",
+     "words": "dob",
+     "hash": 5374659210673529,
+     "label": true
+    },
+    {
+     "in": "Line Break DOB : 1992",
+     "norm": "linebreakdob1992",
+     "words": "line break dob 1992",
+     "hash": 3807887133432858,
+     "label": false
+    },
+    {
+     "in": "",
+     "norm": "",
+     "words": "",
+     "hash": 0,
+     "label": false
+    },
+    {
+     "in": "",
+     "norm": "",
+     "words": "",
+     "hash": 0,
+     "label": false
+    },
+    {
+     "in": "",
+     "norm": "",
+     "words": "",
+     "hash": 0,
+     "label": false
+    },
+    {
+     "in": "Address :: 12, Invented Road",
+     "norm": "address12inventedroad",
+     "words": "address 12 invented road",
+     "hash": 2586277338347673,
+     "label": true
+    },
+    {
+     "in": "",
+     "norm": "",
+     "words": "",
+     "hash": 0,
+     "label": false
+    },
+    {
+     "in": ": 12, Invented Road",
+     "norm": "12inventedroad",
+     "words": "12 invented road",
+     "hash": 7552765393032031,
+     "label": true
+    },
+    {
+     "in": "Address ",
+     "norm": "address",
+     "words": "address",
+     "hash": 3956554784009697,
+     "label": true
+    },
+    {
+     "in": "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL",
+     "norm": "llllllllllllllllllllllllllllllllllllllll",
+     "words": "llllllllllllllllllllllllllllllllllllllll",
+     "hash": 3234979949829630,
+     "label": true
+    },
+    {
+     "in": "Address :: 12, Invented Road",
+     "norm": "address12inventedroad",
+     "words": "address 12 invented road",
+     "hash": 2586277338347673,
+     "label": true
+    },
+    {
+     "in": "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL",
+     "norm": "lllllllllllllllllllllllllllllllllllllllll",
+     "words": "lllllllllllllllllllllllllllllllllllllllll",
+     "hash": 899597705237561,
+     "label": false
+    },
+    {
+     "in": "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL",
+     "norm": "llllllllllllllllllllllllllllllllllllllll",
+     "words": "llllllllllllllllllllllllllllllllllllllll",
+     "hash": 3234979949829630,
+     "label": true
+    },
+    {
+     "in": "ஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆ",
+     "norm": "ஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆ",
+     "words": "ஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆ",
+     "hash": 6488946694338416,
+     "label": true
+    },
+    {
+     "in": "",
+     "norm": "",
+     "words": "",
+     "hash": 0,
+     "label": false
+    },
+    {
+     "in": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀a",
+     "norm": "a",
+     "words": "a",
+     "hash": 7929297801672961,
+     "label": false
+    },
+    {
+     "in": "ஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆ",
+     "norm": "ஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆ",
+     "words": "ஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆ",
+     "hash": 6488946694338416,
+     "label": true
+    },
+    {
+     "in": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk: tail",
+     "norm": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkktail",
+     "words": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk tail",
+     "hash": 2012892643473709,
+     "label": false
+    },
+    {
+     "in": "",
+     "norm": "",
+     "words": "",
+     "hash": 0,
+     "label": false
+    },
+    {
+     "in": "ஆண்",
+     "norm": "ஆண்",
+     "words": "ஆண்",
+     "hash": 6213950050382513,
+     "label": true
+    },
+    {
+     "in": "",
+     "norm": "",
+     "words": "",
+     "hash": 0,
+     "label": false
+    },
+    {
+     "in": "MALE",
+     "norm": "male",
+     "words": "male",
+     "hash": 5967484330115433,
+     "label": true
+    },
+    {
+     "in": "ஆண்",
+     "norm": "ஆண்",
+     "words": "ஆண்",
+     "hash": 6213950050382513,
+     "label": true
+    },
+    {
+     "in": "பெண்",
+     "norm": "பெண்",
+     "words": "பெண்",
+     "hash": 7393896405333061,
+     "label": true
+    },
+    {
+     "in": "MALE",
+     "norm": "male",
+     "words": "male",
+     "hash": 5967484330115433,
+     "label": true
+    },
+    {
+     "in": "ஆண் MALE பெண்",
+     "norm": "ஆண்maleபெண்",
+     "words": "ஆண் male பெண்",
+     "hash": 859589736723659,
+     "label": true
+    },
+    {
+     "in": "",
+     "norm": "",
+     "words": "",
+     "hash": 0,
+     "label": false
+    }
+   ],
+   "similar": {
+    "idTamil": 0.0625,
+    "idHindi": 0.058823529411764705,
+    "idMarks": 0.08,
+    "idEdges": 1
+   },
+   "locators": [
+    {
+     "k": "cell",
+     "l": 2920087569709736,
+     "r": 0,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 2822222741181985,
+     "r": 0,
+     "c": 1
+    },
+    {
+     "k": "row",
+     "l": 8336914315033858,
+     "r": 0,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 5355566390099228,
+     "r": 1,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 508214603349370,
+     "r": 1,
+     "c": 1
+    },
+    {
+     "k": "cell",
+     "l": 8846919563704189,
+     "r": 1,
+     "c": 2
+    },
+    {
+     "k": "row",
+     "l": 205373460918694,
+     "r": 1,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 4749365709567841,
+     "r": 2,
+     "c": 0
+    },
+    {
+     "k": "after",
+     "l": 8342308721855114,
+     "r": 2,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 4574136611107404,
+     "r": 3,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 8413726047113892,
+     "r": 3,
+     "c": 1
+    },
+    {
+     "k": "after",
+     "l": 5374659210673529,
+     "r": 3,
+     "c": 1
+    },
+    {
+     "k": "row",
+     "l": 4932781404785259,
+     "r": 3,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 5296472126942906,
+     "r": 4,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 5331028742043063,
+     "r": 5,
+     "c": 0
+    },
+    {
+     "k": "after",
+     "l": 3956554784009697,
+     "r": 5,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 2586277338347673,
+     "r": 6,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 3234979949829630,
+     "r": 7,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 2628590384760753,
+     "r": 8,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 6488946694338416,
+     "r": 9,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 8178919170133428,
+     "r": 10,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 7607181814251248,
+     "r": 11,
+     "c": 0
+    },
+    {
+     "k": "cell",
+     "l": 6213950050382513,
+     "r": 11,
+     "c": 1
+    },
+    {
+     "k": "cell",
+     "l": 5967484330115433,
+     "r": 11,
+     "c": 2
+    },
+    {
+     "k": "row",
+     "l": 790658279388326,
+     "r": 11,
+     "c": 0
+    }
+   ],
+   "found": {
+    "idTamil": [
+     0,
+     2,
+     -1,
+     1,
+     -1,
+     -1,
+     -1,
+     2,
+     -1,
+     3,
+     -1,
+     5,
+     -1,
+     4,
+     6,
+     -1,
+     7,
+     8,
+     -1,
+     -1,
+     -1,
+     -1,
+     -1,
+     7,
+     -1
+    ],
+    "idHindi": [
+     1,
+     1,
+     2,
+     3,
+     -1,
+     -1,
+     -1,
+     4,
+     -1,
+     5,
+     -1,
+     6,
+     -1,
+     7,
+     8,
+     -1,
+     9,
+     11,
+     -1,
+     -1,
+     -1,
+     -1,
+     -1,
+     8,
+     -1
+    ],
+    "idMarks": [
+     0,
+     2,
+     -1,
+     1,
+     -1,
+     -1,
+     -1,
+     2,
+     -1,
+     3,
+     -1,
+     6,
+     -1,
+     4,
+     5,
+     6,
+     7,
+     9,
+     11,
+     12,
+     13,
+     14,
+     -1,
+     5,
+     -1
+    ],
+    "idEdges": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24
+    ]
+   }
+  }
+ ],
+ "looks": [
+  [
+   "Government of India",
+   "Government of India",
+   "Aa a Aa",
+   false,
+   "Government of India"
+  ],
+  [
+   "",
+   "",
+   "",
+   false,
+   ""
+  ],
+  [
+   "भारत सरकार",
+   "भारत सरकार",
+   "aाa aाa",
+   false,
+   "भारत सरकार"
+  ],
+  [
+   "Meera Sample",
+   "Meera Sample",
+   "Aa Aa",
+   false,
+   "Meera Sample"
+  ],
+  [
+   "जन्म तिथि / DOB: 12/03/1988",
+   "जन्म तिथि / DOB: 12/03/1988",
+   "a्a aिaि / A: 9/9/9",
+   false,
+   "जन्म तिथि / DOB: 12/03/1988"
+  ],
+  [
+   "12/03/1988",
+   "12/03/1988",
+   "9/9/9",
+   false,
+   "12/03/1988"
+  ],
+  [
+   "जन्म तिथि / DOB",
+   " DOB",
+   "a्a aिaि / A",
+   false,
+   "जन्म तिथि / DOB"
+  ],
+  [
+   "महिला / FEMALE",
+   " FEMALE",
+   "aिaा / A",
+   false,
+   "महिला / FEMALE"
+  ],
+  [
+   "0000 1111 2222",
+   "0000 1111 2222",
+   "9 9 9",
+   false,
+   "0000 1111 2222"
+  ],
+  [
+   "Address:",
+   "Address:",
+   "Aa:",
+   false,
+   "Address:"
+  ],
+  [
+   "14 Invented Street, Sampletown 560000",
+   "14 Invented Street, Sampletown 560000",
+   "9 Aa Aa, Aa 9",
+   false,
+   "14 Invented Street, Sampletown 560000"
+  ],
+  [
+   "Mobile: +91 90000 12345",
+   "Mobile: +91 90000 12345",
+   "Aa: +9 9 9",
+   false,
+   "Mobile: +91 90000 12345"
+  ],
+  [
+   "+91 90000 12345",
+   "+91 90000 12345",
+   "+9 9 9",
+   false,
+   "+91 90000 12345"
+  ],
+  [
+   "Mobile",
+   "Mobile",
+   "Aa",
+   false,
+   "Mobile"
+  ],
+  [
+   "INCOME TAX DEPARTMENT",
+   "INCOME TAX DEPARTMENT",
+   "A A A",
+   false,
+   "INCOME TAX DEPARTMENT"
+  ],
+  [
+   "GOVT. OF INDIA",
+   "GOVT. OF INDIA",
+   "A. A A",
+   false,
+   "GOVT. OF INDIA"
+  ],
+  [
+   "INCOME TAX DEPARTMENT GOVT. OF INDIA",
+   "INCOME TAX DEPARTMENT GOVT. OF INDIA",
+   "A A A A. A A",
+   false,
+   "INCOME TAX DEPARTMENT GOVT. OF INDIA"
+  ],
+  [
+   "Permanent Account Number Card",
+   "Permanent Account Number Card",
+   "Aa Aa Aa Aa",
+   false,
+   "Permanent Account Number Card"
+  ],
+  [
+   "ABCDE0000Z",
+   "ABCDE0000Z",
+   "A9A",
+   true,
+   "ABCDE0000Z"
+  ],
+  [
+   "Name",
+   "Name",
+   "Aa",
+   false,
+   "Name"
+  ],
+  [
+   "ROHAN EXAMPLE",
+   "ROHAN EXAMPLE",
+   "A A",
+   false,
+   "ROHAN EXAMPLE"
+  ],
+  [
+   "Father's Name",
+   "Father's Name",
+   "Aa'a Aa",
+   false,
+   "Father's Name"
+  ],
+  [
+   "VIKRAM EXAMPLE",
+   "VIKRAM EXAMPLE",
+   "A A",
+   false,
+   "VIKRAM EXAMPLE"
+  ],
+  [
+   "Date of Birth",
+   "Date of Birth",
+   "Aa a Aa",
+   false,
+   "Date of Birth"
+  ],
+  [
+   "01/11/1979",
+   "01/11/1979",
+   "9/9/9",
+   false,
+   "01/11/1979"
+  ],
+  [
+   "Signature",
+   "Signature",
+   "Aa",
+   false,
+   "Signature"
+  ],
+  [
+   "EMPLOYEE JOINING FORM",
+   "EMPLOYEE JOINING FORM",
+   "A A A",
+   false,
+   "EMPLOYEE JOINING FORM"
+  ],
+  [
+   "Employee Name",
+   "Employee Name",
+   "Aa Aa",
+   false,
+   "Employee Name"
+  ],
+  [
+   "Kiran Placeholder",
+   "Kiran Placeholder",
+   "Aa Aa",
+   false,
+   "Kiran Placeholder"
+  ],
+  [
+   "Age",
+   "Age",
+   "Aa",
+   false,
+   "Age"
+  ],
+  [
+   "31",
+   "31",
+   "9",
+   false,
+   "31"
+  ],
+  [
+   "Employee Name Kiran Placeholder Age 31",
+   "Employee Name Kiran Placeholder Age 31",
+   "Aa Aa Aa Aa Aa 9",
+   false,
+   "Employee Name Kiran Placeholder Age 31"
+  ],
+  [
+   "Department",
+   "Department",
+   "Aa",
+   false,
+   "Department"
+  ],
+  [
+   "Quality Assurance",
+   "Quality Assurance",
+   "Aa Aa",
+   false,
+   "Quality Assurance"
+  ],
+  [
+   "Grade",
+   "Grade",
+   "Aa",
+   false,
+   "Grade"
+  ],
+  [
+   "B2",
+   "B2",
+   "A9",
+   false,
+   "B2"
+  ],
+  [
+   "Department Quality Assurance Grade B2",
+   "Department Quality Assurance Grade B2",
+   "Aa Aa Aa Aa A9",
+   false,
+   "Department Quality Assurance Grade B2"
+  ],
+  [
+   "Date of Joining",
+   "Date of Joining",
+   "Aa a Aa",
+   false,
+   "Date of Joining"
+  ],
+  [
+   "4th July 2024",
+   "4th July 2024",
+   "9a Aa 9",
+   false,
+   "4th July 2024"
+  ],
+  [
+   "Shift",
+   "Shift",
+   "Aa",
+   false,
+   "Shift"
+  ],
+  [
+   "9.30 pm",
+   "9.30 pm",
+   "9.9 a",
+   false,
+   "9.30 pm"
+  ],
+  [
+   "Date of Joining 4th July 2024 Shift 9.30 pm",
+   "Date of Joining 4th July 2024 Shift 9.30 pm",
+   "Aa a Aa 9a Aa 9 Aa 9.9 a",
+   false,
+   "Date of Joining 4th July 2024 Shift 9.30 pm"
+  ],
+  [
+   "Salary",
+   "Salary",
+   "Aa",
+   false,
+   "Salary"
+  ],
+  [
+   "Rs. 1,25,000.50",
+   "Rs. 1,25,000.50",
+   "Aa. 9,9,9.9",
+   false,
+   "Rs. 1,25,000.50"
+  ],
+  [
+   "Gender",
+   "Gender",
+   "Aa",
+   false,
+   "Gender"
+  ],
+  [
+   "Femle",
+   "Femle",
+   "Aa",
+   false,
+   "Femle"
+  ],
+  [
+   "Salary Rs. 1,25,000.50 Gender Femle",
+   "Salary Rs. 1,25,000.50 Gender Femle",
+   "Aa Aa. 9,9,9.9 Aa Aa",
+   false,
+   "Salary Rs. 1,25,000.50 Gender Femle"
+  ],
+  [
+   "Skills",
+   "Skills",
+   "Aa",
+   false,
+   "Skills"
+  ],
+  [
+   "red, blue and pink",
+   "red, blue and pink",
+   "a, a a a",
+   false,
+   "red, blue and pink"
+  ],
+  [
+   "Skills red, blue and pink",
+   "Skills red, blue and pink",
+   "Aa a, a a a",
+   false,
+   "Skills red, blue and pink"
+  ],
+  [
+   "Office Email",
+   "Office Email",
+   "Aa Aa",
+   false,
+   "Office Email"
+  ],
+  [
+   "kiran.placeholder@example.org",
+   "kiran.placeholder@example.org",
+   "a.a@a.a",
+   false,
+   "kiran.placeholder@example.org"
+  ],
+  [
+   "Website",
+   "Website",
+   "Aa",
+   false,
+   "Website"
+  ],
+  [
+   "www.example.org/team,",
+   "team,",
+   "a.a.a/a,",
+   false,
+   "www.example.org/team,"
+  ],
+  [
+   "Office Email kiran.placeholder@example.org Website www.example.org/team,",
+   "team,",
+   "Aa Aa a.a@a.a Aa a.a.a/a,",
+   false,
+   "Office Email kiran.placeholder@example.org Website www.example.org/team,"
+  ],
+  [
+   "Emergency Contact",
+   "Emergency Contact",
+   "Aa Aa",
+   false,
+   "Emergency Contact"
+  ],
+  [
+   "98765-00000",
+   "98765-00000",
+   "9-9",
+   false,
+   "98765-00000"
+  ],
+  [
+   "Emergency Contact 98765-00000",
+   "Emergency Contact 98765-00000",
+   "Aa Aa 9-9",
+   false,
+   "Emergency Contact 98765-00000"
+  ],
+  [
+   "Registration",
+   "Registration",
+   "Aa",
+   false,
+   "Registration"
+  ],
+  [
+   "Full Name",
+   "Full Name",
+   "Aa Aa",
+   false,
+   "Full Name"
+  ],
+  [
+   "Anita Fiction",
+   "Anita Fiction",
+   "Aa Aa",
+   false,
+   "Anita Fiction"
+  ],
+  [
+   "15 Mar 51",
+   "15 Mar 51",
+   "9 Aa 9",
+   false,
+   "15 Mar 51"
+  ],
+  [
+   "City",
+   "City",
+   "Aa",
+   false,
+   "City"
+  ],
+  [
+   "Sampleville",
+   "Sampleville",
+   "Aa",
+   false,
+   "Sampleville"
+  ],
+  [
+   "Remarks",
+   "Remarks",
+   "Aa",
+   false,
+   "Remarks"
+  ],
+  [
+   "Thank you",
+   "Thank you",
+   "Aa a",
+   false,
+   "Thank you"
+  ],
+  [
+   "write to desk@example.net",
+   "write to desk@example.net",
+   "a a a@a.a",
+   false,
+   "write to desk@example.net"
+  ],
+  [
+   "விண்ணப்பம்",
+   "விண்ணப்பம்",
+   "aிa்a்a்",
+   false,
+   "விண்ணப்பம்"
+  ],
+  [
+   "பெயர்: மாதிரி நபர்",
+   "பெயர்: மாதிரி நபர்",
+   "aெa்: aாaிaி a்",
+   false,
+   "பெயர்: மாதிரி நபர்"
+  ],
+  [
+   "மாதிரி நபர்",
+   "மாதிரி நபர்",
+   "aாaிaி a்",
+   false,
+   "மாதிரி நபர்"
+  ],
+  [
+   "பெயர்",
+   "பெயர்",
+   "aெa்",
+   false,
+   "பெயர்"
+  ],
+  [
+   "பிறந்த தேதி",
+   "பிறந்த தேதி",
+   "aிa்a aேaி",
+   false,
+   "பிறந்த தேதி"
+  ],
+  [
+   "02-02-2002",
+   "02-02-2002",
+   "9-9-9",
+   false,
+   "02-02-2002"
+  ],
+  [
+   "பிறந்த தேதி 02-02-2002",
+   "பிறந்த தேதி 02-02-2002",
+   "aிa்a aேaி 9-9-9",
+   false,
+   "பிறந்த தேதி 02-02-2002"
+  ],
+  [
+   "Notes",
+   "Notes",
+   "Aa",
+   false,
+   "Notes"
+  ],
+  [
+   "From NBSP",
+   "From NBSP",
+   "Aa A",
+   false,
+   "From NBSP"
+  ],
+  [
+   "and tabs",
+   "and tabs",
+   "a a",
+   false,
+   "and tabs"
+  ],
+  [
+   "Notes From NBSP and tabs",
+   "Notes From NBSP and tabs",
+   "Aa Aa A a a",
+   false,
+   "Notes From NBSP and tabs"
+  ],
+  [
+   "ஊர்",
+   "ஊர்",
+   "a்",
+   false,
+   "ஊர்"
+  ],
+  [
+   "கற்பனை",
+   "கற்பனை",
+   "a்aை",
+   false,
+   "கற்பனை"
+  ],
+  [
+   "FORM",
+   "FORM",
+   "A",
+   false,
+   "FORM"
+  ],
+  [
+   "Name : : Asha",
+   "Name : : Asha",
+   "Aa : : Aa",
+   false,
+   "Name : : Asha"
+  ],
+  [
+   ": Asha",
+   ": Asha",
+   ": Aa",
+   false,
+   ": Asha"
+  ],
+  [
+   "Name ",
+   "Name ",
+   "Aa ",
+   false,
+   "Name "
+  ],
+  [
+   "Names",
+   "Names",
+   "Aa",
+   false,
+   "Names"
+  ],
+  [
+   "Not This",
+   "Not This",
+   "Aa Aa",
+   false,
+   "Not This"
+  ],
+  [
+   "Names Not This",
+   "Names Not This",
+   "Aa Aa Aa",
+   false,
+   "Names Not This"
+  ],
+  [
+   "Date",
+   "Date",
+   "Aa",
+   false,
+   "Date"
+  ],
+  [
+   "July 4, 1990",
+   "July 4, 1990",
+   "Aa 9, 9",
+   false,
+   "July 4, 1990"
+  ],
+  [
+   "Date July 4, 1990",
+   "Date July 4, 1990",
+   "Aa Aa 9, 9",
+   false,
+   "Date July 4, 1990"
+  ],
+  [
+   "Dates: 01/01/2001",
+   "Dates: 01/01/2001",
+   "Aa: 9/9/9",
+   false,
+   "Dates: 01/01/2001"
+  ],
+  [
+   "01/01/2001",
+   "01/01/2001",
+   "9/9/9",
+   false,
+   "01/01/2001"
+  ],
+  [
+   "Dates",
+   "Dates",
+   "Aa",
+   false,
+   "Dates"
+  ],
+  [
+   "Fullname:Ravi Kumar",
+   "Fullname:Ravi Kumar",
+   "Aa:Aa Aa",
+   false,
+   "Fullname:Ravi Kumar"
+  ],
+  [
+   "Ravi Kumar",
+   "Ravi Kumar",
+   "Aa Aa",
+   false,
+   "Ravi Kumar"
+  ],
+  [
+   "Fullname",
+   "Fullname",
+   "Aa",
+   false,
+   "Fullname"
+  ],
+  [
+   "Amount (250)",
+   "Amount (250)",
+   "Aa (9)",
+   false,
+   "Amount (250)"
+  ],
+  [
+   "Count",
+   "Count",
+   "Aa",
+   false,
+   "Count"
+  ],
+  [
+   "-0",
+   "-0",
+   "-9",
+   true,
+   "-0"
+  ],
+  [
+   "Count -0",
+   "Count -0",
+   "Aa -9",
+   false,
+   "Count -0"
+  ],
+  [
+   "Tiny",
+   "Tiny",
+   "Aa",
+   false,
+   "Tiny"
+  ],
+  [
+   "0.0000001",
+   "0.0000001",
+   "9.9",
+   false,
+   "0.0000001"
+  ],
+  [
+   "Tiny 0.0000001",
+   "Tiny 0.0000001",
+   "Aa 9.9",
+   false,
+   "Tiny 0.0000001"
+  ],
+  [
+   "Huge",
+   "Huge",
+   "Aa",
+   false,
+   "Huge"
+  ],
+  [
+   "1000000000000000000000",
+   "1000000000000000000000",
+   "9",
+   false,
+   "1000000000000000000000"
+  ],
+  [
+   "Huge 1000000000000000000000",
+   "Huge 1000000000000000000000",
+   "Aa 9",
+   false,
+   "Huge 1000000000000000000000"
+  ],
+  [
+   "Phone",
+   "Phone",
+   "Aa",
+   false,
+   "Phone"
+  ],
+  [
+   "12345",
+   "12345",
+   "9",
+   false,
+   "12345"
+  ],
+  [
+   "Phone 12345",
+   "Phone 12345",
+   "Aa 9",
+   false,
+   "Phone 12345"
+  ],
+  [
+   "இந்திய அரசாங்கம்",
+   "இந்திய அரசாங்கம்",
+   "a்aிa aாa்a்",
+   false,
+   "இந்திய அரசாங்கம்"
+  ],
+  [
+   "Maathiri Nabar",
+   "Maathiri Nabar",
+   "Aa Aa",
+   false,
+   "Maathiri Nabar"
+  ],
+  [
+   "பிறந்த நாள் / DOB: 05/06/1992",
+   "பிறந்த நாள் / DOB: 05/06/1992",
+   "aிa்a aாa் / A: 9/9/9",
+   false,
+   "பிறந்த நாள் / DOB: 05/06/1992"
+  ],
+  [
+   "05/06/1992",
+   "05/06/1992",
+   "9/9/9",
+   false,
+   "05/06/1992"
+  ],
+  [
+   "பிறந்த நாள் / DOB",
+   " DOB",
+   "aிa்a aாa் / A",
+   false,
+   "பிறந்த நாள் / DOB"
+  ],
+  [
+   "ஆண் / MALE",
+   " MALE",
+   "a் / A",
+   false,
+   "ஆண் / MALE"
+  ],
+  [
+   "0000 2222 4444",
+   "0000 2222 4444",
+   "9 9 9",
+   false,
+   "0000 2222 4444"
+  ],
+  [
+   "VID : 0000 1111 2222 3333",
+   "VID : 0000 1111 2222 3333",
+   "A : 9 9 9 9",
+   false,
+   "VID : 0000 1111 2222 3333"
+  ],
+  [
+   "0000 1111 2222 3333",
+   "0000 1111 2222 3333",
+   "9 9 9 9",
+   false,
+   "0000 1111 2222 3333"
+  ],
+  [
+   "VID ",
+   "VID ",
+   "A ",
+   false,
+   "VID "
+  ],
+  [
+   "GOVERNMENT OF INDIA",
+   "GOVERNMENT OF INDIA",
+   "A A A",
+   false,
+   "GOVERNMENT OF INDIA"
+  ],
+  [
+   "भारत सरकार GOVERNMENT OF INDIA",
+   "भारत सरकार GOVERNMENT OF INDIA",
+   "aाa aाa A A A",
+   false,
+   "भारत सरकार GOVERNMENT OF INDIA"
+  ],
+  [
+   "कल्पित व्यक्ति",
+   "कल्पित व्यक्ति",
+   "a्aिa a्a्aि",
+   false,
+   "कल्पित व्यक्ति"
+  ],
+  [
+   "Kalpit Vyakti",
+   "Kalpit Vyakti",
+   "Aa Aa",
+   false,
+   "Kalpit Vyakti"
+  ],
+  [
+   "जन्म तिथि/DOB: 01/01/1990",
+   "जन्म तिथि/DOB: 01/01/1990",
+   "a्a aिaि/A: 9/9/9",
+   false,
+   "जन्म तिथि/DOB: 01/01/1990"
+  ],
+  [
+   "01/01/1990",
+   "01/01/1990",
+   "9/9/9",
+   false,
+   "01/01/1990"
+  ],
+  [
+   "जन्म तिथि/DOB",
+   "DOB",
+   "a्a aिaि/A",
+   false,
+   "जन्म तिथि/DOB"
+  ],
+  [
+   "पुरुष/ MALE",
+   " MALE",
+   "aुaुa/ A",
+   false,
+   "पुरुष/ MALE"
+  ],
+  [
+   "0000 3333 5555",
+   "0000 3333 5555",
+   "9 9 9",
+   false,
+   "0000 3333 5555"
+  ],
+  [
+   "VID:0000 4444 5555 6666",
+   "VID:0000 4444 5555 6666",
+   "A:9 9 9 9",
+   false,
+   "VID:0000 4444 5555 6666"
+  ],
+  [
+   "0000 4444 5555 6666",
+   "0000 4444 5555 6666",
+   "9 9 9 9",
+   false,
+   "0000 4444 5555 6666"
+  ],
+  [
+   "VID",
+   "VID",
+   "A",
+   false,
+   "VID"
+  ],
+  [
+   "मेरा आधार, मेरी पहचान",
+   "मेरा आधार, मेरी पहचान",
+   "aेaा aाa, aेaी aाa",
+   false,
+   "मेरा आधार, मेरी पहचान"
+  ],
+  [
+   "भार‍त सर‌कार",
+   "भार‍त सर‌कार",
+   "aाa‍a a‌aाa",
+   false,
+   "भार‍त सर‌कार"
+  ],
+  [
+   "Govern­mentofIndia",
+   "Govern­mentofIndia",
+   "Aa­aAa",
+   false,
+   "Govern­mentofIndia"
+  ],
+  [
+   "ＧＯＶＥＲＮＭＥＮＴ　ＯＦ　ＩＮＤＩＡ",
+   "ＧＯＶＥＲＮＭＥＮＴ　ＯＦ　ＩＮＤＩＡ",
+   "A　A　A",
+   false,
+   "ＧＯＶＥＲＮＭＥＮＴ　ＯＦ　ＩＮＤＩＡ"
+  ],
+  [
+   "Oﬃce of the ﬂag",
+   "Oﬃce of the ﬂag",
+   "Aa a a a",
+   false,
+   "Oﬃce of the ﬂag"
+  ],
+  [
+   "DOB：05/06/1992",
+   "DOB：05/06/1992",
+   "A：9/9/9",
+   true,
+   "DOB：05/06/1992"
+  ],
+  [
+   "DOB",
+   "DOB",
+   "A",
+   false,
+   "DOB"
+  ],
+  [
+   "VID : 0000 1111",
+   "VID : 0000 1111",
+   "A : 9 9",
+   false,
+   "VID : 0000 1111"
+  ],
+  [
+   "0000 1111",
+   "0000 1111",
+   "9 9",
+   false,
+   "0000 1111"
+  ],
+  [
+   "பெயர்் = கற்பனை",
+   "பெயர்் = கற்பனை",
+   "aெa் = a்aை",
+   false,
+   "பெயர்் = கற்பனை"
+  ],
+  [
+   "பெயர்் ",
+   "பெயர்் ",
+   "aெa் ",
+   false,
+   "பெயர்் "
+  ],
+  [
+   "​",
+   "​",
+   "​",
+   true,
+   "​"
+  ],
+  [
+   "க்ஷ ஸ்ரீ கொ கோ கௌ",
+   "க்ஷ ஸ்ரீ கொ கோ கௌ",
+   "a்a a்aீ aொ aோ aௌ",
+   true,
+   "க்ஷ ஸ்ரீ கொ கோ கௌ"
+  ],
+  [
+   "/ MALE",
+   " MALE",
+   "/ A",
+   false,
+   "/ MALE"
+  ],
+  [
+   "// FEMALE //",
+   "// FEMALE //",
+   "/ A /",
+   true,
+   "// FEMALE //"
+  ],
+  [
+   "ऩाम क्‍ष",
+   "ऩाम क्‍ष",
+   "a़ाa a्‍a",
+   false,
+   "ऩाम क्‍ष"
+  ],
+  [
+   "école ÉCOLE İD",
+   "école ÉCOLE İD",
+   "áa ÁA A",
+   false,
+   "école ÉCOLE İD"
+  ],
+  [
+   "𝐌𝐀𝐋𝐄 😀 / MALE",
+   " MALE",
+   "A 😀 / A",
+   false,
+   "𝐌𝐀𝐋𝐄 😀 / MALE"
+  ],
+  [
+   "４４４ ABC",
+   "４４４ ABC",
+   "４ A",
+   false,
+   "444 ABC"
+  ],
+  [
+   "१२३ पता",
+   "१२३ पता",
+   "१२३ aा",
+   false,
+   "123 पता"
+  ],
+  [
+   "AB12 CD34",
+   "AB12 CD34",
+   "A9 A9",
+   false,
+   "AB12 CD34"
+  ],
+  [
+   "",
+   "",
+   "",
+   true,
+   ""
+  ],
+  [
+   "GOVERNMENT OF INDIA ",
+   "GOVERNMENT OF INDIA ",
+   "A A A ",
+   false,
+   "GOVERNMENT OF INDIA "
+  ],
+  [
+   "Kalpit",
+   "Kalpit",
+   "Aa",
+   false,
+   "Kalpit"
+  ],
+  [
+   "Vyakti",
+   "Vyakti",
+   "Aa",
+   false,
+   "Vyakti"
+  ],
+  [
+   "Name Kalpit Vyakti",
+   "Name Kalpit Vyakti",
+   "Aa Aa Aa",
+   false,
+   "Name Kalpit Vyakti"
+  ],
+  [
+   "Gender​:​MALE",
+   "Gender​:​MALE",
+   "Aa​:​A",
+   false,
+   "Gender​:​MALE"
+  ],
+  [
+   "​MALE",
+   "​MALE",
+   "​A",
+   false,
+   "​MALE"
+  ],
+  [
+   "Gender​",
+   "Gender​",
+   "Aa​",
+   false,
+   "Gender​"
+  ],
+  [
+   "Line Break",
+   "Line Break",
+   "Aa Aa",
+   false,
+   "Line Break"
+  ],
+  [
+   "DOB : 1992",
+   "DOB : 1992",
+   "A : 9",
+   false,
+   "DOB : 1992"
+  ],
+  [
+   "1992",
+   "1992",
+   "9",
+   false,
+   "1992"
+  ],
+  [
+   "DOB ",
+   "DOB ",
+   "A ",
+   false,
+   "DOB "
+  ],
+  [
+   "Line Break DOB : 1992",
+   "Line Break DOB : 1992",
+   "Aa Aa A : 9",
+   false,
+   "Line Break DOB : 1992"
+  ],
+  [
+   "Address :: 12, Invented Road",
+   "Address :: 12, Invented Road",
+   "Aa : 9, Aa Aa",
+   false,
+   "Address :: 12, Invented Road"
+  ],
+  [
+   ": 12, Invented Road",
+   ": 12, Invented Road",
+   ": 9, Aa Aa",
+   false,
+   ": 12, Invented Road"
+  ],
+  [
+   "Address ",
+   "Address ",
+   "Aa ",
+   false,
+   "Address "
+  ],
+  [
+   "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL",
+   "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL",
+   "A",
+   false,
+   "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL"
+  ],
+  [
+   "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL",
+   "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL",
+   "A",
+   false,
+   "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL"
+  ],
+  [
+   "ஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆ",
+   "ஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆ",
+   "a",
+   false,
+   "ஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆஆ"
+  ],
+  [
+   "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀a",
+   "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀a",
+   "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀a",
+   true,
+   "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀a"
+  ],
+  [
+   "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk: tail",
+   "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk: tail",
+   "a: a",
+   false,
+   "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk: tail"
+  ],
+  [
+   "ஆண்",
+   "ஆண்",
+   "a்",
+   false,
+   "ஆண்"
+  ],
+  [
+   "MALE",
+   "MALE",
+   "A",
+   false,
+   "MALE"
+  ],
+  [
+   "பெண்",
+   "பெண்",
+   "aெa்",
+   false,
+   "பெண்"
+  ],
+  [
+   "ஆண் MALE பெண்",
+   "ஆண் MALE பெண்",
+   "a் A aெa்",
+   false,
+   "ஆண் MALE பெண்"
+  ],
+  [
+   "To",
+   "To",
+   "Aa",
+   false,
+   "To"
+  ],
+  [
+   "DOB: 03/04/1999",
+   "DOB: 03/04/1999",
+   "A: 9/9/9",
+   false,
+   "DOB: 03/04/1999"
+  ],
+  [
+   "03/04/1999",
+   "03/04/1999",
+   "9/9/9",
+   false,
+   "03/04/1999"
+  ],
+  [
+   "/MALE",
+   "MALE",
+   "/A",
+   false,
+   "/MALE"
+  ],
+  [
+   "FEMALE",
+   "FEMALE",
+   "A",
+   false,
+   "FEMALE"
+  ],
+  [
+   "/ TRANSGENDER",
+   " TRANSGENDER",
+   "/ A",
+   false,
+   "/ TRANSGENDER"
+  ],
+  [
+   "Male Female",
+   "Male Female",
+   "Aa Aa",
+   false,
+   "Male Female"
+  ],
+  [
+   "Hostel for Female students",
+   "Hostel for Female students",
+   "Aa a Aa a",
+   false,
+   "Hostel for Female students"
+  ],
+  [
+   "Male/Female",
+   "Female",
+   "Aa/Aa",
+   false,
+   "Male/Female"
+  ],
+  [
+   "கற்பனை நபர்",
+   "கற்பனை நபர்",
+   "a்aை a்",
+   false,
+   "கற்பனை நபர்"
+  ],
+  [
+   "பிறந்த நாள்/DOB: 03/04/1999",
+   "பிறந்த நாள்/DOB: 03/04/1999",
+   "aிa்a aாa்/A: 9/9/9",
+   false,
+   "பிறந்த நாள்/DOB: 03/04/1999"
+  ],
+  [
+   "பிறந்த நாள்/DOB",
+   "DOB",
+   "aிa்a aாa்/A",
+   false,
+   "பிறந்த நாள்/DOB"
+  ],
+  [
+   "ஆண்/ MALE",
+   " MALE",
+   "a்/ A",
+   false,
+   "ஆண்/ MALE"
+  ],
+  [
+   "भारत सरकार Government of India",
+   "भारत सरकार Government of India",
+   "aाa aाa Aa a Aa",
+   false,
+   "भारत सरकार Government of India"
+  ],
+  [
+   "जन्म तिथि/DOB: ०३/०४/१९९९",
+   "जन्म तिथि/DOB: ०३/०४/१९९९",
+   "a्a aिaि/A: ०३/०४/१९",
+   false,
+   "जन्म तिथि/DOB: 03/04/1999"
+  ],
+  [
+   "०३/०४/१९९९",
+   "०३/०४/१९९९",
+   "०३/०४/१९",
+   false,
+   "03/04/1999"
+  ],
+  [
+   "महिला/ FEMALE",
+   " FEMALE",
+   "aिaा/ A",
+   false,
+   "महिला/ FEMALE"
+  ],
+  [
+   "DOB：03/04/1999",
+   "DOB：03/04/1999",
+   "A：9/9/9",
+   true,
+   "DOB：03/04/1999"
+  ],
+  [
+   "Malé",
+   "Malé",
+   "Aá",
+   false,
+   "Malé"
+  ],
+  [
+   "Fe‍male",
+   "Fe‍male",
+   "Aa‍a",
+   false,
+   "Fe‍male"
+  ],
+  [
+   "S/O Invented,",
+   "O Invented,",
+   "A/A Aa,",
+   false,
+   "S/O Invented,"
+  ],
+  [
+   "12,",
+   "12,",
+   "9,",
+   false,
+   "12,"
+  ],
+  [
+   "Main Road,",
+   "Main Road,",
+   "Aa Aa,",
+   false,
+   "Main Road,"
+  ],
+  [
+   "VTC: Kil Nagar,",
+   "VTC: Kil Nagar,",
+   "A: Aa Aa,",
+   false,
+   "VTC: Kil Nagar,"
+  ],
+  [
+   "Kil Nagar,",
+   "Kil Nagar,",
+   "Aa Aa,",
+   false,
+   "Kil Nagar,"
+  ],
+  [
+   "VTC",
+   "VTC",
+   "A",
+   false,
+   "VTC"
+  ],
+  [
+   "PO: Kil Post,",
+   "PO: Kil Post,",
+   "A: Aa Aa,",
+   false,
+   "PO: Kil Post,"
+  ],
+  [
+   "Kil Post,",
+   "Kil Post,",
+   "Aa Aa,",
+   false,
+   "Kil Post,"
+  ],
+  [
+   "PO",
+   "PO",
+   "A",
+   false,
+   "PO"
+  ],
+  [
+   "PIN Code: 000000,",
+   "PIN Code: 000000,",
+   "A Aa: 9,",
+   false,
+   "PIN Code: 000000,"
+  ],
+  [
+   "000000,",
+   "000000,",
+   "9,",
+   false,
+   "000000,"
+  ],
+  [
+   "PIN Code",
+   "PIN Code",
+   "A Aa",
+   false,
+   "PIN Code"
+  ],
+  [
+   "Mobile: 9000012345",
+   "Mobile: 9000012345",
+   "Aa: 9",
+   false,
+   "Mobile: 9000012345"
+  ],
+  [
+   "9000012345",
+   "9000012345",
+   "9",
+   false,
+   "9000012345"
+  ],
+  [
+   "Aadhaar is proof",
+   "Aadhaar is proof",
+   "Aa a a",
+   false,
+   "Aadhaar is proof"
+  ],
+  [
+   "Mobile: 9000012345 Aadhaar is proof",
+   "Mobile: 9000012345 Aadhaar is proof",
+   "Aa: 9 Aa a a",
+   false,
+   "Mobile: 9000012345 Aadhaar is proof"
+  ],
+  [
+   "DOB: 03/04/1999 MALE",
+   "1999 MALE",
+   "A: 9/9/9 A",
+   false,
+   "DOB: 03/04/1999 MALE"
+  ],
+  [
+   ".的",
+   ".的",
+   ".a",
+   true,
+   ".的"
+  ],
+  [
+   "Address: .的",
+   "Address: .的",
+   "Aa: .a",
+   false,
+   "Address: .的"
+  ],
+  [
+   "12 Main Road, Kil Nagar",
+   "12 Main Road, Kil Nagar",
+   "9 Aa Aa, Aa Aa",
+   false,
+   "12 Main Road, Kil Nagar"
+  ],
+  [
+   "PO: Kil Post",
+   "PO: Kil Post",
+   "A: Aa Aa",
+   false,
+   "PO: Kil Post"
+  ],
+  [
+   "Kil Post",
+   "Kil Post",
+   "Aa Aa",
+   false,
+   "Kil Post"
+  ],
+  [
+   "6QRuGML)",
+   "6QRuGML)",
+   "9AaA)",
+   true,
+   "6QRuGML)"
+  ],
+  [
+   "0000 5432 1098",
+   "0000 5432 1098",
+   "9 9 9",
+   false,
+   "0000 5432 1098"
+  ],
+  [
+   "S/O Invented, 3/1, Mel Road,",
+   "1, Mel Road,",
+   "A/A Aa, 9/9, Aa Aa,",
+   false,
+   "S/O Invented, 3/1, Mel Road,"
+  ],
+  [
+   "Kil Post, PO: Kundah",
+   "Kil Post, PO: Kundah",
+   "Aa Aa, A: Aa",
+   false,
+   "Kil Post, PO: Kundah"
+  ],
+  [
+   "Kundah",
+   "Kundah",
+   "Aa",
+   false,
+   "Kundah"
+  ],
+  [
+   "Kil Post, PO",
+   "Kil Post, PO",
+   "Aa Aa, A",
+   false,
+   "Kil Post, PO"
+  ],
+  [
+   "Bridge, DIST: Invented,",
+   "Bridge, DIST: Invented,",
+   "Aa, A: Aa,",
+   false,
+   "Bridge, DIST: Invented,"
+  ],
+  [
+   "Invented,",
+   "Invented,",
+   "Aa,",
+   false,
+   "Invented,"
+  ],
+  [
+   "Bridge, DIST",
+   "Bridge, DIST",
+   "Aa, A",
+   false,
+   "Bridge, DIST"
+  ],
+  [
+   "ms9mem/DOB: 03/04/1999",
+   "ms9mem/DOB: 03/04/1999",
+   "a9a/A: 9/9/9",
+   false,
+   "ms9mem/DOB: 03/04/1999"
+  ],
+  [
+   "ms9mem/DOB",
+   "DOB",
+   "a9a/A",
+   true,
+   "ms9mem/DOB"
+  ]
+ ],
+ "countries": [
+  [
+   "+91 98860 12345",
+   {
+    "value": "+919886012345",
+    "sure": true
+   }
+  ],
+  [
+   "Mobile 98860 12345",
+   {
+    "value": "+919886012345",
+    "sure": true
+   }
+  ],
+  [
+   "098860 12345",
+   {
+    "value": "+919886012345",
+    "sure": true
+   }
+  ],
+  [
+   "919886012345",
+   {
+    "value": "+919886012345",
+    "sure": true
+   }
+  ],
+  [
+   "+44 7911 123456",
+   {
+    "value": "+447911123456",
+    "sure": true
+   }
+  ],
+  [
+   "+1 650 253 0000",
+   {
+    "value": "+16502530000",
+    "sure": true
+   }
+  ],
+  [
+   "0044 7911 123456",
+   {
+    "value": "+447911123456",
+    "sure": true
+   }
+  ],
+  [
+   "no number here",
+   null
+  ],
+  [
+   "+91 12345",
+   null
+  ],
+  [
+   "९८८६० १२३४५",
+   {
+    "value": "+919886012345",
+    "sure": true
+   }
+  ]
+ ],
+ "texts": [
+  [
+   "Kil Kundah,",
+   false,
+   {
+    "value": "Kil Kundah",
+    "sure": true
+   }
+  ],
+  [
+   "Kil Kundah,",
+   true,
+   {
+    "value": "Kil Kundah,",
+    "sure": true
+   }
+  ],
+  [
+   "A.",
+   false,
+   null
+  ],
+  [
+   "A.",
+   true,
+   null
+  ],
+  [
+   ".的",
+   false,
+   null
+  ],
+  [
+   ".的",
+   true,
+   null
+  ],
+  [
+   "ab ;:",
+   false,
+   {
+    "value": "ab",
+    "sure": true
+   }
+  ],
+  [
+   "ab ;:",
+   true,
+   {
+    "value": "ab ;:",
+    "sure": true
+   }
+  ],
+  [
+   "  x1  ",
+   false,
+   {
+    "value": "x1",
+    "sure": true
+   }
+  ],
+  [
+   "  x1  ",
+   true,
+   {
+    "value": "x1",
+    "sure": true
+   }
+  ],
+  [
+   ". :",
+   false,
+   null
+  ],
+  [
+   ". :",
+   true,
+   null
+  ],
+  [
+   "நா.",
+   false,
+   null
+  ],
+  [
+   "நா.",
+   true,
+   null
+  ],
+  [
+   "के,",
+   false,
+   null
+  ],
+  [
+   "के,",
+   true,
+   null
+  ],
+  [
+   "😀a",
+   false,
+   null
+  ],
+  [
+   "😀a",
+   true,
+   null
+  ],
+  [
+   "12,",
+   false,
+   {
+    "value": "12",
+    "sure": true
+   }
+  ],
+  [
+   "12,",
+   true,
+   {
+    "value": "12,",
+    "sure": true
+   }
+  ],
+  [
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx,",
+   false,
+   {
+    "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "sure": true
+   }
+  ],
+  [
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx,",
+   true,
+   {
+    "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx,",
+    "sure": true
+   }
+  ]
+ ],
+ "section9": {
+  "hashes": [
+   [
+    "Employee Code",
+    3654834809564277
+   ],
+   [
+    "Date of Birth",
+    176437001601875
+   ],
+   [
+    "Name",
+    508214603349370
+   ],
+   [
+    "Government of India",
+    2822222741181985
+   ],
+   [
+    "नाम",
+    790178749577693
+   ],
+   [
+    "Fullname",
+    7085398381757619
+   ],
+   [
+    "ID: 12",
+    1465226370749190
+   ],
+   [
+    "  A-b_c  ",
+    5059922895146125
+   ],
+   [
+    "!!!",
+    0
+   ]
+  ],
+  "pieces": [
+   {
+    "text": "Government of India",
+    "kind": "cell",
+    "row": 0,
+    "cell": 0,
+    "label": ""
+   },
+   {
+    "text": "Name",
+    "kind": "cell",
+    "row": 1,
+    "cell": 0,
+    "label": "Government of India"
+   },
+   {
+    "text": "Asha Rao",
+    "kind": "cell",
+    "row": 1,
+    "cell": 1,
+    "label": "Name"
+   },
+   {
+    "text": "Name Asha Rao",
+    "kind": "row",
+    "row": 1,
+    "cell": 0,
+    "label": ""
+   },
+   {
+    "text": "Date of Birth: 04/07/1990",
+    "kind": "cell",
+    "row": 2,
+    "cell": 0,
+    "label": ""
+   },
+   {
+    "text": "04/07/1990",
+    "kind": "after",
+    "row": 2,
+    "cell": 0,
+    "label": "Date of Birth"
+   },
+   {
+    "text": "Phone: 98860 12345",
+    "kind": "cell",
+    "row": 3,
+    "cell": 0,
+    "label": ""
+   },
+   {
+    "text": "98860 12345",
+    "kind": "after",
+    "row": 3,
+    "cell": 0,
+    "label": "Phone"
+   },
+   {
+    "text": "Email: asha@example.com",
+    "kind": "cell",
+    "row": 3,
+    "cell": 1,
+    "label": ""
+   },
+   {
+    "text": "asha@example.com",
+    "kind": "after",
+    "row": 3,
+    "cell": 1,
+    "label": "Email"
+   },
+   {
+    "text": "Phone: 98860 12345 Email: asha@example.com",
+    "kind": "row",
+    "row": 3,
+    "cell": 0,
+    "label": ""
+   },
+   {
+    "text": "Address",
+    "kind": "cell",
+    "row": 4,
+    "cell": 0,
+    "label": ""
+   },
+   {
+    "text": "12 MG Road, Bengaluru",
+    "kind": "cell",
+    "row": 5,
+    "cell": 0,
+    "label": "Address"
+   }
+  ],
+  "fp": [
+   147722168260462,
+   508214603349370,
+   2822222741181985,
+   3956554784009697,
+   5467089848907190,
+   8470688861590426
+  ],
+  "result": {
+   "matches": [
+    {
+     "name": "name",
+     "caption": "Name",
+     "type": "text",
+     "value": "Asha Rao",
+     "sure": true,
+     "found": "Asha Rao"
+    },
+    {
+     "name": "dob",
+     "caption": "Date of Birth",
+     "type": "date",
+     "value": "1990-07-04",
+     "sure": true,
+     "found": "04/07/1990"
+    },
+    {
+     "name": "phone",
+     "caption": "Phone",
+     "type": "mobile",
+     "value": "+919886012345",
+     "sure": true,
+     "found": "98860 12345"
+    },
+    {
+     "name": "email",
+     "caption": "Email",
+     "type": "email",
+     "value": "asha@example.com",
+     "sure": true,
+     "found": "asha@example.com"
+    },
+    {
+     "name": "address",
+     "caption": "Address",
+     "type": "text",
+     "value": "12 MG Road, Bengaluru",
+     "sure": true,
+     "found": "12 MG Road, Bengaluru"
+    }
+   ],
+   "unmatched": []
+  },
+  "template": {
+   "id": "566202268082213",
+   "fp": [
+    147722168260462,
+    508214603349370,
+    2822222741181985,
+    3956554784009697,
+    5467089848907190,
+    8470688861590426
+   ],
+   "map": {
+    "name": {
+     "k": "cell",
+     "l": 508214603349370,
+     "r": 1,
+     "c": 1
+    },
+    "dob": {
+     "k": "after",
+     "l": 176437001601875,
+     "r": 2,
+     "c": 0
+    },
+    "address": {
+     "k": "cell",
+     "l": 3956554784009697,
+     "r": 5,
+     "c": 0
+    }
+   }
+  }
+ }
+}

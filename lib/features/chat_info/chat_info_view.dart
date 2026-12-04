@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import 'package:connectum/core/log/log.dart';
 import 'package:connectum/core/theme/theme.dart';
+import 'package:connectum/core/utils/utils.dart';
 import 'package:connectum/core/widgets/widgets.dart';
 import 'package:connectum/features/chats/chats.dart';
 import 'chat_info_controller.dart';
@@ -91,6 +93,19 @@ class ChatInfoView extends GetView<ChatInfoController> {
                   );
                 },
                 onRefresh: c.ticketId == null ? null : c.refreshTicket,
+                onDisconnect: !c.canDisconnect
+                    ? null
+                    : () => fireAndLog('chat_info_view', () async {
+                        final peer = data.conversation.peer ?? '';
+                        final isSure = await AppConfirmDialog.ask(
+                          context,
+                          title: ConnectionTexts.disconnectTitle(peer),
+                          message: '',
+                          confirmLabel: ConnectionTexts.disconnect,
+                          isDanger: true,
+                        );
+                        if (isSure) await c.disconnect();
+                      }),
               );
             }),
           ),

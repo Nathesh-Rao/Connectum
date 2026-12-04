@@ -5,8 +5,8 @@ import 'package:connectum/core/theme/theme.dart';
 import 'package:connectum/core/utils/utils.dart';
 import 'package:connectum/core/widgets/widgets.dart';
 import 'package:connectum/data/models/models.dart';
-import '../../../data/e2e/e2e_texts.dart';
 import '../chats_controller.dart';
+import '../models/chat_preview.dart';
 
 /// One conversation row. Only the parts that change on their own sit in their
 /// own Obx: the presence dot and the time label.
@@ -108,12 +108,12 @@ class ConversationTile extends StatelessWidget {
                           ),
                         ],
                         const SizedBox(width: AppSpacing.xs),
-                        Obx(
-                          () => Text(
-                            RelativeTime.label(
-                              c.lastTs,
-                              controller.minute.value,
-                            ),
+                        Obx(() {
+                          final now = controller.minute.value;
+                          return Text(
+                            c.isConnectionOnly
+                                ? ConnectionTexts.available
+                                : RelativeTime.label(c.lastTs, now),
                             style: AppText.caption.copyWith(
                               color: hasUnread && !c.isMuted
                                   ? tone
@@ -122,8 +122,8 @@ class ConversationTile extends StatelessWidget {
                                   ? FontWeight.w600
                                   : null,
                             ),
-                          ),
-                        ),
+                          );
+                        }),
                       ],
                     ),
                     Row(
@@ -184,35 +184,49 @@ class _Avatar extends StatelessWidget {
   }
 }
 
-/// The one-line preview. Mine starts with "You: ", a group message with the
-/// sender. A form shows its name, even in an encrypted thread (forms are
-/// never encrypted), an encrypted message that cannot be read a lock, a pending message a clock and a failed one an error mark.
+/// The one-line preview ([ChatPreview]), after its marks: a pending message a
+/// clock and a failed one an error mark, then what the newest thing is.
 class _Preview extends StatelessWidget {
   const _Preview({required this.conversation});
 
   final Conversation conversation;
 
+  static IconData? _iconOf(PreviewMark mark) => switch (mark) {
+    PreviewMark.none => null,
+    PreviewMark.approval => Icons.fact_check_outlined,
+    PreviewMark.form => Icons.description_outlined,
+    PreviewMark.locked => Icons.lock_outline,
+    PreviewMark.forwarded => Icons.shortcut,
+    PreviewMark.photo => Icons.photo_camera_outlined,
+    PreviewMark.video => Icons.videocam_outlined,
+    PreviewMark.voice => Icons.mic_none_rounded,
+    PreviewMark.file => Icons.attach_file,
+  };
+
   @override
   Widget build(BuildContext context) {
     final c = conversation;
     final status = c.lastIsMine ? c.lastStatus : null;
-    final icon = status == MessageStatus.failed
+    final sending = status == MessageStatus.failed
         ? const _Glyph(Icons.error_outline, AppColors.error)
         : status == MessageStatus.pending || status == MessageStatus.sending
         ? const _Glyph(Icons.schedule, AppColors.muted)
-        : c.lastKind == 'form'
-        ? const _Glyph(Icons.description_outlined, AppColors.muted)
-        : c.lastKind == Conversation.kApprovalPreview
-        ? const _Glyph(Icons.fact_check_outlined, AppColors.muted)
-        : c.lastIsEncrypted
-        ? const _Glyph(Icons.lock_outline, AppColors.muted)
         : null;
+    final preview = ChatPreview.of(c);
+    final kind = _iconOf(preview.mark);
     return Row(
       children: [
-        if (icon != null) ...[icon, const SizedBox(width: AppSpacing.xxs)],
+        if (sending != null) ...[
+          sending,
+          const SizedBox(width: AppSpacing.xxs),
+        ],
+        if (kind != null) ...[
+          _Glyph(kind, AppColors.muted),
+          const SizedBox(width: AppSpacing.xxs),
+        ],
         Expanded(
           child: Text(
-            _text(c),
+            preview.text,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppText.chatPreview,
@@ -220,21 +234,6 @@ class _Preview extends StatelessWidget {
         ),
       ],
     );
-  }
-
-  static String _text(Conversation c) {
-    if (c.lastKind == Conversation.kApprovalPreview) return c.lastText;
-    if (c.lastIsDeleted) return 'Message deleted';
-    if (c.lastKind == 'form') return '${c.lastFormName ?? 'Form'} submitted';
-    if (c.lastIsWaiting) return E2eTexts.waitingShort;
-    if (c.lastIsEncrypted) return 'Encrypted message';
-    final prefix = c.lastIsMine
-        ? 'You: '
-        : c.kind == 'group' && c.lastFrom.isNotEmpty
-        ? '${c.lastFrom}: '
-        : '';
-    final text = ForwardedText.parse(c.lastText).text;
-    return '$prefix${AttachmentMessage.shortOf(text)}';
   }
 }
 

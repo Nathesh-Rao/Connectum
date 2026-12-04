@@ -21,6 +21,7 @@ import '../../data/e2e/e2e_texts.dart';
 import '../../data/notifications/local_notification_service.dart';
 import '../../core/crash/crash_breadcrumbs.dart';
 import '../../core/crash/crash_service.dart';
+import 'home_back.dart';
 import 'home_tab.dart';
 
 class HomeShellController extends GetxController
@@ -52,6 +53,20 @@ class HomeShellController extends GetxController
 
   /// Back while a tour shows ends the tour and stays on the screen.
   void cancelTour() => tour?.cancel();
+
+  /// The home screen's Back ([HomeBack]); the tabs add what they have open.
+  late final HomeBack back = HomeBack(
+    isOnChats: () => tab.value == HomeTab.chats,
+    goToChats: () => select(HomeTab.chats),
+    isTourActive: () => isTourActive,
+    cancelTour: cancelTour,
+    showToast: () {
+      final context = navKey.currentContext;
+      if (context == null) return;
+      HomeBackGuard.showExitToast(context, AppBottomNav.heightFor(context));
+    },
+    hideToast: AppPillToast.hide,
+  );
 
   final tab = HomeTab.chats.obs;
   final hasUnread = false.obs;

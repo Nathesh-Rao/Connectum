@@ -116,6 +116,7 @@ class _Session implements SessionRepository {
     required String token,
     int? expiresTs,
     String? orgName,
+    String? userName,
   }) async {
     signedIn.add({'orgId': orgId, 'userId': userId, 'token': token});
   }

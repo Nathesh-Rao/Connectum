@@ -19,6 +19,7 @@ import 'composer_surface.dart';
 import 'key_change_sheet.dart';
 import 'mention_panel.dart';
 import '../models/forward.dart';
+import '../voice/voice_composer.dart';
 
 /// The composer: an emoji button, a field that grows to five lines, then the
 /// attach button for photos, the forms button and a send button that wakes
@@ -106,7 +107,7 @@ class ConversationComposer extends StatelessWidget {
                   : quoted != null
                   ? ComposerReplyCard(
                       message: quoted,
-                      quote: AttachmentMessage.shortOf(
+                      quote: AttachmentMessage.quoteOf(
                         ForwardedText.parse(quoted.text).text,
                       ),
                       people: c.mentionPeople,
@@ -117,8 +118,19 @@ class ConversationComposer extends StatelessWidget {
               carousel: hasTray ? AttachmentCarousel(controller: c) : null,
               input: _InputRow(controller: c),
             );
-            return surface;
+            return switch (c.voice) {
+              final recorder? => VoiceComposerArea(
+                recorder: recorder,
+                child: surface,
+              ),
+              null => surface,
+            };
           }),
+          if (c.voice case final recorder?)
+            VoiceMicOffBar(
+              recorder: recorder,
+              onOpenSettings: c.openAppSettings,
+            ),
           EmojiPanelSlot(emoji: c.emoji),
         ],
       );
@@ -150,7 +162,11 @@ class _InputRow extends StatelessWidget {
           (c.length.value > 0 || hasFiles) &&
           c.canSend &&
           !c.runner.isRunning.value;
-      return ComposerInputRow(
+      final recorder = c.voice;
+      final row = ComposerInputRow(
+        mic: recorder != null && c.offersVoice
+            ? VoiceMicButton(recorder: recorder)
+            : null,
         textController: c.text,
         focusNode: c.focus,
         attachReason: c.attachBlock ?? c.trayFullReason,
@@ -165,6 +181,7 @@ class _InputRow extends StatelessWidget {
         onSend: c.send,
         sendKey: c.commandsTour?.sendKey,
       );
+      return row;
     });
   }
 }
@@ -190,7 +207,11 @@ class ComposerInputRow extends StatelessWidget {
     this.onChanged,
     this.isSending = false,
     this.sendKey,
+    this.mic,
   });
+
+  /// Stands in place of Send while there is nothing to send.
+  final Widget? mic;
 
   /// The field never gets narrower than this: below it attach and forms fold
   /// into the add menu (every phone from about 375 dp wide keeps all five).
@@ -255,12 +276,13 @@ class ComposerInputRow extends StatelessWidget {
             )
           else
             FormsButton(onTap: onForms),
-          ComposerSendButton(
-            key: sendKey,
-            isActive: isSendActive,
-            isBusy: isSending,
-            onTap: onSend,
-          ),
+          mic ??
+              ComposerSendButton(
+                key: sendKey,
+                isActive: isSendActive,
+                isBusy: isSending,
+                onTap: onSend,
+              ),
         ],
       );
     },

@@ -26,6 +26,7 @@ import 'package:connectum/features/connect_target/connect_target.dart';
 import 'package:connectum/features/notifications/notifications.dart';
 import 'package:connectum/features/tickets/tickets.dart';
 import '../../data/e2e/e2e_key_store.dart';
+import '../../data/e2e/e2e_models.dart';
 import '../../data/form_logic/form_logic_service.dart';
 import '../../data/location/google_lookup.dart';
 import '../../data/notifications/local_notification_service.dart';
@@ -49,6 +50,11 @@ import '../debug/seed_tasks.dart';
 import '../debug/seed_smart_files.dart';
 import '../debug/seed_smart_view.dart';
 import '../debug/seed_tickets.dart';
+import '../../data/voice/voice_recorder_gateway.dart';
+import '../../data/voice/voice_player_service.dart';
+import '../../data/voice/voice_player_gateway.dart';
+import '../../data/voice/voice_file_loader.dart';
+import '../../data/voice/voice_audio_session.dart';
 
 class InitialBinding extends Bindings {
   InitialBinding(this.connectivity, {SmartViewPrefs? smartViewPrefs})
@@ -70,12 +76,10 @@ class InitialBinding extends Bindings {
           if (m.enterprise == orgId) org = m.name;
         }
       }
-      final name = identity?.name ?? '';
       LogContextHolder.set(
         LogContext(
-          user: identity == null
-              ? null
-              : '${name.isEmpty ? identity.username : name} <${identity.email}>',
+          // Never who: no name, username or e-mail in the log file.
+          user: identity == null ? null : 'signed in',
           org: org,
           isKnown: true,
         ),
@@ -127,10 +131,14 @@ class InitialBinding extends Bindings {
       fireAndLog('initial_binding', () => _logEnvironment(api));
     }
     Get.put(connectivity, permanent: true);
+    final orgSessions = Get.put(
+      OrgSessionRepository(api, store),
+      permanent: true,
+    );
     final socket = Get.put(
       isDemo
           ? DemoSocketService(store, connectivity, api)
-          : SocketService(store, connectivity, api),
+          : SocketService(store, connectivity, api, sessions: orgSessions),
       permanent: true,
     );
     connectivity.attachSocket(socket.connection);
@@ -147,6 +155,9 @@ class InitialBinding extends Bindings {
       ConversationRepository(db, store, socket, e2e),
       permanent: true,
     );
+    links.knowsChat = (convId) =>
+        convId == 'global' ||
+        conversations.conversations.any((c) => c.convId == convId);
     Get.put(GroupRepository(socket, store, conversations), permanent: true);
     final connect = Get.put(ConnectRepository(socket), permanent: true);
     Get.put(
@@ -158,8 +169,24 @@ class InitialBinding extends Bindings {
       permanent: true,
     );
     final readGate = Get.put(ReadGate(), permanent: true);
-    Get.put(MarksRepository(db, store, socket, readGate), permanent: true);
-    Get.put(PeopleRepository(socket, readGate), permanent: true);
+    Get.put(
+      MarksRepository(
+        db,
+        store,
+        socket,
+        readGate,
+        opener: (envelope, conv) async {
+          final reading = await e2e.open(text: envelope, convId: conv);
+          return reading.state == E2eReadState.ok ? reading.text : null;
+        },
+      ),
+      permanent: true,
+    );
+    final people = Get.put(PeopleRepository(socket, readGate), permanent: true);
+    Get.put(
+      ConnectionsRepository(socket, store, readGate, people),
+      permanent: true,
+    );
     final commands = Get.put(
       CommandRepository(
         socket,
@@ -176,6 +203,7 @@ class InitialBinding extends Bindings {
       permanent: true,
     );
     Get.put(OptionsLoader(formOptions, store, gate: readGate), permanent: true);
+    Get.put(OcrRepository(api, store, socket)..listen(), permanent: true);
     Get.put(EmojiRecentsRepository(db, store), permanent: true);
     final submissions = Get.put(
       SubmissionRepository(db, store, socket, messages, formOptions),
@@ -297,6 +325,17 @@ class InitialBinding extends Bindings {
       permanent: true,
     );
     AvatarImages.cache = attachmentCache;
+    Get.put(
+      VoicePlayerService(
+        loader: VoiceFileLoader(attachmentCache, e2e),
+        gateway: VoicePlayerGateway(),
+        session: VoiceAudioSession(),
+        played: VoicePlayedRepository(db, store),
+      )..init(),
+      permanent: true,
+    );
+    // Recordings never sent do not outlive the run that made them.
+    fireAndLog('initial_binding', VoiceRecorderGateway.clearAll);
     Get.put(
       SvFileRepository(
         dio: attachments.dio,

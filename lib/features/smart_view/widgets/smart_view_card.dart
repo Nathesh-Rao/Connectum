@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:connectum/core/theme/theme.dart';
 import 'package:connectum/core/widgets/widgets.dart';
+import '../../../data/smart_view/models/sv_row.dart';
 import '../../../data/smart_view/sv_columns.dart';
 import '../../../data/smart_view/sv_file.dart';
 import 'sv_col_icon.dart';
@@ -12,8 +13,8 @@ import 'smart_view_status_pill.dart';
 /// title, the record status) on a soft wash, then every field as a row split
 /// 50/50, icon and name left, value right (No., By, Submitted, the status
 /// field, then the structure's own fields). Up to [maxFields] show; more are
-/// behind a "Show all (N)" row that grows the card. No buttons, no progress,
-/// no menu.
+/// behind a "Show all (N)" row that grows the card. Under them the record's
+/// actions ([actions]); no progress.
 class SmartViewCard extends StatelessWidget {
   const SmartViewCard({
     super.key,
@@ -26,7 +27,12 @@ class SmartViewCard extends StatelessWidget {
     this.onOpenFiles,
     this.isFilesExpanded = false,
     this.onToggleFiles,
+    this.actions,
   });
+
+  /// The foot of the card ([SvRecordActions]); it draws nothing without an
+  /// action.
+  final Widget? actions;
 
   static const maxFields = 6;
 
@@ -128,6 +134,7 @@ class SmartViewCard extends StatelessWidget {
                         )
                       else
                         const SizedBox(height: AppSpacing.xs),
+                      ?actions,
                     ],
                   ),
                 ],
@@ -194,14 +201,23 @@ class _Header extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            const SizedBox(width: AppSpacing.xs),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: AppSv.headerPillMax),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: SmartViewStatusPill(label: data.status, isCompact: true),
+            // A record that is only recorded says nothing: its actions are
+            // what matters. Waiting, approved, declined and returned show.
+            if (data.status != SvRow.recorded) ...[
+              const SizedBox(width: AppSpacing.xs),
+              ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: AppSv.headerPillMax,
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: SmartViewStatusPill(
+                    label: data.status,
+                    isCompact: true,
+                  ),
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),

@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import '../config/app_config.dart';
 import '../network/api_endpoints.dart';
+import 'voice_note.dart';
+import 'voice_texts.dart';
 
 /// The `[ATTACHMENT:{...}]` text the web chat uses to carry a file. The server
 /// never reads it: it is an ordinary message of at most 2000 characters. This
@@ -15,6 +17,7 @@ class AttachmentTag {
     required this.type,
     this.e2eKey,
     this.e2eIv,
+    this.dur,
   });
 
   static const maxLength = 2000;
@@ -35,7 +38,18 @@ class AttachmentTag {
   final String? e2eKey;
   final String? e2eIv;
 
+  /// Whole seconds of a voice message: the optional `dur` key
+  /// (docs/E2E_ATTACHMENTS.md). The web sends none.
+  final int? dur;
+
   bool get isImage => kind == 'image';
+
+  /// Every audio file is drawn and played as a voice message, as on the web.
+  bool get isVoice => kind == VoiceNote.tagKind;
+
+  /// The length of a voice message when the tag says it: `dur`, else the
+  /// "(m:ss)" the web puts in the name. Null for any other file.
+  int? get seconds => isVoice ? dur ?? VoiceNote.secondsInName(name) : null;
 
   /// The url points at an encrypted blob that [e2eKey] and [e2eIv] open.
   bool get isEncrypted => e2eKey != null && e2eIv != null;
@@ -78,6 +92,7 @@ class AttachmentTag {
             'size': size,
             'url': url,
             'type': type,
+            'dur': ?dur,
             if (isEncrypted) 'e2e': {'key': e2eKey, 'iv': e2eIv},
           })}]';
       if (text.length <= maxLength) return text;
@@ -108,6 +123,7 @@ class AttachmentTag {
     final e2e = json['e2e'];
     final key = e2e is Map ? e2e['key'] : null;
     final iv = e2e is Map ? e2e['iv'] : null;
+    final dur = json['dur'];
     final hasKey = key is String && key.isNotEmpty;
     final hasIv = iv is String && iv.isNotEmpty;
     return AttachmentTag(
@@ -122,6 +138,7 @@ class AttachmentTag {
       type: type is String ? type : '',
       e2eKey: hasKey && hasIv ? key : null,
       e2eIv: hasKey && hasIv ? iv : null,
+      dur: dur is num && dur.isFinite && dur > 0 ? dur.round() : null,
     );
   }
 
@@ -129,7 +146,7 @@ class AttachmentTag {
   String get label => switch (kind) {
     'image' => 'Photo',
     'video' => 'Video',
-    'audio' => 'Voice note',
+    'audio' => VoiceTexts.listLabel(seconds),
     _ => name.isEmpty ? 'File' : name,
   };
 }
@@ -232,6 +249,24 @@ class AttachmentMessage {
 
   /// [text] as a short line: [previewOf] or the text itself.
   static String shortOf(String text) => previewOf(text) ?? text;
+
+  /// The voice message [text] is, when it is nothing else: one audio file
+  /// and no words of its own (a forward repeats the file's name as the words,
+  /// as the web's does). Its previews carry a microphone.
+  static AttachmentTag? voiceOf(String text) {
+    final m = parse(text);
+    if (m.files.length != 1) return null;
+    final file = m.files.first;
+    if (!file.isVoice) return null;
+    return m.words.isEmpty || m.words == file.name ? file : null;
+  }
+
+  /// The line a reply quotes: "Voice message (0:05)" for a voice message,
+  /// else [shortOf].
+  static String quoteOf(String text) => switch (voiceOf(text)) {
+    final v? => VoiceTexts.quoteLabel(v.seconds),
+    null => shortOf(text),
+  };
 
   /// What local search may match: the words and the file names, never the
   /// tags, addresses or keys.

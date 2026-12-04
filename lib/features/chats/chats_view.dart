@@ -28,82 +28,85 @@ class ChatsView extends GetView<ChatsController> {
       AppStateImageKind.error,
       AppStateImageKind.noResults,
     ]);
-    return AppScaffold(
-      hasOuterBottomBar: true,
-      isScrollable: false,
-      padding: EdgeInsets.zero,
-      body: Column(
-        children: [
-          KeyedSubtree(
-            key: c.tour?.headerKey,
-            child: ChatsHeader(
-              switcherKey: c.tour?.switcherKey,
-              actionsKey: c.tour?.actionsKey,
-              enterpriseName: () {
-                c.store.current.value;
-                c.store.identity.value;
-                return c.enterpriseName;
-              },
-              unread: () => c.feed.unread.value,
-              onSwitchEnterprise: () {
-                c.switcher.prepare();
-                AppBottomSheet.show<void>(
-                  context,
-                  title: 'Enterprises',
-                  child: EnterpriseSwitcherSheet(controller: c.switcher),
-                );
-              },
-              onOpenNotifications: c.openNotifications,
-              profileName: () {
-                c.store.identity.value;
-                return c.profileName;
-              },
-              profilePicture: () => c.profilePicture,
-              onOpenProfile: c.openProfile,
+    return AppBackLayer(
+      takeBack: c.takeBack,
+      child: AppScaffold(
+        hasOuterBottomBar: true,
+        isScrollable: false,
+        padding: EdgeInsets.zero,
+        body: Column(
+          children: [
+            KeyedSubtree(
+              key: c.tour?.headerKey,
+              child: ChatsHeader(
+                switcherKey: c.tour?.switcherKey,
+                actionsKey: c.tour?.actionsKey,
+                enterpriseName: () {
+                  c.store.current.value;
+                  c.store.identity.value;
+                  return c.enterpriseName;
+                },
+                unread: () => c.feed.unread.value,
+                onSwitchEnterprise: () {
+                  c.switcher.prepare();
+                  AppBottomSheet.show<void>(
+                    context,
+                    title: 'Enterprises',
+                    child: EnterpriseSwitcherSheet(controller: c.switcher),
+                  );
+                },
+                onOpenNotifications: c.openNotifications,
+                profileName: () {
+                  c.store.identity.value;
+                  return c.profileName;
+                },
+                profilePicture: () => c.profilePicture,
+                onOpenProfile: c.openProfile,
+              ),
             ),
-          ),
-          const AppOfflineBar(),
-          _SearchRow(controller: c),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              0,
-              AppSpacing.page,
-              AppSpacing.sm,
+            const AppOfflineBar(),
+            _SearchRow(controller: c),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                0,
+                AppSpacing.page,
+                AppSpacing.sm,
+              ),
+              child: ChatFilterBar(
+                filter: c.filter,
+                hasThreads: c.hasThreads,
+                threadUnread: c.threadUnread,
+                onSelected: c.select,
+              ),
             ),
-            child: ChatFilterBar(
-              filter: c.filter,
-              hasThreads: c.hasThreads,
-              threadUnread: c.threadUnread,
-              onSelected: c.select,
-            ),
-          ),
-          if (SeedUi.isActive) const _DebugStates(),
-          Expanded(
-            child: Stack(
-              children: [
-                NotificationListener<ScrollNotification>(
-                  onNotification: c.onListScroll,
-                  child: _Body(controller: c),
-                ),
-                Positioned(
-                  right: AppSpacing.fabMargin,
-                  bottom: AppSpacing.fabMargin,
-                  child: KeyedSubtree(
-                    key: c.tour?.newChatKey,
-                    child: Obx(
-                      () => NewChatFab(
-                        isShown: c.newChatButton.isShown.value,
-                        isKeyboardOpen: isKeyboardOpen,
-                        onPressed: () => _openNewChat(context, c),
+            if (SeedUi.isActive) const _DebugStates(),
+            Expanded(
+              child: Stack(
+                children: [
+                  NotificationListener<ScrollNotification>(
+                    onNotification: c.onListScroll,
+                    child: _Body(controller: c),
+                  ),
+                  Positioned(
+                    right: AppSpacing.fabMargin,
+                    bottom: AppSpacing.fabMargin,
+                    child: KeyedSubtree(
+                      key: c.tour?.newChatKey,
+                      child: Obx(
+                        () => NewChatFab(
+                          isShown: c.newChatButton.isShown.value,
+                          isKeyboardOpen: isKeyboardOpen,
+                          onPressed: () => _openNewChat(context, c),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

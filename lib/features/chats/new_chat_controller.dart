@@ -20,7 +20,7 @@ class NewChatController extends GetxController {
     required this.conversations,
     required this.people,
     required this.socket,
-    required this.api,
+    required this.sessions,
     required this.store,
     required this.connectivity,
   });
@@ -34,7 +34,7 @@ class NewChatController extends GetxController {
   final ConversationRepository conversations;
   final PeopleRepository people;
   final SocketService socket;
-  final ApiClient api;
+  final OrgSessionRepository sessions;
   final SessionStore store;
   final ConnectivityService connectivity;
 
@@ -199,8 +199,7 @@ class NewChatController extends GetxController {
 
   Future<void> _loadMode() async {
     try {
-      final data = await api.session();
-      _mode = idText(data['mode']);
+      _mode = (await sessions.fetch()).mode;
     } on ApiException catch (e) {
       AppLog.w('new_chat_controller', '${e.runtimeType}');
     } catch (e, st) {

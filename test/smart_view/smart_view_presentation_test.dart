@@ -462,9 +462,8 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('has no buttons, progress or menu, and shows the pills', (
-      tester,
-    ) async {
+    testWidgets('without actions it has no buttons, progress or menu, and a '
+        'recorded record has no pill', (tester) async {
       await tester.pumpWidget(
         _host(SmartViewCard(data: few, isExpanded: false, onToggle: () {})),
       );
@@ -474,7 +473,7 @@ void main() {
       expect(find.byType(PopupMenuButton), findsNothing);
       expect(find.byType(LinearProgressIndicator), findsNothing);
       expect(find.byType(CircularProgressIndicator), findsNothing);
-      expect(find.byType(SmartViewStatusPill), findsOneWidget);
+      expect(find.text('Recorded'), findsNothing);
       expect(find.text('Show all (2)'), findsNothing);
       expect(find.textContaining('Show'), findsNothing);
     });

@@ -26,7 +26,7 @@ class Sql {
 }
 
 class AppDatabase {
-  static const _version = 20;
+  static const _version = 22;
   static const couldNotConfirm = "couldn't confirm delivery";
 
   static const _migrations = <int, List<String>>{
@@ -199,6 +199,21 @@ class AppDatabase {
       "UPDATE messages SET status = 'failed', fail_reason = NULL WHERE kind = 'form' "
           "AND msg_id LIKE 'temp-%' AND status IN ('pending','sending')",
     ],
+    // Received voice messages that have played on this phone (local only).
+    21: [
+      '''CREATE TABLE voice_played(
+        org_id TEXT NOT NULL, user_id TEXT NOT NULL, url TEXT NOT NULL,
+        PRIMARY KEY(org_id, user_id, url))''',
+    ],
+    // Saved and pinned marks of every chat: what the server told about a
+    // marked message the phone may not hold, and a "marked as unread" mark.
+    22: [
+      'ALTER TABLE message_marks ADD COLUMN sender TEXT',
+      'ALTER TABLE message_marks ADD COLUMN msg_ts INTEGER DEFAULT 0',
+      'ALTER TABLE message_marks ADD COLUMN msg_kind TEXT',
+      'ALTER TABLE message_marks ADD COLUMN body TEXT',
+      'ALTER TABLE conversations ADD COLUMN unread_from TEXT',
+    ],
   };
 
   static const _scopedTables = [
@@ -216,23 +231,68 @@ class AppDatabase {
     'message_marks',
     'emoji_recents',
     'emoji_tones',
+    'voice_played',
   ];
 
   @visibleForTesting
   static List<String> get scopedTables => _scopedTables;
 
-  AppDatabase();
+  AppDatabase({
+    @visibleForTesting Future<Database> Function()? opener,
+    @visibleForTesting DateTime Function()? now,
+  }) : _opener = opener,
+       _now = now ?? DateTime.now;
 
   @visibleForTesting
   static int get schemaVersion => _version;
 
   /// A database that is already open (tests use an in-memory one).
   @visibleForTesting
-  AppDatabase.withDatabase(Database db) : _db = db;
+  AppDatabase.withDatabase(Database db)
+    : _db = db,
+      _opener = null,
+      _now = DateTime.now;
+
+  /// How long a failed open is answered from memory before it is tried again.
+  static const retryAfter = Duration(seconds: 5);
+
+  final Future<Database> Function()? _opener;
+  final DateTime Function() _now;
 
   Database? _db;
 
-  Future<Database> get _database async => _db ??= await _open();
+  Future<Database>? _opening;
+  ({Object error, StackTrace stack, DateTime at})? _failure;
+
+  /// The one database. It is opened (and migrated) by one caller at a time:
+  /// everyone who asks meanwhile waits for the same open. A failed open is
+  /// logged once and given to every caller for [retryAfter], then tried
+  /// again; nothing is ever deleted or reset.
+  Future<Database> get _database {
+    final db = _db;
+    if (db != null) return Future.value(db);
+    final failed = _failure;
+    if (failed != null && _now().difference(failed.at) < retryAfter) {
+      return Future.error(failed.error, failed.stack);
+    }
+    return _opening ??= _openOnce();
+  }
+
+  Future<Database> _openOnce() async {
+    try {
+      final db = await (_opener ?? _open)();
+      _failure = null;
+      return _db = db;
+    } catch (e, st) {
+      AppLog.e('app_database', e, st, 'open or migrate');
+      // The callers who get this same error add no log line of their own.
+      AppLog.markReported(e);
+      _failure = (error: e, stack: st, at: _now());
+      rethrow;
+    } finally {
+      _opening = null;
+    }
+  }
 
   /// The database holds decrypted text, so on iOS its folder is kept out of
   /// iCloud and device backups (Android is covered by the manifest rules).
@@ -247,20 +307,65 @@ class AppDatabase {
         AppLog.e('app_database', e, st, 'exclude from backup');
       }
     }
-    try {
-      final db = await openDatabase(
-        p.join(folder, 'connectum.db'),
-        version: _version,
-        onCreate: (db, _) => migrate(db, 0, _version),
-        onUpgrade: migrate,
-      );
-      AppLog.i('app_database', 'opened, schema version $_version');
-      return db;
-    } catch (e, st) {
-      // Nothing is deleted or reset here; the caller cannot go on without it.
-      AppLog.e('app_database', e, st, 'open or migrate');
-      rethrow;
+    final db = await openDatabase(
+      p.join(folder, 'connectum.db'),
+      version: _version,
+      onCreate: (db, _) => migrate(db, 0, _version),
+      onUpgrade: migrate,
+    );
+    AppLog.i('app_database', 'opened, schema version $_version');
+    return db;
+  }
+
+  /// Versions whose data fix-up belongs to the columns they add: it runs only
+  /// when those columns were really new. On a database that already has them
+  /// the fix-up has run before, and running it again would overwrite data
+  /// written since (read positions in 4, decrypted messages in 6).
+  static const _fixUpWithNewColumns = {4, 6};
+
+  static final _addColumn = RegExp(
+    r'^\s*ALTER\s+TABLE\s+(\w+)\s+ADD\s+COLUMN\s+(\w+)\s+([\s\S]+?)\s*$',
+    caseSensitive: false,
+  );
+  static final _create = RegExp(
+    r'^\s*CREATE\s+(TABLE|INDEX|UNIQUE\s+INDEX)\s+(?!IF\s)',
+    caseSensitive: false,
+  );
+
+  /// Adds [column] to [table] unless the table has it. True when it was
+  /// added. Anything else that is wrong (no such table, a bad definition)
+  /// still throws.
+  static Future<bool> addColumnIfMissing(
+    DatabaseExecutor db,
+    String table,
+    String column,
+    String definition,
+  ) async {
+    final have = await db.rawQuery('PRAGMA table_info($table)');
+    final name = column.toLowerCase();
+    if (have.any((r) => '${r['name']}'.toLowerCase() == name)) return false;
+    await db.execute('ALTER TABLE $table ADD COLUMN $column $definition');
+    return true;
+  }
+
+  /// Runs one migration statement so that running it again is harmless: a
+  /// column or an object that is already there is left alone. A database can
+  /// be asked to repeat a step, because sqflite lowers the stored version
+  /// without a word when an older build opens a newer database. False only
+  /// for a column that was already there.
+  @visibleForTesting
+  static Future<bool> runStep(DatabaseExecutor db, String statement) async {
+    final column = _addColumn.firstMatch(statement);
+    if (column != null) {
+      return addColumnIfMissing(db, column[1]!, column[2]!, column[3]!);
     }
+    await db.execute(
+      statement.replaceFirstMapped(
+        _create,
+        (m) => 'CREATE ${m[1]} IF NOT EXISTS ',
+      ),
+    );
+    return true;
   }
 
   @visibleForTesting
@@ -268,10 +373,19 @@ class AppDatabase {
     var v = from;
     try {
       for (v = from + 1; v <= to; v++) {
+        var isRepeat = false;
         for (final statement in _migrations[v]!) {
-          await db.execute(statement);
+          if (isRepeat &&
+              _fixUpWithNewColumns.contains(v) &&
+              statement.startsWith('UPDATE ')) {
+            continue;
+          }
+          if (!await runStep(db, statement)) isRepeat = true;
         }
         if (v == 2) await _backfillCids(db);
+        if (isRepeat) {
+          AppLog.w('app_database', 'migration to v$v: columns already there');
+        }
       }
     } catch (e, st) {
       AppLog.e('app_database', e, st, 'migration to v$v');
@@ -286,7 +400,9 @@ class AppDatabase {
   static Future<void> _backfillCids(Database db) async {
     final batch = db.batch();
     final sends = await db.rawQuery(
-      "SELECT id, org_id, user_id, ref_id, status, attempt_ts FROM outbox WHERE kind IN ('message','reply')",
+      // Only entries without an id: a new one for an entry that has one
+      // would send the message twice.
+      "SELECT id, org_id, user_id, ref_id, status, attempt_ts FROM outbox WHERE kind IN ('message','reply') AND cid IS NULL",
     );
     for (final r in sends) {
       final cid = newCid();

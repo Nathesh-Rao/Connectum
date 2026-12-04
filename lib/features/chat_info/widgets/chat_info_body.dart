@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:connectum/core/theme/theme.dart';
+import 'package:connectum/core/utils/utils.dart';
 import 'package:connectum/core/widgets/widgets.dart';
 import 'package:connectum/data/models/models.dart';
 import 'package:connectum/features/tickets/tickets.dart';
@@ -24,7 +25,11 @@ class ChatInfoBody extends StatelessWidget {
     this.onOpenGroup,
     this.onRefresh,
     this.pictureOf,
+    this.onDisconnect,
   });
+
+  /// Given only for a connected person: asks, then ends the connection.
+  final VoidCallback? onDisconnect;
 
   static const avatarSize = 72.0;
 
@@ -113,6 +118,15 @@ class ChatInfoBody extends StatelessWidget {
       if (ticket != null && onOpenTicket != null) ...[
         const SizedBox(height: AppSpacing.md),
         AppButton.primary(label: 'Open ticket', onPressed: onOpenTicket),
+      ],
+      if (onDisconnect != null) ...[
+        const SizedBox(height: AppSpacing.md),
+        AppButton.secondary(
+          label: ConnectionTexts.disconnect,
+          leadingIcon: Icons.person_remove_outlined,
+          isDanger: true,
+          onPressed: onDisconnect,
+        ),
       ],
       const SizedBox(height: AppSpacing.xl),
     ];
